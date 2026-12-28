@@ -1,6 +1,6 @@
 # Bouge pas, nuit 1 : confronter
 
-28 décembre 2026. Statut : **à valider**. Remplace les sections 3, 4 et 9 du document de conception d'origine. Le reste (écrans, accessibilité, hors connexion, dessins) ne change pas, sauf mention ici.
+28 décembre 2026. Statut : validé le 28 décembre 2026. Remplace les sections 3, 4 et 9 du document de conception d'origine. Le reste (écrans, accessibilité, hors connexion, dessins) ne change pas, sauf mention ici.
 
 ## 1. Pourquoi
 
