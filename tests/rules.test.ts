@@ -1,37 +1,39 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accuse, arrive, canAfford, canCheck, canLeave, check, leave, newGame, pointsTo,
-  proof, spend, tick, toggleEco,
-  type CheckId, type GameState, type Night,
+  arrive, canAfford, canCheck, canConfront, canLeave, check, confront, hear, leave, newGame, spend, tick, toggleEco,
+  type GameState, type Night, type Source,
 } from '../src/game/rules'
 
-const A: Night = { truth: 'A', wrong: 'hist' }
-const B: Night = { truth: 'B', wrong: 'hist' }
-const costs: Record<CheckId, number> = { hist: 3, photo: 8, vocal: 10, carte: 15, appel: 20 }
+const versions = { L1: 1, L2: 1, L3: 1, I1: 1, I2: 1, I3: 1 } as const
+/** Inès lies about where they met, her photo is odd. Léo's position is odd. */
+const A: Night = { truth: 'A', lie: 'I2', oddLiar: 'I1', oddHonest: 'L1', versions }
+const B: Night = { truth: 'B', lie: 'L2', oddLiar: 'L1', oddHonest: 'I1', versions }
+const costs: Record<Source, number> = { hist: 18, photo: 12, vocal: 12, carte: 20 }
 
-const withBoth = (s: GameState) => arrive(arrive(s, 'leo'), 'ines')
-const g = withBoth(newGame(A, true))
-const free = withBoth(newGame(A, false))
-const run = (s: GameState, ...ids: CheckId[]) => ids.reduce((acc, id) => check(acc, id, costs[id]), s)
+const ready = (s: GameState) => hear(hear(arrive(arrive(s, 'leo'), 'ines'), 'L2'), 'I2')
+const g = ready(newGame(A, true))
+const free = ready(newGame(A, false))
+const withHistory = check(g, 'hist', 18)
+const proven = confront(withHistory, 'I2', 'soiree')
 
 describe('battery and time', () => {
-  it('starts at 100 with a time limit and 60 without', () => {
+  it('starts at 100 with a time limit and 75 without', () => {
     expect(newGame(A, true).battery).toBe(100)
-    expect(newGame(A, false).battery).toBe(60)
+    expect(newGame(A, false).battery).toBe(75)
   })
 
-  it('drains with time, more slowly in eco mode', () => {
-    expect(tick(g, 100).battery).toBeCloseTo(65)
-    expect(tick(toggleEco(g), 100).battery).toBeCloseTo(85)
+  it('drains with time, half as fast in eco mode', () => {
+    expect(tick(g, 100).battery).toBeCloseTo(90)
+    expect(tick(toggleEco(g), 100).battery).toBeCloseTo(95)
   })
 
   it('ends the night when the battery is empty, never going below 0', () => {
-    expect(tick(g, 290)).toMatchObject({ ending: 'vu', battery: 0 })
+    expect(tick({ ...g, battery: 5 }, 51)).toMatchObject({ ending: 'vu', battery: 0 })
   })
 
   it('ends the night at 00:12', () => {
-    expect(tick(toggleEco(g), 299).ending).toBeNull()
-    expect(tick(toggleEco(g), 300).ending).toBe('vu')
+    expect(tick(g, 449).ending).toBeNull()
+    expect(tick(g, 450).ending).toBe('vu')
   })
 
   it('costs nothing without a time limit', () => {
@@ -41,47 +43,44 @@ describe('battery and time', () => {
   it('pays a price only when it is lower than the reserve', () => {
     expect(canAfford({ ...g, battery: 10 }, 10)).toBe(false)
     expect(canAfford({ ...g, battery: 11 }, 10)).toBe(true)
-    expect(spend(g, 5).battery).toBe(95)
-    const low = { ...g, battery: 5 }
-    expect(spend(low, 5)).toBe(low)
-    expect(check(low, 'photo', 8)).toBe(low)
-    expect(accuse(low, 'leo', 5)).toBe(low)
+    expect(spend(g, 4).battery).toBe(96)
+    const low = { ...withHistory, battery: 10 }
+    expect(spend(low, 10)).toBe(low)
+    expect(check(low, 'photo', 12)).toBe(low)
+    expect(confront(low, 'I2', 'soiree')).toBe(low)
   })
 
   it('never changes the state it receives', () => {
-    const before = structuredClone(g)
-    check(g, 'photo', 8)
-    accuse(g, 'leo', 5)
-    leave(g, 'leo', 20)
-    tick(g, 10)
-    expect(g).toEqual(before)
+    const before = structuredClone(withHistory)
+    check(withHistory, 'photo', 12)
+    hear(withHistory, 'L1')
+    confront(withHistory, 'I2', 'soiree')
+    confront(withHistory, 'I2', 'quiz')
+    leave(withHistory, 'leo', 15)
+    tick(withHistory, 10)
+    expect(withHistory).toEqual(before)
   })
 })
 
-describe('clues', () => {
-  it('points to the truth, except for the wrong clue', () => {
-    expect(pointsTo(A, 'hist')).toBe('B')
-    expect(pointsTo(A, 'photo')).toBe('A')
-    expect(pointsTo(B, 'hist')).toBe('A')
-    expect(pointsTo(B, 'photo')).toBe('B')
+describe('sources and phrases', () => {
+  it('opens each source once', () => {
+    expect(withHistory).toMatchObject({ battery: 82, sources: ['hist'] })
+    expect(check(withHistory, 'hist', 18)).toBe(withHistory)
+    expect(canCheck(withHistory, 'hist', 18)).toBe(false)
   })
 
-  it('needs two agreeing clues for a proof', () => {
-    expect(proof(run(g, 'photo'))).toBeNull()
-    expect(proof(run(g, 'hist', 'photo'))).toBeNull()
-    expect(proof(run(g, 'hist', 'photo', 'vocal'))).toBe('A')
-  })
-
-  it('allows each check once', () => {
-    expect(check(check(g, 'hist', 3), 'hist', 3).battery).toBe(97)
-    expect(canCheck(check(g, 'hist', 3), 'hist', 3)).toBe(false)
+  it('hears each phrase once', () => {
+    expect(g.heard).toEqual(['L2', 'I2'])
+    expect(hear(g, 'L2')).toBe(g)
   })
 })
 
 describe('eco mode', () => {
-  it('only leaves the history available', () => {
-    expect(canCheck(toggleEco(g), 'photo', 8)).toBe(false)
-    expect(canCheck(toggleEco(g), 'hist', 3)).toBe(true)
+  it('only leaves the history available, and the confrontation', () => {
+    const eco = toggleEco(g)
+    for (const id of ['photo', 'vocal', 'carte'] as const) expect(canCheck(eco, id, costs[id])).toBe(false)
+    expect(canCheck(eco, 'hist', 18)).toBe(true)
+    expect(canConfront(toggleEco(withHistory), 'I2', 'soiree')).toBe(true)
   })
 
   it('is free to enter and costs 4 to leave', () => {
@@ -98,27 +97,51 @@ describe('eco mode', () => {
   it('is only a display style without a time limit', () => {
     const eco = toggleEco(free)
     expect(eco.eco).toBe(true)
-    for (const id of Object.keys(costs) as CheckId[]) expect(canCheck(eco, id, costs[id])).toBe(true)
-    expect(toggleEco(eco)).toMatchObject({ eco: false, battery: 60 })
+    for (const id of Object.keys(costs) as Source[]) expect(canCheck(eco, id, costs[id])).toBe(true)
+    expect(toggleEco(eco)).toMatchObject({ eco: false, battery: 75 })
     expect(toggleEco({ ...eco, battery: 1 })).toMatchObject({ eco: false, battery: 1 })
   })
 })
 
-describe('patience', () => {
-  const noLeo = accuse(accuse(g, 'leo', 5), 'leo', 5)
-
-  it('removes a silent contact and their destination', () => {
-    expect(noLeo).toMatchObject({ patience: { leo: 0, ines: 2 }, battery: 90, ending: null })
-    expect(canLeave(noLeo, 'leo')).toBe(false)
-    expect(canLeave(noLeo, 'ines')).toBe(true)
-    expect(canCheck(noLeo, 'appel', 20)).toBe(false)
-    expect(accuse(noLeo, 'leo', 5)).toBe(noLeo)
+describe('confronting', () => {
+  it('proves the lie with the fact that contradicts it', () => {
+    expect(proven).toMatchObject({ proven: true, battery: 72, sent: ['I2+soiree'], patience: { leo: 2, ines: 2 } })
   })
 
-  it('ends the night when both are gone, with or without a time limit', () => {
-    expect(accuse(accuse(noLeo, 'ines', 5), 'ines', 5).ending).toBe('vu')
-    const gone = (['leo', 'leo', 'ines', 'ines'] as const).reduce((s, who) => accuse(s, who, 5), free)
-    expect(gone.ending).toBe('vu')
+  it('costs battery only, for an odd detail, a fact that fits or the lying fact elsewhere', () => {
+    const all = (['photo', 'vocal'] as const).reduce((s, id) => check(s, id, 12), hear(hear(withHistory, 'I1'), 'L3'))
+    for (const [phrase, fact] of [['I1', 'selfie'], ['L3', 'son'], ['I1', 'soiree']] as const) {
+      expect(confront(all, phrase, fact)).toMatchObject({
+        proven: false, battery: all.battery - 10, patience: { leo: 2, ines: 2 },
+      })
+    }
+  })
+
+  it('refuses for free a pair already sent, a phrase not heard, a fact not found', () => {
+    expect(confront(proven, 'I2', 'soiree')).toBe(proven)
+    expect(confront(withHistory, 'I1', 'soiree')).toBe(withHistory)
+    expect(confront(withHistory, 'I2', 'selfie')).toBe(withHistory)
+    for (const id of ['nothing', 'toString']) expect(confront(withHistory, 'I2', id)).toBe(withHistory)
+  })
+
+  it('keeps the proof after a mistake', () => {
+    expect(confront(proven, 'I2', 'quiz')).toMatchObject({ proven: true, patience: { leo: 2, ines: 1 } })
+  })
+
+  const wrong = (s: GameState, phrase: 'L2' | 'I2', ...facts: string[]) => facts.reduce((acc, id) => confront(acc, phrase, id), s)
+  const noLeo = wrong(withHistory, 'L2', 'quiz', 'chargeur')
+
+  it('removes a contact, and their destination, after two unrelated facts', () => {
+    expect(wrong(withHistory, 'L2', 'quiz').patience.leo).toBe(1)
+    expect(noLeo).toMatchObject({ patience: { leo: 0, ines: 2 }, battery: 62, ending: null })
+    expect(canLeave(noLeo, 'leo')).toBe(false)
+    expect(canLeave(noLeo, 'ines')).toBe(true)
+    expect(confront(noLeo, 'L2', 'famille')).toBe(noLeo)
+  })
+
+  it.each([true, false])('ends the night when both are gone, timed: %s', (timed) => {
+    const start = check(timed ? g : free, 'hist', 18)
+    expect(wrong(wrong(start, 'L2', 'quiz', 'chargeur'), 'I2', 'quiz', 'chargeur').ending).toBe('vu')
   })
 })
 
@@ -129,35 +152,38 @@ describe('leaving', () => {
     expect(canLeave(g, 'leo')).toBe(true)
   })
 
-  it('gets scammed when going to the liar, whatever the battery', () => {
-    expect(leave(g, 'ines', 20).ending).toBe('arnaque')
-    expect(leave({ ...g, battery: 1 }, 'ines', 20)).toMatchObject({ ending: 'arnaque', battery: 0, lucky: false })
-    expect(leave(withBoth(newGame(B, true)), 'leo', 20).ending).toBe('arnaque')
-    expect(leave(withBoth(newGame(B, true)), 'ines', 20).ending).toBe('rentre')
+  it.each([
+    { battery: 15, isProven: true, ending: 'rentre' },
+    { battery: 14.9, isProven: true, ending: 'eteint' },
+    { battery: 15, isProven: false, ending: 'hasard' },
+    { battery: 14.9, isProven: false, ending: 'vu' },
+  ])('goes to the honest one with $battery, proof: $isProven, ending: $ending', ({ battery, isProven, ending }) => {
+    for (const night of [A, B]) {
+      const s = { ...g, night, battery, proven: isProven }
+      expect(leave(s, night.truth === 'A' ? 'leo' : 'ines', 15))
+        .toMatchObject({ ending, battery: Math.max(0, battery - 15) })
+    }
   })
 
-  it('gets home with at least the price of the trip', () => {
-    expect(leave(g, 'leo', 20)).toMatchObject({ ending: 'rentre', lucky: true, battery: 80 })
-    expect(leave({ ...g, battery: 20 }, 'leo', 20).ending).toBe('rentre')
-    expect(leave(run(g, 'photo', 'vocal'), 'leo', 20)).toMatchObject({ ending: 'rentre', lucky: false })
-  })
-
-  it('below the price, needs a proof to finish from memory', () => {
-    expect(leave({ ...g, battery: 19 }, 'leo', 20)).toMatchObject({ ending: 'vu', battery: 0, lucky: false })
-    expect(leave({ ...run(g, 'photo', 'vocal'), battery: 19 }, 'leo', 20))
-      .toMatchObject({ ending: 'eteint', battery: 0, lucky: false })
+  it('gets scammed when going to the liar, whatever the battery and the proof', () => {
+    for (const battery of [1, 100]) {
+      for (const isProven of [true, false]) {
+        expect(leave({ ...g, battery, proven: isProven }, 'ines', 15).ending).toBe('arnaque')
+        expect(leave({ ...g, night: B, battery, proven: isProven }, 'leo', 15).ending).toBe('arnaque')
+      }
+    }
   })
 
   it('freezes the night once it has ended', () => {
-    const over = leave(g, 'leo', 20)
+    const over = leave(withHistory, 'leo', 15)
     expect(tick(over, 10)).toBe(over)
     expect(arrive(over, 'leo')).toBe(over)
+    expect(hear(over, 'L1')).toBe(over)
     expect(spend(over, 5)).toBe(over)
-    expect(check(over, 'photo', 8)).toBe(over)
-    expect(accuse(over, 'leo', 5)).toBe(over)
+    expect(check(over, 'photo', 12)).toBe(over)
+    expect(confront(over, 'I2', 'soiree')).toBe(over)
     expect(toggleEco(over)).toBe(over)
-    expect(leave(over, 'ines', 20)).toBe(over)
-    expect(canCheck(over, 'photo', 8)).toBe(false)
+    expect(leave(over, 'ines', 15)).toBe(over)
     expect(canLeave(over, 'leo')).toBe(false)
   })
 })

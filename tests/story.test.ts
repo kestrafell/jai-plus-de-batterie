@@ -1,215 +1,298 @@
-import { describe, expect, it } from 'vitest'
-import { pointsTo, type CheckId, type Contact, type Night, type Truth } from '../src/game/rules'
-import { Story, type Line, type Option } from '../src/story/story'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { allNights, pointState, POINTS } from '../src/game/night'
+import { FACTS, answerTo, lyingFact, speakerOf, type Contact, type Night, type PointId, type Source } from '../src/game/rules'
+import { Story, type Line } from '../src/story/story'
 
-const COSTS: Record<CheckId, number> = { hist: 3, photo: 8, vocal: 10, carte: 15, appel: 20 }
-const CHECKS = Object.keys(COSTS) as CheckId[]
-const NIGHTS: Night[] = (['A', 'B'] as const).flatMap((truth) => CHECKS.map((wrong) => ({ truth, wrong })))
+const NIGHTS = allNights()
+const SOURCES: Source[] = ['hist', 'photo', 'vocal', 'carte']
+const COSTS: Record<Source, number> = { hist: 18, photo: 12, vocal: 12, carte: 20 }
 const CONTACTS: Contact[] = ['leo', 'ines']
 const THREADS = ['leo', 'ines', 'actions'] as const
+const VERSIONS = [1, 2] as const
 
-// Everything here must read the same whatever the truth is.
-const NEUTRAL = [
-  'leo_0', 'leo_1', 'leo_2', 'leo_3', 'ines_0', 'ines_1', 'ines_2', 'ines_3',
-  'nuit_0', 'nuit_1', 'pub_0', 'dernier_appel',
-  'averti_leo', 'averti_ines', 'parti_leo', 'parti_ines', 'chance', 'ecran_eteint',
+const versionsOf = (version: 1 | 2) => Object.fromEntries(POINTS.map((point) => [point, version])) as Night['versions']
+/** One night for each liar and version. */
+const nightWhere = (find: (night: Night) => boolean) => NIGHTS.find(find)!
+const lying = (point: PointId, version: 1 | 2) =>
+  nightWhere((night) => night.lie === point && night.versions[point] === version)
+const stateOf = (point: PointId, state: string, version: 1 | 2) =>
+  nightWhere((night) => pointState(night, point) === state && night.versions[point] === version)
+const NIGHT = NIGHTS[0]
+
+/** Everything the player can read before the end, outside the four sources and the answers. */
+const FREE = [
+  'decor', 'leo_0', 'leo_1', 'leo_2', 'leo_3', 'ines_0', 'ines_1', 'ines_2', 'ines_3',
+  'nuit_0', 'nuit_1', 'pub_0', 'dernier_appel', 'averti_leo', 'averti_ines', 'parti_leo', 'parti_ines',
 ]
-const ENDINGS = ['fin_arnaque', 'fin_rentre', 'fin_eteint', 'fin_vu']
-const KNOTS = [
-  ...NEUTRAL, ...ENDINGS,
-  ...CHECKS.map((id) => `check_${id}`), ...CHECKS.map((id) => `explique_${id}`),
+const ANSWERS = [
+  ...POINTS.flatMap((point) => [`esquive_${point}`, `explique_${point}`]),
+  ...CONTACTS.flatMap((who) => [`accord_${who}`, `compare_${who}`, `rapport_${who}`]),
 ]
+const ENDINGS = ['fin_rentre', 'fin_eteint', 'fin_hasard', 'fin_arnaque', 'fin_vu', 'ecran_eteint']
 
 const texts = (lines: Line[]) => lines.map((line) => line.text)
-const optionsOf = (story: Story) => THREADS.flatMap((thread) => story.options(thread))
-const isCheck = (option: Option) => option.action.kind === 'check'
+const read = (night: Night, knot: string) => texts(new Story(night).play(knot)).join(' ')
+const full = ({ text, caption = '' }: Line) => `${text} ${caption}`
+const chooseAll = (story: Story) => THREADS.flatMap((thread) =>
+  story.options(thread).filter(({ action }) => action.kind !== 'check').flatMap(({ key }) => story.choose(thread, key)))
+const factsOf = (story: Story) => SOURCES.flatMap((source) => story.play(`check_${source}`))
 
-/** Every choice of a night, each made in a fresh story. */
-function chooseEach(night: Night) {
-  return THREADS.flatMap((thread) =>
-    new Story(night).options(thread).map((option) => ({
-      thread, option, lines: new Story(night).choose(thread, option.key),
-    })))
-}
+describe('over the 2 304 nights', () => {
+  /** What each night shows, read once. */
+  let nights: { night: Night; free: Line[]; sources: Line[] }[]
+  beforeAll(() => {
+    nights = NIGHTS.map((night) => {
+      const story = new Story(night)
+      const free = [...FREE, ...ANSWERS, 'fin_hasard', 'fin_vu', 'ecran_eteint'].flatMap((knot) => story.play(knot))
+      return { night, free: [...free, ...chooseAll(story)], sources: factsOf(story) }
+    })
+  }, 30_000)
 
-/** All the lines a night can show. */
-const allLines = (night: Night) => [
-  ...KNOTS.flatMap((knot) => new Story(night).play(knot)),
-  ...chooseEach(night).flatMap(({ lines }) => lines),
-]
+  /** How many nights of each truth show each text. */
+  const countBy = (show: (shown: (typeof nights)[number]) => string[]) => {
+    const counts = new Map<string, { A: number; B: number }>()
+    for (const shown of nights) {
+      for (const text of new Set(show(shown))) {
+        const count = counts.get(text) ?? { A: 0, B: 0 }
+        count[shown.night.truth]++
+        counts.set(text, count)
+      }
+    }
+    return [...counts]
+  }
 
-describe.each(NIGHTS)('night $truth, $wrong wrong', (night) => {
-  it('prices every option', () => {
-    for (const { text, cost, action } of optionsOf(new Story(night))) {
-      expect(text).not.toBe('')
-      const expected = action.kind === 'check' ? COSTS[action.id] : { reply: 5, accuse: 5, open: 2, leave: 20 }[action.kind]
-      expect(cost).toBe(expected)
+  it('each phrase comes from the liar in half of its nights', () => {
+    const phrases = countBy(({ free }) => free.filter((line) => line.phrase).map(full))
+    // One phrase has the same words in its two versions: only the colour of tonight changes.
+    expect(phrases).toHaveLength(11)
+    for (const [text, { A, B }] of phrases) expect(A, text).toBe(B)
+  })
+
+  it('each line of a source comes as often with either liar', () => {
+    for (const [text, { A, B }] of countBy(({ sources }) => sources.map(full))) expect(A, text).toBe(B)
+  })
+
+  it('even the four sources together say nothing without a phrase', () => {
+    const all = countBy(({ sources }) => [sources.map(full).join('\n')])
+    expect(all.length).toBeGreaterThan(64)
+    for (const [text, { A, B }] of all) expect(A, text).toBe(B)
+  })
+
+  it('the free texts and the answers depend on the versions only', () => {
+    const byVersions = new Map<string, string>()
+    for (const { night, free } of nights) {
+      const key = POINTS.map((point) => night.versions[point]).join('')
+      const words = free.map(full).join('\n')
+      expect(byVersions.get(key) ?? words).toBe(words)
+      byVersions.set(key, words)
+    }
+    expect(byVersions.size).toBe(64)
+  })
+
+  it('no fact states a conclusion', () => {
+    const conclusion = /\b(ment|mentir|menteur|menteuse|mensonge|fausse|preuve|accuse|suspect|bizarre|donc|voleur|arnaque|robot|contredit)\b/i
+    for (const [text] of countBy(({ sources }) => sources.map(full))) expect(text).not.toMatch(conclusion)
+  })
+
+  it('has no em dash and no leftover markup', () => {
+    for (const { free, sources } of nights) {
+      for (const line of [...free, ...sources]) expect(full(line)).not.toMatch(/[—#{}|]|undefined|\s{2,}\S/)
+    }
+  })
+})
+
+describe('facts', () => {
+  it('are exactly those of the rules, each from its source', () => {
+    for (const source of SOURCES) {
+      const own = new Story(NIGHT).play(`check_${source}`).flatMap(({ fact }) => fact ?? [])
+      expect([...own].sort()).toEqual(Object.keys(FACTS).filter((id) => FACTS[id].source === source).sort())
     }
   })
 
-  it('offers the whole set of options, each in its thread', () => {
-    const story = new Story(night)
-    const actions = story.options('actions').map((option) => option.action)
-    expect(actions).toEqual([
-      ...CHECKS.map((id) => ({ kind: 'check', id })),
+  const factText = (night: Night, id: string) => {
+    const lines = new Story(night).play(`check_${FACTS[id].source}`)
+    return full(lines.find((line) => line.fact === id)!)
+  }
+
+  describe.each(POINTS)('of %s', (point) => {
+    const ids = Object.keys(FACTS).filter((id) => FACTS[id].point === point)
+    const words = (state: string, version: 1 | 2) => ids.map((id) => factText(stateOf(point, state, version), id)).join('\n')
+
+    it('contradict one version with the very words that fit the other', () => {
+      expect(words('lie', 1)).toBe(words('ok', 2))
+      expect(words('lie', 2)).toBe(words('ok', 1))
+      expect(new Set([1, 2].flatMap((v) => ['ok', 'odd', 'lie'].map((state) => words(state, v as 1 | 2)))).size).toBe(4)
+    })
+
+    it('take about as long to read whatever their state', () => {
+      const lengths = VERSIONS.flatMap((v) => ['ok', 'odd'].map((state) => words(state, v).length))
+      expect(Math.max(...lengths) / Math.min(...lengths)).toBeLessThan(1.35)
+    })
+  })
+
+  it('caption every sound with what makes the difference', () => {
+    const captions = (state: string, version: 1 | 2) =>
+      new Story(stateOf('L3', state, version)).play('check_vocal').find(({ fact }) => fact === 'son')!.caption
+    expect(captions('ok', 1)).toMatch(/barrière/)
+    expect(captions('lie', 1)).toMatch(/foule/)
+    expect(captions('odd', 1)).toMatch(/radio/)
+    expect(captions('odd', 2)).toMatch(/sèche-mains/)
+  })
+})
+
+describe('answers', () => {
+  const answer = (night: Night, point: PointId, id: string) =>
+    new Story(night).confront({ id: point, text: 'PHRASE' }, { text: 'FAIT' }, answerTo(night, point, id))
+
+  it('start with what the player sends, word for word', () => {
+    const [phrase, fact, reply] = answer(lying('L1', 1), 'L1', 'niveau')
+    expect(phrase).toMatchObject({ from: 'moi', text: 'Tu me dis « PHRASE »' })
+    expect(fact).toMatchObject({ from: 'moi', text: expect.stringContaining('FAIT') })
+    expect(reply.from).toBe('leo')
+  })
+
+  // The words shared with the screen: a dodge names the fact, an explanation points to it.
+  const ON_SCREEN: Record<PointId, { dodge: [RegExp, RegExp]; explain: [RegExp, RegExp] }> = {
+    L1: { dodge: [/niveau -1.*travaux/, /niveau -2.*travaux/], explain: [/Position de 23:02/, /Position de 23:02/] },
+    L2: { dodge: [/Montréal.*ma sœur/, /Montréal.*mon frère/], explain: [/octobre.*mardi elle/, /octobre.*mardi il/] },
+    L3: { dodge: [/chante/, /barrière/], explain: [/Radio Campus/, /sèche-mains/] },
+    I1: { dodge: [/orange, vert.*bracelet/, /vert, orange.*bracelet/], explain: [/2019.*banderole.*2026/, /2019.*banderole.*2026/] },
+    I2: { dodge: [/vestiaire/, /photomaton/], explain: [/21:10.*22:40.*sous-sol/, /21:10.*22:40.*sous-sol/] },
+    I3: { dodge: [/bibliothèque.*carte/, /parking.*carte/], explain: [/31\/12.*19/, /31\/12.*19/] },
+  }
+
+  it.each(POINTS)('about %s, dodge the lie and explain the odd detail with what is on screen', (point) => {
+    for (const version of VERSIONS) {
+      const lie = lying(point, version)
+      const odd = stateOf(point, 'odd', version)
+      const oddFact = Object.keys(FACTS).find((id) => answerTo(odd, point, id) === 'explain')!
+      const dodge = answer(lie, point, lyingFact(lie)).slice(2)
+      const explained = answer(odd, point, oddFact).slice(2)
+      expect(texts(dodge).join(' ')).toMatch(ON_SCREEN[point].dodge[version - 1])
+      expect(texts(explained).join(' ')).toMatch(ON_SCREEN[point].explain[version - 1])
+      for (const { from } of [...dodge, ...explained]) expect(from).toBe(speakerOf(point))
+    }
+  })
+
+  it.each(CONTACTS.flatMap((who) => ['accord', 'compare', 'rapport'].map((kind) => `${kind}_${who}`)))('has two wordings of %s', (knot) => {
+    const story = new Story(NIGHT)
+    const [first, second, third] = [1, 2, 3].map(() => texts(story.play(knot)).join(' '))
+    expect(first).not.toBe('')
+    expect(second).not.toBe('')
+    expect(second).not.toBe(first)
+    expect(third).toBe(first)
+  })
+})
+
+describe('options', () => {
+  it('have a price and a key of their own', () => {
+    const options = THREADS.flatMap((thread) => new Story(NIGHT).options(thread))
+    for (const { cost, action } of options) {
+      expect(cost).toBe(action.kind === 'check' ? COSTS[action.id] : { reply: 4, open: 2, leave: 15 }[action.kind])
+    }
+    expect(new Set(options.map(({ key }) => key)).size).toBe(options.length)
+  })
+
+  it('are the four sources, the notices, the departures and three questions each', () => {
+    const story = new Story(NIGHT)
+    expect(story.options('actions').map(({ action }) => action)).toEqual([
+      ...SOURCES.map((id) => ({ kind: 'check', id })),
       ...['nuit_0', 'nuit_1', 'pub_0'].map((id) => ({ kind: 'open', id })),
       ...CONTACTS.map((to) => ({ kind: 'leave', to })),
     ])
     for (const to of CONTACTS) {
-      const own = story.options(to).map((option) => option.action)
-      expect(own.filter((action) => action.kind === 'reply')).toEqual(Array(3).fill({ kind: 'reply', to }))
-      expect(own.filter((action) => action.kind === 'accuse')).toEqual(Array(2).fill({ kind: 'accuse', to }))
-      expect(own).toHaveLength(5)
-    }
-    const keys = optionsOf(story).map((option) => option.key)
-    expect(new Set(keys).size).toBe(keys.length)
-  })
-
-  it('has text in every knot and behind every option', () => {
-    for (const knot of KNOTS) expect(new Story(night).play(knot).length, knot).toBeGreaterThan(0)
-    for (const { option, lines } of chooseEach(night)) expect(lines.length, option.key).toBeGreaterThan(0)
-    for (const { text } of allLines(night)) expect(text.trim()).not.toBe('')
-  })
-
-  it('shows a check the way its clue points', () => {
-    for (const id of CHECKS) {
-      const right = (truth: Truth): Night => ({ truth, wrong: CHECKS.find((other) => other !== id)! })
-      const read = (from: Night) => new Story(from).play(`check_${id}`)
-      const points = pointsTo(night, id)
-      expect(read(night)).toEqual(read(right(points)))
-      expect(texts(read(night))).not.toEqual(texts(read(right(points === 'A' ? 'B' : 'A'))))
+      expect(story.options(to).map(({ action }) => action)).toEqual(Array(3).fill({ kind: 'reply', to }))
     }
   })
 
-  it('plays the same check from its option', () => {
-    for (const { option, lines } of chooseEach(night).filter(({ option }) => isCheck(option))) {
-      expect(lines).toEqual(new Story(night).play(`check_${option.key}`))
+  it('bring the phrases, from their speaker', () => {
+    const story = new Story(NIGHT)
+    const phraseOf = (key: string) => {
+      const thread = key.startsWith('leo') ? 'leo' : 'ines'
+      return story.choose(thread, key).flatMap(({ phrase, from }) => phrase ? [[phrase, from]] : [])
+    }
+    expect(phraseOf('leo_ou')).toEqual([['L1', 'leo']])
+    expect(phraseOf('leo_quand')).toEqual([['L3', 'leo']])
+    expect(phraseOf('leo_attends')).toEqual([])
+    expect(phraseOf('ines_ou')).toEqual([['I2', 'ines']])
+    expect(phraseOf('ines_arret')).toEqual([['I3', 'ines']])
+    expect(phraseOf('ines_numero')).toEqual([])
+    for (const [knot, point] of [['leo_1', 'L2'], ['ines_1', 'I1']]) {
+      expect(story.play(knot).flatMap(({ phrase }) => phrase ?? [])).toEqual([point])
     }
   })
 
-  it('captions the clue of each sound check', () => {
-    const clues = {
-      vocal: { A: /écho de parking/, B: /même klaxon/ },
-      appel: { A: /respiration essoufflée/, B: /appel refusé/ },
+  it('are used once and leave the other threads alone, messages arriving or not', () => {
+    const story = new Story(NIGHT)
+    const actions = story.options('actions')
+    for (let left = story.options('leo'); left.length > 0; left = left.slice(1)) {
+      story.play('leo_1')
+      expect(story.options('leo')).toEqual(left)
+      story.choose('leo', left[0].key)
+      expect(() => story.choose('leo', left[0].key)).toThrow(left[0].key)
     }
-    for (const id of ['vocal', 'appel'] as const) {
-      const lines = new Story(night).play(`check_${id}`)
-      const captions = lines.map((line) => line.caption ?? '').join(' ')
-      const points = pointsTo(night, id)
-      expect(captions).toMatch(clues[id][points])
-      expect(captions).not.toMatch(clues[id][points === 'A' ? 'B' : 'A'])
-      for (const { text, caption } of lines) {
-        if (/klaxon/i.test(text)) expect(caption, text).toMatch(/klaxon/)
-      }
-    }
+    expect(story.options('leo')).toEqual([])
+    expect(story.options('actions')).toEqual(actions)
   })
 
-  it('signs messages with their sender', () => {
+  it('open a player line, then only the contact answers', () => {
     for (const to of CONTACTS) {
-      for (const n of [0, 1, 2, 3]) {
-        for (const line of new Story(night).play(`${to}_${n}`)) expect(line.from).toBe(to)
-      }
-      expect(new Story(night).play(`averti_${to}`)[0].from).toBe(to)
-      for (const { lines, option } of chooseEach(night).filter(({ thread }) => thread === to)) {
-        expect(lines[0]).toEqual({ from: 'moi', text: option.text })
-        for (const line of lines.slice(1)) expect(line.from).toBe(to)
-        expect(lines.length).toBeGreaterThan(1)
+      for (const { key, text } of new Story(NIGHT).options(to)) {
+        const [first, ...rest] = new Story(NIGHT).choose(to, key)
+        expect(first).toEqual({ from: 'moi', text })
+        expect(rest.length).toBeGreaterThan(0)
+        for (const { from } of rest) expect(from).toBe(to)
       }
     }
-    expect(new Story(night).play('nuit_0')[0].from).toBe('nuit')
-    expect(new Story(night).play('pub_0')[0].from).toBe('pub')
-  })
-
-  it('keeps « chef » for the history', () => {
-    const knots = KNOTS.filter((knot) => knot !== 'check_hist' && knot !== 'explique_hist')
-    const lines = [
-      ...knots.flatMap((knot) => new Story(night).play(knot)),
-      ...chooseEach(night).filter(({ option }) => option.key !== 'hist').flatMap(({ lines }) => lines),
-    ]
-    for (const { text, caption } of lines) expect(`${text} ${caption ?? ''}`).not.toMatch(/chef/i)
-  })
-
-  it('compares only the times Léo was looking for the player', () => {
-    const history = texts(new Story(night).play('check_hist')).join(' ')
-    expect(history).toMatch(/cherch/)
-    expect(history).not.toMatch(/ce soir/i)
-  })
-
-  it('has no em dash and no leftover markup', () => {
-    for (const { text, caption } of allLines(night)) expect(text + (caption ?? '')).not.toMatch(/[—#{}]/)
-  })
-})
-
-describe('across the two truths', () => {
-  it.each(CHECKS)('explains a wrong %s differently', (wrong) => {
-    const read = (truth: Truth) => texts(new Story({ truth, wrong }).play(`explique_${wrong}`))
-    expect(read('A')).not.toEqual(read('B'))
-  })
-
-  it('gives nothing away outside the checks', () => {
-    const read = (night: Night) => [
-      ...NEUTRAL.map((knot) => new Story(night).play(knot)),
-      ...chooseEach(night).filter(({ option }) => !isCheck(option)),
-    ]
-    for (const night of NIGHTS) expect(read(night)).toEqual(read(NIGHTS[0]))
-    for (const night of NIGHTS) expect(optionsOf(new Story(night))).toEqual(optionsOf(new Story(NIGHTS[0])))
-  })
-
-  it('fits the scam to the liar', () => {
-    const scam = (truth: Truth) => texts(new Story({ truth, wrong: 'hist' }).play('fin_arnaque')).join(' ')
-    expect(scam('A')).toMatch(/arrêt.*4,90 €/)
-    expect(scam('B')).toMatch(/parking.*4,90 €/)
-    // The phone may be out by then, so nothing can arrive on it.
-    expect(scam('B')).not.toMatch(/message/i)
   })
 })
 
 describe('reading', () => {
-  const night: Night = { truth: 'A', wrong: 'hist' }
-
   it('keeps the fixed lines', () => {
-    const story = new Story(night)
-    expect(texts(story.play('leo_0'))).toEqual(['Je suis en bas du parking, bouge pas.'])
-    expect(texts(story.play('ines_0'))).toEqual([
-      "c'est inès, de la soirée", "viens à l'arrêt observatoire, le N4 passe encore",
-    ])
-    expect(texts(story.play('chance'))).toEqual(['Tu as eu de la chance.'])
+    expect(read(NIGHT, 'leo_0')).toBe('Je suis en bas du parking, bouge pas.')
+    expect(read(NIGHT, 'ines_0')).toBe("c'est inès, de la soirée viens à l'arrêt observatoire, le N4 passe encore")
+  })
+
+  it('gives tonight\'s bracelet in the decor', () => {
+    const decor = (version: 1 | 2) => read({ ...NIGHT, versions: versionsOf(version) }, 'decor')
+    expect(decor(1)).toMatch(/19 décembre.*23:30.*Bracelet vert.*Hier, c'était orange\./)
+    expect(decor(2)).toMatch(/19 décembre.*23:30.*Bracelet orange.*Hier, c'était vert\./)
   })
 
   it('credits Nuit+ at the end only once one of its notices has come', () => {
-    const story = new Story({ truth: 'B', wrong: 'hist' })
+    const story = new Story(lying('L1', 1))
     expect(texts(story.play('fin_rentre')).join(' ')).not.toMatch(/Nuit\+/)
     story.play('nuit_0')
     expect(texts(story.play('fin_rentre')).join(' ')).toMatch(/Le N4 arrive\. Nuit\+ avait raison/)
   })
 
-  it('makes a call that is answered speak for Léo', () => {
-    const call = texts(new Story(night).play('check_appel')).join(' ')
-    expect(call).toMatch(/Ça décroche tout de suite\. Il souffle/)
-    expect(call).toMatch(/Quelqu'un qui se cache n'aurait pas décroché\./)
-  })
-
-  it('uses an option once and leaves the other threads alone', () => {
-    const story = new Story(night)
-    const [first, ...rest] = story.options('leo')
-    const ines = story.options('ines')
-    const actions = story.options('actions')
-    story.choose('leo', first.key)
-    expect(story.options('leo')).toEqual(rest)
-    expect(story.options('ines')).toEqual(ines)
-    expect(story.options('actions')).toEqual(actions)
-    expect(() => story.choose('leo', first.key)).toThrow(first.key)
-  })
-
-  it('keeps options while messages arrive, down to the last one', () => {
-    const story = new Story(night)
-    for (const thread of THREADS) {
-      for (let left = story.options(thread); left.length > 0; left = left.slice(1)) {
-        story.play('leo_1')
-        expect(story.options(thread)).toEqual(left)
-        story.choose(thread, left[0].key)
+  it('keeps the driver announced until the end', () => {
+    const driver = { 1: /sœur/i, 2: /frère/i }
+    for (const version of VERSIONS) {
+      const versions = versionsOf(version)
+      for (const [night, knots] of [[lying('I1', 1), ['fin_rentre', 'fin_eteint']], [lying('L1', 1), ['fin_arnaque']]] as const) {
+        for (const knot of knots) {
+          expect(read({ ...night, versions }, knot)).toMatch(driver[version])
+          expect(read({ ...night, versions }, knot)).not.toMatch(driver[version === 1 ? 2 : 1])
+        }
       }
-      expect(story.options(thread)).toEqual([])
+    }
+  })
+
+  it('fits the scam to the liar', () => {
+    expect(read(lying('I1', 1), 'fin_arnaque')).toMatch(/arrêt.*4,90 €/)
+    expect(read(lying('L1', 1), 'fin_arnaque')).toMatch(/parking.*4,90 €/)
+  })
+
+  it('ends without a proof in the same words for both, and names nobody', () => {
+    expect(read(lying('I1', 1), 'fin_hasard')).toBe(read(lying('L1', 1), 'fin_hasard'))
+    expect(read(NIGHT, 'fin_hasard')).toMatch(/Tu ne sauras jamais ce qui clochait\./)
+    expect(read(NIGHT, 'fin_hasard')).not.toMatch(/Léo|Inès/)
+  })
+
+  it('has text in every ending', () => {
+    for (const night of [lying('I1', 1), lying('L1', 1)]) {
+      for (const knot of ENDINGS) expect(read(night, knot), knot).not.toBe('')
     }
   })
 })

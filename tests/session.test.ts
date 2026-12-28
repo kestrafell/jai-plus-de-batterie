@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Night } from '../src/game/rules'
+import type { Contact, Night, PointId } from '../src/game/rules'
 import { Session, type View } from '../src/game/session'
 import { Story } from '../src/story/story'
 
-const NIGHT: Night = { truth: 'A', wrong: 'hist' }
+/** Inès lies about where they met, her photo is odd. Léo's position is odd. */
+const NIGHT: Night = {
+  truth: 'A', lie: 'I2', oddLiar: 'I1', oddHonest: 'L1', versions: { L1: 1, L2: 2, L3: 1, I1: 2, I2: 1, I3: 2 },
+}
 
 const session = (timed = true, night = NIGHT) => new Session(night, timed)
 
@@ -20,29 +23,30 @@ const count = (s: Session, thread: keyof View['threads'], knot: string) =>
   said(s.view(), thread).filter((text) => text === texts(knot)[0]).length
 
 describe('clock', () => {
-  it('runs five game seconds per real second', () => {
+  it('runs 25 minutes in 450 seconds', () => {
     const s = session()
     expect(s.view().clock).toBe('23:47')
-    run(s, 180)
-    expect(s.view().clock).toBe('00:02')
+    run(s, 18)
+    expect(s.view().clock).toBe('23:48')
+    run(s, 216)
+    expect(s.view().clock).toBe('00:00')
   })
 
-  it('stops at 00:12 on an unseen message, then explains the wrong clue', () => {
+  it('stops at 00:12 on an unseen message', () => {
     const s = session()
-    s.toggleEco()
-    run(s, 320)
+    run(s, 480)
     const view = s.view()
     expect(view.clock).toBe('00:12')
     expect(view.state.ending).toBe('vu')
     expect(view.options).toEqual([])
-    expect(view.epilogue.map((line) => line.text)).toEqual([...texts('fin_vu'), ...texts('explique_hist')])
+    expect(view.epilogue.map((line) => line.text)).toEqual(texts('fin_vu'))
   })
 
   it('counts at most one second per call', () => {
     const s = session()
     s.advance(600)
     expect(s.view().state.elapsed).toBe(1)
-    expect(s.view().state.battery).toBeCloseTo(99.65)
+    expect(s.view().state.battery).toBeCloseTo(99.9)
   })
 
   it('ignores a step that is not a positive number', () => {
@@ -68,7 +72,7 @@ describe('clock', () => {
 
   it('adds up fractions of a second to the arrival time', () => {
     const s = session()
-    for (let i = 0; i < 100; i++) s.advance(0.1)
+    for (let i = 0; i < 150; i++) s.advance(0.1)
     expect(said(s.view(), 'ines')).toEqual(texts('ines_0'))
   })
 })
@@ -76,24 +80,26 @@ describe('clock', () => {
 describe('arrivals', () => {
   it('delivers each message at its time', () => {
     const s = session()
-    s.toggleEco()
     expect(said(s.view(), 'leo')).toEqual(texts('leo_0'))
     let now = 0
-    const at = (second: number) => (run(s, second - now), now = second, s.view())
+    const at = (second: number) => {
+      for (; now < second; now += 0.5) s.advance(0.5)
+      return s.view()
+    }
     const table = [
-      [10, 'ines', 'ines_0'], [25, 'nuit', 'nuit_0'], [45, 'leo', 'leo_1'], [60, 'pub', 'pub_0'],
-      [80, 'ines', 'ines_1'], [120, 'leo', 'leo_2'], [150, 'ines', 'ines_2'], [180, 'nuit', 'nuit_1'],
-      [210, 'leo', 'leo_3'], [225, 'ines', 'ines_3'], [270, 'nuit', 'dernier_appel'],
+      [15, 'ines', 'ines_0'], [37.5, 'nuit', 'nuit_0'], [67.5, 'leo', 'leo_1'], [90, 'pub', 'pub_0'],
+      [120, 'ines', 'ines_1'], [180, 'leo', 'leo_2'], [225, 'ines', 'ines_2'], [270, 'nuit', 'nuit_1'],
+      [315, 'leo', 'leo_3'], [337.5, 'ines', 'ines_3'], [405, 'nuit', 'dernier_appel'],
     ] as const
     for (const [second, thread, knot] of table) {
-      expect(said(at(second - 1), thread), knot).not.toContain(texts(knot)[0])
+      expect(said(at(second - 0.5), thread), knot).not.toContain(texts(knot)[0])
       expect(said(at(second), thread), knot).toEqual(expect.arrayContaining(texts(knot)))
     }
   })
 
   it('proposes both departures once both contacts have written, not before', () => {
     const s = session()
-    run(s, 9)
+    run(s, 14)
     expect(keys(s)).not.toContain('partir_leo')
     expect(keys(s)).not.toContain('partir_ines')
     run(s, 1)
@@ -102,11 +108,11 @@ describe('arrivals', () => {
 
   it('offers Inès, her photo and the notifications only once they arrived', () => {
     const s = session()
-    expect(keys(s)).toEqual(expect.arrayContaining(['leo_ou', 'leo_prouve', 'hist', 'vocal', 'carte', 'appel']))
-    for (const key of ['ines_ou', 'ines_robot', 'photo', 'ouvrir_nuit_0']) expect(keys(s)).not.toContain(key)
-    run(s, 10)
-    expect(keys(s)).toEqual(expect.arrayContaining(['ines_ou', 'ines_robot', 'photo']))
+    expect(keys(s)).toEqual(expect.arrayContaining(['leo_ou', 'leo_quand', 'hist', 'vocal', 'carte']))
+    for (const key of ['ines_ou', 'ines_arret', 'photo', 'ouvrir_nuit_0']) expect(keys(s)).not.toContain(key)
     run(s, 15)
+    expect(keys(s)).toEqual(expect.arrayContaining(['ines_ou', 'ines_arret', 'photo']))
+    run(s, 23)
     expect(keys(s)).toContain('ouvrir_nuit_0')
     expect(keys(s)).not.toContain('ouvrir_nuit_1')
     expect(keys(s)).not.toContain('ouvrir_pub_0')
@@ -120,8 +126,8 @@ describe('actions', () => {
     const once = s.view()
     expect(() => s.act('hist')).not.toThrow()
     expect(s.view()).toEqual(once)
-    expect(once.state.battery).toBe(97)
-    expect(once.state.checks).toEqual(['hist'])
+    expect(once.state.battery).toBe(82)
+    expect(once.state.sources).toEqual(['hist'])
   })
 
   it('ignores a key that is unknown or not offered yet', () => {
@@ -149,100 +155,58 @@ describe('actions', () => {
     expect(s.view().map.map((line) => line.text)).toEqual(texts('check_carte'))
   })
 
-  it.each(['vocal', 'appel'])('files the %s in Léo\'s thread', (key) => {
+  it('files the vocal in Léo\'s thread', () => {
     const s = session()
-    s.act(key)
-    expect(said(s.view(), 'leo')).toEqual(expect.arrayContaining(texts(`check_${key}`)))
+    s.act('vocal')
+    expect(said(s.view(), 'leo')).toEqual(expect.arrayContaining(texts('check_vocal')))
   })
 
   it('shows but refuses what Éco blocks', () => {
     const s = session()
-    run(s, 10)
+    run(s, 40)
     s.toggleEco()
-    expect(option(s, 'hist')).toMatchObject({ enabled: true })
-    expect(option(s, 'hist')).not.toHaveProperty('reason')
-    for (const key of ['photo', 'vocal', 'carte', 'appel']) {
-      expect(option(s, key)).toMatchObject({ enabled: false, reason: 'Indisponible en Éco' })
+    for (const key of ['hist', 'leo_ou', 'ines_ou', 'partir_leo']) {
+      expect(option(s, key), key).toMatchObject({ enabled: true })
+      expect(option(s, key), key).not.toHaveProperty('reason')
+    }
+    expect(s.view().confronting.leo).toEqual({ cost: 10, enabled: true })
+    for (const key of ['photo', 'vocal', 'carte', 'ouvrir_nuit_0']) {
+      expect(option(s, key), key).toMatchObject({ enabled: false, reason: 'Indisponible en Éco' })
     }
     const before = s.view()
     s.act('photo')
+    s.act('ouvrir_nuit_0')
     expect(s.view()).toEqual(before)
   })
 
   it('shows but refuses what costs the whole battery, except leaving', () => {
     const s = session(false)
-    // 60 - 20 - 15 - 10 - 8 - 5 = 2: even a notification, priced 2, is out of reach.
-    for (const key of ['appel', 'carte', 'vocal', 'photo']) s.act(key)
-    s.act('leo_ou')
-    expect(s.view().state.battery).toBe(2)
-    for (const key of ['hist', 'ines_ou', 'ines_robot', 'ouvrir_nuit_0']) {
+    // 75 - 20 - 18 - 12 - 12 - 4 - 4 = 5, then a notice priced 2.
+    for (const key of ['carte', 'hist', 'photo', 'vocal', 'leo_ou', 'ines_ou', 'ouvrir_nuit_0']) s.act(key)
+    expect(s.view().state.battery).toBe(3)
+    for (const key of ['leo_quand', 'ines_arret']) {
       expect(option(s, key), key).toMatchObject({ enabled: false, reason: 'Pas assez de batterie' })
     }
+    expect(s.view().confronting.ines).toEqual({ cost: 10, enabled: false, reason: 'Pas assez de batterie' })
     expect(option(s, 'partir_leo')).toMatchObject({ enabled: true })
     const before = s.view()
-    s.act('ines_ou')
+    s.act('ines_arret')
+    expect(s.confront('ines', 'I2', 'soiree')).toBe(false)
     expect(s.view()).toEqual(before)
   })
 
-  it('warns on the first accusation and loses the contact on the second', () => {
-    const s = session()
-    s.toggleEco()
-    run(s, 10)
-    s.act('leo_prouve')
-    expect(count(s, 'leo', 'averti_leo')).toBe(1)
-    expect(count(s, 'leo', 'parti_leo')).toBe(0)
-    s.act('leo_pas_leo')
-    expect(count(s, 'leo', 'averti_leo')).toBe(1)
-    expect(said(s.view(), 'leo').slice(-2)).toEqual(texts('parti_leo'))
-    for (const key of ['leo_ou', 'leo_attends', 'appel', 'partir_leo']) expect(keys(s)).not.toContain(key)
-    expect(keys(s)).toEqual(expect.arrayContaining(['partir_ines', 'hist', 'vocal', 'carte']))
-    const thread = said(s.view(), 'leo')
-    run(s, 300)
-    expect(said(s.view(), 'leo')).toEqual(thread)
-  })
-
-  it('ends on an unseen message when both contacts are gone, even without a time limit', () => {
-    const s = session(false)
-    for (const key of ['leo_prouve', 'leo_pas_leo', 'ines_robot', 'ines_arnaque']) s.act(key)
-    const view = s.view()
-    expect(view.state.ending).toBe('vu')
-    expect(said(view, 'ines').slice(-2)).toEqual(texts('parti_ines'))
-    expect(view.epilogue.map((line) => line.text)).toEqual([...texts('fin_vu'), ...texts('explique_hist')])
-  })
-
-  it('opens the epilogue with the walk, then the end, the luck and the wrong clue', () => {
-    const s = session(false)
-    s.act('partir_leo')
-    const walk = new Story(NIGHT).choose('actions', 'partir_leo').map((line) => line.text)
-    expect(walk.length).toBeGreaterThan(0)
-    expect(s.view().state).toMatchObject({ ending: 'rentre', lucky: true })
-    expect(s.view().epilogue.map((line) => line.text))
-      .toEqual([...walk, ...texts('fin_rentre'), ...texts('chance'), ...texts('explique_hist')])
-  })
-
-  it.each([
-    { proven: true, before: ['appel', 'carte', 'photo'], ending: 'eteint' },
-    { proven: false, before: ['appel', 'hist', 'leo_ou', 'leo_attends', 'ines_ou', 'ines_numero'], ending: 'vu' },
-  ])('leaves for the right place with less than the price, proof: $proven', ({ before, ending }) => {
-    const s = session(false)
-    for (const key of before) s.act(key)
-    const { battery } = s.view().state
-    expect(battery).toBe(17)
-    expect(battery).toBeLessThan(option(s, 'partir_leo')!.cost)
-    s.act('partir_leo')
-    expect(s.view().state).toMatchObject({ ending, battery: 0, lucky: false })
-  })
-
-  it.each([true, false])('warns on both departures below their price, and only there, timed: $0', (timed) => {
+  it.each([true, false])('warns on both departures below their price, and only there, timed: %s', (timed) => {
     const s = session(timed)
-    run(s, 10)
+    run(s, 15)
     const warnings = () => ['partir_leo', 'partir_ines'].map((key) => option(s, key)!.warning)
-    for (const key of ['appel', 'hist', 'leo_ou', 'leo_attends', 'ines_ou']) {
+    const spending = timed ? ['carte', 'hist', 'photo', 'vocal'] : ['carte', 'hist', 'photo', 'leo_ou', 'leo_quand']
+    for (const key of spending) {
       expect(warnings()).toEqual([undefined, undefined])
       s.act(key)
     }
-    if (timed) while (s.view().state.battery >= 20) run(s, 1)
-    else s.act('ines_numero')
+    expect(warnings()).toEqual([undefined, undefined])
+    if (timed) while (s.view().state.battery >= 15) run(s, 1)
+    else s.act('ines_ou')
     const warning = 'Ton téléphone s\'éteindra en route.'
     expect(warnings()).toEqual([warning, warning])
     s.toggleEco()
@@ -250,19 +214,9 @@ describe('actions', () => {
     expect(option(s, 'partir_leo')).toMatchObject({ enabled: true })
   })
 
-  it('says why a walk without a proof stops on the way', () => {
-    const s = session(false)
-    for (const key of ['appel', 'hist', 'leo_ou', 'leo_attends', 'ines_ou', 'ines_numero', 'partir_leo']) s.act(key)
-    const walk = new Story(NIGHT).choose('actions', 'partir_leo').map((line) => line.text)
-    expect(s.view().epilogue.map((line) => line.text)).toEqual([
-      ...walk, 'Ton écran s\'éteint en route. Sans preuve, tu n\'oses pas continuer.',
-      ...texts('fin_vu'), ...texts('explique_hist'),
-    ])
-  })
-
   it('changes nothing after the end', () => {
     const s = session()
-    run(s, 10)
+    run(s, 15)
     s.act('partir_ines')
     const end = s.view()
     expect(end.state.ending).toBe('arnaque')
@@ -285,18 +239,18 @@ describe('without a time limit', () => {
     expect(s.view()).toEqual(start)
   })
 
-  it('keeps every check enabled in Éco, at no cost', () => {
+  it('keeps everything enabled in Éco, at no cost', () => {
     const s = session(false)
+    s.act('leo_attends')
     s.toggleEco()
-    expect(s.view().state).toMatchObject({ eco: true, battery: 60 })
-    for (const key of ['hist', 'photo', 'vocal', 'carte', 'appel']) {
+    expect(s.view().state).toMatchObject({ eco: true, battery: 71 })
+    for (const key of ['hist', 'photo', 'vocal', 'carte', 'ouvrir_nuit_0']) {
       expect(option(s, key), key).toMatchObject({ enabled: true })
       expect(option(s, key), key).not.toHaveProperty('reason')
     }
     s.act('photo')
-    expect(s.view().state).toMatchObject({ checks: ['photo'], battery: 52 })
     s.toggleEco()
-    expect(s.view().state).toMatchObject({ eco: false, battery: 52 })
+    expect(s.view().state).toMatchObject({ eco: false, sources: ['photo'], battery: 59 })
   })
 
   it('delivers by number of actions, and never the last call', () => {
@@ -305,15 +259,14 @@ describe('without a time limit', () => {
       'nuit_0', 'leo_1', 'pub_0', 'ines_1', 'leo_2', 'ines_2', 'nuit_1', 'leo_3', 'ines_3', 'dernier_appel',
     ].filter((knot) => Object.values(s.view().threads).flat().some((line) => line.text === texts(knot)[0]))
     const steps: [string, string[]][] = [
-      ['hist', ['nuit_0']],
-      ['leo_ou', ['leo_1']],
-      ['ines_ou', ['pub_0']],
-      ['ouvrir_nuit_0', ['ines_1']],
+      ['leo_ou', ['nuit_0', 'leo_1']],
+      ['ines_ou', ['ines_1']],
+      ['ouvrir_nuit_0', ['pub_0']],
       ['ouvrir_pub_0', ['leo_2']],
       ['leo_attends', ['ines_2']],
       ['ines_numero', ['nuit_1']],
       ['ouvrir_nuit_1', ['leo_3']],
-      ['ines_bus', ['ines_3']],
+      ['leo_quand', ['ines_3']],
       ['photo', []],
     ]
     expect(delivered()).toEqual([])
@@ -323,6 +276,200 @@ describe('without a time limit', () => {
       expected.push(...knots)
       expect(delivered().sort(), key).toEqual([...expected].sort())
     }
+  })
+
+  it('counts a confrontation as an action', () => {
+    const s = session(false)
+    s.act('hist')
+    expect(count(s, 'ines', 'ines_1')).toBe(0)
+    s.confront('leo', 'L2', 'famille')
+    expect(count(s, 'ines', 'ines_1')).toBe(1)
+  })
+})
+
+describe('phrases and facts', () => {
+  it('shows the decor from the start', () => {
+    expect(session().view().decor).toEqual(new Story(NIGHT).play('decor'))
+  })
+
+  it('hears two phrases with their message, the four others with their question', () => {
+    const s = session()
+    const heard = () => s.view().state.heard
+    run(s, 67)
+    expect(heard()).toEqual([])
+    run(s, 1)
+    expect(heard()).toEqual(['L2'])
+    run(s, 52)
+    expect(heard()).toEqual(['L2', 'I1'])
+    for (const [key, point] of [['leo_ou', 'L1'], ['leo_quand', 'L3'], ['ines_ou', 'I2'], ['ines_arret', 'I3']]) {
+      s.act(key)
+      expect(heard()).toContain(point)
+    }
+    for (const key of ['leo_attends', 'ines_numero']) s.act(key)
+    expect(heard()).toHaveLength(6)
+  })
+
+  it('lists them in the words of the thread, each with its speaker', () => {
+    const s = session(false)
+    for (const key of ['leo_quand', 'ines_arret', 'leo_ou', 'ines_ou']) s.act(key)
+    const { phrases, threads } = s.view()
+    expect(phrases.leo.map(({ id }) => id)).toEqual(['L3', 'L2', 'L1'])
+    expect(phrases.ines.map(({ id }) => id)).toEqual(['I3', 'I1', 'I2'])
+    for (const who of ['leo', 'ines'] as const) {
+      for (const { text } of phrases[who]) expect(threads[who]).toContainEqual(expect.objectContaining({ from: who, text }))
+    }
+  })
+
+  it('lists the facts in the order found, in the words of their source', () => {
+    const s = session(false)
+    expect(s.view().facts).toEqual([])
+    s.act('carte')
+    s.act('hist')
+    const { facts, map, threads } = s.view()
+    expect(facts.map(({ id }) => id))
+      .toEqual(['niveau', 'position', 'etoiles', 'arret', 'quiz', 'famille', 'chargeur', 'soiree'])
+    for (const { source, text } of facts) {
+      expect(['carte', 'hist']).toContain(source)
+      expect((source === 'carte' ? map : threads.leo).map((line) => line.text)).toContain(text)
+    }
+  })
+})
+
+describe('confronting', () => {
+  /** Without a time limit: the history, then where they met. 53 left. */
+  const ready = (night = NIGHT, timed = false) => {
+    const s = session(timed, night)
+    run(s, 15)
+    for (const key of ['hist', 'ines_ou']) s.act(key)
+    return s
+  }
+  const lastFrom = (s: Session, who: Contact) => said(s.view(), who).at(-1)
+
+  it('sends both texts and proves the lie, without a word about it', () => {
+    const s = ready()
+    const before = s.view()
+    expect(s.confront('ines', 'I2', 'soiree')).toBe(true)
+    const view = s.view()
+    expect(view.state).toMatchObject({ proven: true, battery: before.state.battery - 10, patience: { ines: 2 } })
+    const added = view.threads.ines.slice(before.threads.ines.length).filter(({ text }) => !texts('ines_1').includes(text))
+    expect(added.map(({ from }) => from)).toEqual(['moi', 'moi', 'ines'])
+    expect(added[0].text).toContain(before.phrases.ines[0].text)
+    expect(added[1].text).toContain(before.facts.find(({ id }) => id === 'soiree')!.text)
+    expect(added[2].text).toBe(texts('esquive_I2')[0])
+    expect(JSON.stringify(view.threads)).not.toMatch(/preuve/i)
+  })
+
+  it('pays a double tap once', () => {
+    const s = ready()
+    s.confront('ines', 'I2', 'soiree')
+    const once = s.view()
+    expect(s.confront('ines', 'I2', 'soiree')).toBe(false)
+    expect(s.view()).toEqual(once)
+  })
+
+  it('refuses for free what was not heard, not found, or said by the other one', () => {
+    const s = ready()
+    const before = s.view()
+    const refused: [Contact, PointId, string][] = [
+      ['ines', 'I3', 'soiree'], ['ines', 'I2', 'selfie'], ['ines', 'I2', 'nothing'], ['leo', 'I2', 'soiree'],
+    ]
+    for (const pair of refused) expect(s.confront(...pair)).toBe(false)
+    expect(s.view()).toEqual(before)
+  })
+
+  it('answers an odd detail, a fact that fits and the lying fact elsewhere, without losing patience', () => {
+    const s = session()
+    run(s, 120)
+    for (const key of ['hist', 'photo', 'ines_ou']) s.act(key)
+    for (const [to, phrase, fact, knot] of [
+      ['ines', 'I1', 'selfie', 'explique_I1'], ['leo', 'L2', 'famille', 'accord_leo'], ['ines', 'I1', 'soiree', 'compare_ines'],
+    ] as const) {
+      expect(s.confront(to, phrase, fact)).toBe(true)
+      expect(lastFrom(s, to)).toBe(texts(knot)[0])
+    }
+    expect(s.view().state).toMatchObject({ proven: false, patience: { leo: 2, ines: 2 } })
+  })
+
+  it('warns after an unrelated fact and loses the contact after the second', () => {
+    const s = ready(NIGHT, true)
+    s.confront('ines', 'I2', 'quiz')
+    expect(said(s.view(), 'ines').slice(-2)).toEqual([texts('rapport_ines')[0], ...texts('averti_ines')])
+    s.confront('ines', 'I2', 'chargeur')
+    expect(said(s.view(), 'ines').slice(-2)).toEqual(texts('parti_ines'))
+    const view = s.view()
+    expect(view.confronting).toEqual({
+      leo: { cost: 10, enabled: true }, ines: { cost: 10, enabled: false, reason: 'Personne ne te répondra' },
+    })
+    expect(s.confront('ines', 'I2', 'soiree')).toBe(false)
+    for (const key of ['ines_arret', 'partir_ines']) expect(keys(s)).not.toContain(key)
+    expect(keys(s)).toEqual(expect.arrayContaining(['partir_leo', 'photo', 'carte']))
+    run(s, 300)
+    expect(said(s.view(), 'ines')).toEqual(said(view, 'ines'))
+  })
+
+  it('waits for a contact who has not written yet', () => {
+    expect(session().view().confronting).toMatchObject({ leo: { enabled: true }, ines: { enabled: false } })
+  })
+
+  it('refuses once the night is over', () => {
+    const s = ready(NIGHT, true)
+    run(s, 450)
+    expect(s.view().state.ending).toBe('vu')
+    expect(s.confront('ines', 'I2', 'soiree')).toBe(false)
+    expect(s.view().confronting.leo.enabled).toBe(false)
+  })
+
+  it('ends on an unseen message when both contacts are gone', () => {
+    const s = ready()
+    // 53 - 4 x 10: Léo's phrase came with the first action.
+    for (const fact of ['quiz', 'chargeur']) {
+      s.confront('ines', 'I2', fact)
+      s.confront('leo', 'L2', fact)
+    }
+    const view = s.view()
+    expect(view.state).toMatchObject({ ending: 'vu', battery: 13 })
+    expect(said(view, 'leo').slice(-2)).toEqual(texts('parti_leo'))
+    expect(view.epilogue.map((line) => line.text)).toEqual(texts('fin_vu'))
+  })
+})
+
+describe.each([true, false])('endings, timed: %s', (timed) => {
+  /** Below the price of the departure. */
+  const drain = (s: Session) => {
+    if (timed) while (s.view().state.battery >= 15) run(s, 1)
+    else for (const key of ['leo_ou', 'leo_quand']) s.act(key)
+  }
+  const prove = (s: Session) => {
+    for (const key of ['hist', 'ines_ou']) s.act(key)
+    s.confront('ines', 'I2', 'soiree')
+  }
+
+  it.each([
+    { ending: 'rentre', to: 'leo', proof: true, dark: false },
+    { ending: 'eteint', to: 'leo', proof: true, dark: true },
+    { ending: 'hasard', to: 'leo', proof: false, dark: false },
+    { ending: 'arnaque', to: 'ines', proof: true, dark: false },
+    { ending: 'arnaque', to: 'ines', proof: false, dark: true },
+    { ending: 'vu', to: 'leo', proof: false, dark: true },
+  ] as const)('$ending, towards $to, proof: $proof, below the price: $dark', ({ ending, to, proof, dark }) => {
+    const s = session(timed)
+    run(s, 15)
+    if (proof) prove(s)
+    if (dark) {
+      // What is already open or too expensive is refused.
+      for (const key of ['carte', 'photo', 'vocal', 'hist']) s.act(key)
+      drain(s)
+    }
+    expect(s.view().state.battery < 15).toBe(dark)
+    s.act(`partir_${to}`)
+    const walk = new Story(NIGHT).choose('actions', `partir_${to}`).map((line) => line.text)
+    const stopped = ending === 'vu' ? texts('ecran_eteint') : []
+    const view = s.view()
+    expect(view.state).toMatchObject({ ending, proven: proof })
+    const end = new Story(NIGHT)
+    end.play('nuit_0')
+    expect(view.epilogue.map((line) => line.text))
+      .toEqual([...walk, ...stopped, ...end.play(`fin_${ending}`).map((line) => line.text)])
   })
 })
 
@@ -354,7 +501,12 @@ describe('subscribers', () => {
     const view = s.view()
     view.state.battery = 0
     view.state.night.truth = 'B'
-    view.state.checks.push('hist')
+    view.state.sources.push('hist')
+    view.state.heard.push('L1')
+    view.decor.length = 0
+    view.facts.push({ id: 'son', source: 'vocal', text: 'x' })
+    view.phrases.leo.push({ id: 'L1', text: 'x' })
+    view.confronting.leo.enabled = false
     view.state.patience.leo = 0
     view.threads.leo[0].text = 'x'
     view.threads.ines.length = 0

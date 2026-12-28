@@ -1,6 +1,6 @@
 import { Story, type Line, type Option, type Thread } from '../story/story'
 import * as rules from './rules'
-import type { Contact, GameState, Night } from './rules'
+import type { Contact, Fact, GameState, Night, Phrase, PointId } from './rules'
 
 type MessageThread = Contact | 'nuit' | 'pub'
 
@@ -9,6 +9,14 @@ export interface View {
   /** '23:47' to '00:12'. */
   clock: string
   threads: Record<MessageThread, Line[]>
+  /** The date, the music and the bracelets, true whoever lies. */
+  decor: Line[]
+  /** What each contact said that can be confronted, in the order heard. */
+  phrases: Record<Contact, Phrase[]>
+  /** In the order found. */
+  facts: Fact[]
+  /** Whether a pair can be sent to each contact now. `reason` says why not. */
+  confronting: Record<Contact, { cost: number; enabled: boolean; reason?: string }>
   /** What the map check showed. */
   map: Line[]
   /** `reason` says why it is refused, `warning` what it leads to. */
@@ -27,25 +35,28 @@ interface Arrival {
 
 const ARRIVALS: Arrival[] = [
   { knot: 'leo_0', thread: 'leo', seconds: 0, actions: 0 },
-  { knot: 'ines_0', thread: 'ines', seconds: 10, actions: 0 },
-  { knot: 'nuit_0', thread: 'nuit', seconds: 25, actions: 1 },
-  { knot: 'leo_1', thread: 'leo', seconds: 45, actions: 2 },
-  { knot: 'pub_0', thread: 'pub', seconds: 60, actions: 3 },
-  { knot: 'ines_1', thread: 'ines', seconds: 80, actions: 4 },
-  { knot: 'leo_2', thread: 'leo', seconds: 120, actions: 5 },
-  { knot: 'ines_2', thread: 'ines', seconds: 150, actions: 6 },
-  { knot: 'nuit_1', thread: 'nuit', seconds: 180, actions: 7 },
-  { knot: 'leo_3', thread: 'leo', seconds: 210, actions: 8 },
-  { knot: 'ines_3', thread: 'ines', seconds: 225, actions: 9 },
-  { knot: 'dernier_appel', thread: 'nuit', seconds: 270 },
+  { knot: 'ines_0', thread: 'ines', seconds: 15, actions: 0 },
+  { knot: 'nuit_0', thread: 'nuit', seconds: 37.5, actions: 1 },
+  { knot: 'leo_1', thread: 'leo', seconds: 67.5, actions: 1 },
+  { knot: 'pub_0', thread: 'pub', seconds: 90, actions: 3 },
+  { knot: 'ines_1', thread: 'ines', seconds: 120, actions: 2 },
+  { knot: 'leo_2', thread: 'leo', seconds: 180, actions: 4 },
+  { knot: 'ines_2', thread: 'ines', seconds: 225, actions: 5 },
+  { knot: 'nuit_1', thread: 'nuit', seconds: 270, actions: 6 },
+  { knot: 'leo_3', thread: 'leo', seconds: 315, actions: 7 },
+  { knot: 'ines_3', thread: 'ines', seconds: 337.5, actions: 8 },
+  { knot: 'dernier_appel', thread: 'nuit', seconds: 405 },
 ]
 
 const START_MINUTE = 23 * 60 + 47
-const GAME_SECONDS_PER_SECOND = 5
+/** The night lasts 25 minutes in the game. */
+const GAME_SECONDS_PER_SECOND = (25 * 60) / rules.NIGHT_SECONDS
 /** A longer step means the page was asleep. */
 const MAX_STEP = 1
 /** Absorbs the rounding of many small steps. */
 const EPSILON = 1e-6
+
+const ECO_REASON = 'Indisponible en Éco'
 
 const isContact = (thread: MessageThread): thread is Contact => thread === 'leo' || thread === 'ines'
 
@@ -56,6 +67,9 @@ export class Session {
   private state: GameState
   private readonly story: Story
   private readonly threads: View['threads'] = { leo: [], ines: [], nuit: [], pub: [] }
+  private readonly decor: Line[]
+  private readonly phrases: View['phrases'] = { leo: [], ines: [] }
+  private readonly facts: Fact[] = []
   private map: Line[] = []
   private epilogue: Line[] = []
   private pending = ARRIVALS
@@ -66,8 +80,9 @@ export class Session {
   private readonly listeners = new Set<(view: View) => void>()
 
   constructor(night: Night, timed: boolean) {
-    this.state = rules.newGame({ ...night }, timed)
+    this.state = rules.newGame(structuredClone(night), timed)
     this.story = new Story(night)
+    this.decor = this.story.play('decor')
     this.deliver()
   }
 
@@ -76,6 +91,10 @@ export class Session {
       state: this.state,
       clock: this.clock(),
       threads: this.threads,
+      decor: this.decor,
+      phrases: this.phrases,
+      facts: this.facts,
+      confronting: { leo: this.confronting('leo'), ines: this.confronting('ines') },
       map: this.map,
       options: this.offers().map(({ thread, ...option }) => option),
       epilogue: this.epilogue,
@@ -101,31 +120,42 @@ export class Session {
     switch (action.kind) {
       case 'check':
         this.state = rules.check(this.state, action.id, cost)
+        for (const { fact, text } of lines) if (fact) this.facts.push({ id: fact, source: action.id, text })
         if (action.id === 'carte') this.map = lines
-        else this.threads[action.id === 'photo' ? 'ines' : 'leo'].push(...lines)
+        else this.write(action.id === 'photo' ? 'ines' : 'leo', lines)
         break
       case 'open':
         this.state = rules.spend(this.state, cost)
-        this.threads[ARRIVALS.find((arrival) => arrival.knot === action.id)!.thread].push(...lines)
+        this.write(ARRIVALS.find((arrival) => arrival.knot === action.id)!.thread, lines)
         break
       case 'reply':
         this.state = rules.spend(this.state, cost)
-        this.threads[action.to].push(...lines)
+        this.write(action.to, lines)
         break
-      case 'accuse': {
-        this.state = rules.accuse(this.state, action.to, cost)
-        const reaction = this.state.patience[action.to] === 0 ? 'parti' : 'averti'
-        this.threads[action.to].push(...lines, ...this.story.play(`${reaction}_${action.to}`))
-        break
-      }
       case 'leave':
         this.state = rules.leave(this.state, action.to, cost)
         break
     }
-    this.actions++
-    if (this.state.ending) this.finish(action.kind === 'leave' ? lines : [])
-    else this.deliver()
-    this.notify()
+    this.settle(action.kind === 'leave' ? lines : [])
+  }
+
+  /**
+   * Sends a contact one of their phrases and a fact. Tells whether it was sent:
+   * a pair already sent, not heard or not found is refused and free.
+   */
+  confront(to: Contact, phraseId: PointId, factId: string): boolean {
+    const phrase = this.phrases[to].find(({ id }) => id === phraseId)
+    const fact = this.facts.find(({ id }) => id === factId)
+    if (!phrase || !fact || !rules.canConfront(this.state, phraseId, factId)) return false
+    this.state = rules.confront(this.state, phraseId, factId)
+    const answer = rules.answerTo(this.state.night, phraseId, factId)
+    this.write(to, this.story.confront(phrase, fact, answer))
+    if (answer === 'unrelated') {
+      const reaction = this.state.patience[to] === 0 ? 'parti' : 'averti'
+      this.write(to, this.story.play(`${reaction}_${to}`))
+    }
+    this.settle()
+    return true
   }
 
   toggleEco(): void {
@@ -146,6 +176,33 @@ export class Session {
   subscribe(fn: (view: View) => void): () => void {
     this.listeners.add(fn)
     return () => void this.listeners.delete(fn)
+  }
+
+  /** After each action: the end, or the messages that waited for it. */
+  private settle(walk: Line[] = []): void {
+    this.actions++
+    if (this.state.ending) this.finish(walk)
+    else this.deliver()
+    this.notify()
+  }
+
+  /** A phrase is heard as soon as it is in a thread. */
+  private write(thread: MessageThread, lines: Line[]): void {
+    this.threads[thread].push(...lines)
+    for (const { phrase, text } of lines) {
+      if (!phrase) continue
+      this.state = rules.hear(this.state, phrase)
+      this.phrases[rules.speakerOf(phrase)].push({ id: phrase, text })
+    }
+  }
+
+  private confronting(who: Contact): View['confronting'][Contact] {
+    const { state } = this
+    const cost = rules.CONFRONT_COST
+    if (state.ending || !state.arrived[who] || state.patience[who] === 0) {
+      return { cost, enabled: false, reason: 'Personne ne te répondra' }
+    }
+    return { cost, ...availability(rules.canAfford(state, cost)) }
   }
 
   private notify(): void {
@@ -174,16 +231,14 @@ export class Session {
       } else {
         this.notified.add(knot)
       }
-      this.threads[thread].push(...this.story.play(knot))
+      this.write(thread, this.story.play(knot))
     }
   }
 
   private finish(walk: Line[] = []): void {
-    const { ending, lucky, night } = this.state
+    const { ending } = this.state
     const stopped = walk.length > 0 && ending === 'vu'
-    const knots = [
-      ...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`, ...(lucky ? ['chance'] : []), `explique_${night.wrong}`,
-    ]
+    const knots = [...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`]
     this.epilogue = [...walk, ...knots.flatMap((knot) => this.story.play(knot))]
   }
 
@@ -206,15 +261,15 @@ export class Session {
       switch (action.kind) {
         case 'check': {
           if (action.id === 'photo' && !state.arrived.ines) break
-          if (action.id === 'appel' && state.patience.leo === 0) break
-          const blockedByEco = state.timed && state.eco && action.id !== 'hist'
-          const reason = blockedByEco ? 'Indisponible en Éco' : undefined
+          const reason = rules.blockedByEco(state, action.id) ? ECO_REASON : undefined
           offers.push({ ...option, thread, ...availability(rules.canCheck(state, action.id, cost), reason) })
           break
         }
         case 'open':
           if (this.notified.has(action.id)) {
-            offers.push({ ...option, thread, ...availability(rules.canAfford(state, cost)) })
+            const blocked = rules.blockedByEco(state)
+            const reason = blocked ? ECO_REASON : undefined
+            offers.push({ ...option, thread, ...availability(!blocked && rules.canAfford(state, cost), reason) })
           }
           break
         case 'leave':

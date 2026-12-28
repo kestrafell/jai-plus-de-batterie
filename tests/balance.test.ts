@@ -1,188 +1,206 @@
 import { describe, expect, it } from 'vitest'
-import { drawNight } from '../src/game/night'
+import { allNights, POINTS } from '../src/game/night'
 import {
-  accuse, arrive, check, leave, newGame, pointsTo, proof, spend, tick,
-  type CheckId, type Contact, type Ending, type GameState, type Night, type Truth,
+  CONFRONT_COST, FACTS, answerTo, lyingFact, pairKey, speakerOf,
+  type Contact, type Night, type PointId, type Source,
 } from '../src/game/rules'
-import { Story, type Thread } from '../src/story/story'
+import { Session } from '../src/game/session'
 
-const CHECKS: CheckId[] = ['hist', 'photo', 'vocal', 'carte', 'appel']
-const THREADS: Thread[] = ['leo', 'ines', 'actions']
 const MODES = [{ timed: true }, { timed: false }]
+const NIGHTS = allNights()
+const SOURCES: Source[] = ['hist', 'photo', 'vocal', 'carte']
+/** The question that brings each phrase. The two others come by themselves. */
+const QUESTIONS: Partial<Record<PointId, string>> = { L1: 'leo_ou', L3: 'leo_quand', I2: 'ines_ou', I3: 'ines_arret' }
 
-/** The ten possible nights, each with its exact probability. */
-const WRONG_ODDS: Record<CheckId, number> = { hist: 0.4, photo: 0.2, vocal: 0.2, carte: 0.1, appel: 0.1 }
-const NIGHTS = (['A', 'B'] as const).flatMap((truth) =>
-  CHECKS.map((wrong) => ({ night: { truth, wrong } as Night, odds: 0.5 * WRONG_ODDS[wrong] })))
+const honest = (night: Night): Contact => (night.truth === 'A' ? 'leo' : 'ines')
+const liar = (night: Night): Contact => (night.truth === 'A' ? 'ines' : 'leo')
 
-const honest = (truth: Truth): Contact => (truth === 'A' ? 'leo' : 'ines')
-const liar = (truth: Truth): Contact => (truth === 'A' ? 'ines' : 'leo')
-
-/** A night under way: both contacts have arrived, and the story remembers the used choices. */
-class Game {
-  readonly story: Story
-  state: GameState
-
-  constructor(night: Night, timed: boolean) {
-    this.story = new Story(night)
-    this.state = arrive(arrive(newGame(night, timed), 'leo'), 'ines')
-  }
-
-  /** Takes one choice by its key, at the price Ink gives it. Throws if it is not allowed. */
-  act(key: string): void {
-    for (const thread of THREADS) {
-      const option = this.story.options(thread).find((candidate) => candidate.key === key)
-      if (!option) continue
-      const { action, cost } = option
-      const before = this.state
-      switch (action.kind) {
-        case 'check': this.state = check(before, action.id, cost); break
-        case 'accuse': this.state = accuse(before, action.to, cost); break
-        case 'leave': this.state = leave(before, action.to, cost); break
-        default: this.state = spend(before, cost)
-      }
-      if (this.state === before) throw new Error(`"${key}" is refused`)
-      this.story.choose(thread, key)
-      return
-    }
-    throw new Error(`"${key}" is not offered`)
-  }
-
-  wait(seconds: number): void {
-    this.state = tick(this.state, seconds)
+/** Mulberry32: the same games at each run. */
+function seeded(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
   }
 }
 
-/** Does its checks, then says where to go. */
-type Strategy = (game: Game) => Contact
+const pick = <T>(rng: () => number, list: readonly T[]): T => list[Math.floor(rng() * list.length)]
 
-const leaveBlind: Strategy = () => 'leo'
-
-const follow = (id: CheckId): Strategy => (game) => {
-  game.act(id)
-  // With one clue there is no proof yet: go where that clue points.
-  return honest(pointsTo(game.state.night, id))
+function shuffled<T>(rng: () => number, list: readonly T[]): T[] {
+  return list.map((item) => ({ item, at: rng() })).sort((a, b) => a.at - b.at).map(({ item }) => item)
 }
 
-const untilProof = (trio: CheckId[]): Strategy => (game) => {
-  for (const id of trio) {
-    game.act(id)
-    if (proof(game.state)) break
-  }
-  const truth = proof(game.state)
-  if (!truth) throw new Error(`No proof from ${trio.join(', ')}`)
-  return honest(truth)
+function wait(session: Session, seconds: number): void {
+  for (let i = 0; i < seconds; i++) session.advance(1)
 }
 
-/** Probability of getting home. */
-function win(strategy: Strategy, { timed = true, seconds = 0 } = {}): number {
-  return NIGHTS.reduce((total, { night, odds }) => {
-    const game = new Game(night, timed)
-    const to = strategy(game)
-    game.wait(seconds)
-    if (!game.state.ending) game.act(`partir_${to}`)
-    const home = game.state.ending === 'rentre' || game.state.ending === 'eteint'
-    return total + (home ? odds : 0)
-  }, 0)
-}
+type Player = (session: Session, night: Night, rng: () => number) => void
 
-const allTrios = CHECKS.flatMap((a, i) =>
-  CHECKS.slice(i + 1).flatMap((b, j) => CHECKS.slice(i + j + 2).map((c) => [a, b, c])))
-
-describe('the draw', () => {
-  it('gives each of the ten nights the odds used here', () => {
-    // An even grid over the two rng calls of drawNight.
-    const STEPS = 100
-    const counts = new Map<string, number>()
-    for (let i = 0; i < STEPS; i++) {
-      for (let j = 0; j < STEPS; j++) {
-        const rolls = [(i + 0.5) / STEPS, (j + 0.5) / STEPS]
-        const { truth, wrong } = drawNight(() => rolls.shift()!)
-        counts.set(truth + wrong, (counts.get(truth + wrong) ?? 0) + 1)
+/** Presses any button, and sends any pair, every five seconds. `leaves`: also the two departures. */
+const randomTaps = (leaves: boolean): Player => (session, _night, rng) => {
+  for (let taps = 0; taps < 100; taps++) {
+    const view = session.view()
+    if (view.state.ending) return
+    const taken: (() => void)[] = view.options
+      .filter(({ enabled, action }) => enabled && (leaves || action.kind !== 'leave'))
+      .map(({ key }) => () => session.act(key))
+    for (const to of ['leo', 'ines'] as const) {
+      if (view.confronting[to].enabled && view.phrases[to].length > 0 && view.facts.length > 0) {
+        taken.push(() => void session.confront(to, pick(rng, view.phrases[to]).id, pick(rng, view.facts).id))
       }
     }
-    expect(counts.size).toBe(NIGHTS.length)
-    for (const { night, odds } of NIGHTS) {
-      expect(counts.get(night.truth + night.wrong)! / STEPS ** 2).toBeCloseTo(odds, 10)
+    if (taken.length === 0) return
+    pick(rng, taken)()
+    wait(session, 5)
+  }
+}
+
+interface Skill {
+  /** Characters read per second. */
+  reading: number
+  /** Chance of seeing the contradiction when both elements are on screen. */
+  notices: number
+  /** Chance of taking an odd detail for the lie. */
+  fooled: number
+  /** The order in which the sources are opened. */
+  order: (rng: () => number) => Source[]
+}
+
+const CAREFUL: Skill = { reading: 15, notices: 0.85, fooled: 0.2, order: (rng) => shuffled(rng, SOURCES) }
+/** The same, who has worked out how much each source brings for its price. */
+const PLANNER: Skill = { ...CAREFUL, order: () => ['hist', 'photo', 'carte', 'vocal'] }
+
+/** The price of the departure, kept when opening a source. A question only keeps enough for a pair: proven, the way home can be dark. */
+const KEPT = 15
+
+/**
+ * Reads everything, opens sources, asks what they need, confronts what seems to clash.
+ * Without a proof, leaves for one of the two at random.
+ */
+const attentive = ({ reading, notices, fooled, order }: Skill): Player => (session, night, rng) => {
+  const judged = new Set<string>()
+  let read = 0
+  const view = () => session.view()
+  const digest = (thinking: number) => {
+    const { threads, map } = view()
+    const total = [...Object.values(threads).flat(), ...map].reduce((sum, { text }) => sum + text.length, 0)
+    wait(session, thinking + (total - read) / reading)
+    read = total
+  }
+  const has = (battery: number) => view().state.battery > battery
+  const confrontWhatClashes = () => {
+    const { phrases, facts } = view()
+    for (const { id: phrase } of [...phrases.leo, ...phrases.ines]) {
+      for (const { id: fact } of facts) {
+        const key = pairKey(phrase, fact)
+        if (judged.has(key)) continue
+        judged.add(key)
+        const answer = answerTo(night, phrase, fact)
+        // The model knows the answer, the player only suspects it.
+        const seems = answer === 'dodge' ? notices : answer === 'explain' ? fooled : 0
+        if (rng() >= seems) continue
+        wait(session, 10)
+        session.confront(speakerOf(phrase), phrase, fact)
+        digest(5)
+        if (answer === 'dodge') return
+      }
     }
-    expect(NIGHTS.reduce((total, { odds }) => total + odds, 0)).toBeCloseTo(1, 10)
+  }
+
+  digest(15)
+  for (const source of order(rng)) {
+    const points = POINTS.filter((point) => Object.values(FACTS).some((fact) => fact.source === source && fact.point === point))
+    const offer = view().options.find(({ key }) => key === source)
+    if (!offer?.enabled || !has(offer.cost + KEPT)) continue
+    session.act(source)
+    digest(5)
+    for (const point of points) {
+      const question = view().options.find(({ key }) => key === QUESTIONS[point])
+      if (question && has(question.cost + CONFRONT_COST)) session.act(question.key)
+      digest(5)
+    }
+    confrontWhatClashes()
+    if (view().state.proven) break
+  }
+  if (view().state.ending) return
+  // Phrases that came late, once everything affordable has been opened.
+  if (!view().state.proven) {
+    wait(session, 20)
+    confrontWhatClashes()
+  }
+  session.act(`partir_${view().state.proven ? honest(night) : pick(rng, ['leo', 'ines'])}`)
+}
+
+/** One night in `step`, which shares no factor with the way nights are listed. Same draws at each run. */
+function play(player: Player, timed: boolean, step: number) {
+  let proven = 0
+  let home = 0
+  let games = 0
+  for (let i = 0; i < NIGHTS.length; i += step) {
+    const session = new Session(NIGHTS[i], timed)
+    player(session, NIGHTS[i], seeded(i + 1))
+    const { state } = session.view()
+    games++
+    if (state.proven) proven++
+    if (['rentre', 'eteint', 'hasard'].includes(state.ending ?? '')) home++
+  }
+  return { proven: proven / games, home: home / games }
+}
+
+describe.each(MODES)('simulated players, timed: $timed', ({ timed }) => {
+  it.each([true, false])('random taps almost never prove the lie, leaving allowed: %s', (leaves) => {
+    expect(play(randomTaps(leaves), timed, 11).proven).toBeLessThan(0.1)
+  })
+
+  it('a careful player proves it 5 to 8 times out of 10', { timeout: 30_000 }, () => {
+    const { proven, home } = play(attentive(CAREFUL), timed, 5)
+    expect(proven).toBeGreaterThan(0.5)
+    expect(proven).toBeLessThan(0.8)
+    expect(home).toBeGreaterThan(proven)
+  })
+
+  it('knowing the best order does not make it certain', { timeout: 30_000 }, () => {
+    expect(play(attentive(PLANNER), timed, 11).proven).toBeLessThan(0.8)
   })
 })
 
-describe.each(MODES)('balance, timed: $timed', ({ timed }) => {
-  it('is a coin toss without any check', () => {
-    expect(win(leaveBlind, { timed })).toBeCloseTo(0.5)
-  })
+/** Goes straight to the two elements, then sends them. */
+function proveDirectly(session: Session, night: Night): void {
+  const factId = lyingFact(night)
+  // Inès has written by then.
+  wait(session, 15)
+  session.act(FACTS[factId].source)
+  const question = QUESTIONS[night.lie]
+  if (question) session.act(question)
+  // Its phrase comes with time, or with the actions before it.
+  else if (night.lie === 'I1') session.act('ouvrir_nuit_0')
+  for (let i = 0; i < 120 && !session.confront(liar(night), night.lie, factId); i++) session.advance(1)
+}
 
-  it('is little better with the history alone', () => {
-    expect(win(follow('hist'), { timed })).toBeCloseTo(0.6)
-  })
-
-  it.each(CHECKS)('never makes %s alone safe', (id) => {
-    expect(win(follow(id), { timed })).toBeLessThanOrEqual(0.9 + 1e-9)
-  })
-})
-
-describe('proof', () => {
-  it('has ten trios to try', () => {
-    expect(allTrios).toHaveLength(10)
-  })
-
-  it.each(allTrios)('always gets home with %s, %s, %s within a minute', (...trio) => {
-    expect(win(untilProof(trio), { timed: true, seconds: 60 })).toBeCloseTo(1)
-  })
-
-  it.each(allTrios)('always gets home with %s, %s, %s without a time limit', (...trio) => {
-    expect(win(untilProof(trio), { timed: false })).toBeCloseTo(1)
-  })
-
-  it('leaves time to think with the cheap trio', () => {
-    expect(win(untilProof(['hist', 'photo', 'vocal']), { timed: true, seconds: 150 })).toBeCloseTo(1)
-  })
-
-  it('always gets home without a time limit', () => {
-    expect(win(untilProof(['hist', 'photo', 'vocal']), { timed: false })).toBeCloseTo(1)
-  })
-
-  // 'eteint' also counts as a win, so win() alone would not notice an exit nobody can afford.
-  describe.each(MODES)('with the cheap trio, timed: $timed', ({ timed }) => {
-    it.each(NIGHTS.map(({ night }) => night))('arrives screen on, night $truth, $wrong wrong', (night) => {
-      const game = new Game(night, timed)
-      const to = untilProof(['hist', 'photo', 'vocal'])(game)
-      game.wait(timed ? 150 : 0)
-      game.act(`partir_${to}`)
-      expect(game.state.ending).toBe('rentre')
+describe.each(MODES)('for someone who knows where to look, timed: $timed', ({ timed }) => {
+  it('every lie of the 2 304 nights can be proven, and the way home stays lit', { timeout: 30_000 }, () => {
+    const failed = NIGHTS.filter((night) => {
+      const session = new Session(night, timed)
+      proveDirectly(session, night)
+      session.act(`partir_${honest(night)}`)
+      return session.view().state.ending !== 'rentre'
     })
+    expect(failed).toEqual([])
   })
 })
 
-type Script = (game: Game, truth: Truth) => void
-
-const buyProof: Script = (game) => ['hist', 'photo', 'vocal'].forEach((key) => game.act(key))
-
-/** One explicit way to each ending, in each mode. */
-function scripts(timed: boolean): Record<Ending, Script> {
-  return {
-    arnaque: (game, truth) => game.act(`partir_${liar(truth)}`),
-    rentre: (game, truth) => game.act(`partir_${honest(truth)}`),
-    // Proven, then too low to arrive with the screen still on.
-    eteint: (game, truth) => {
-      buyProof(game, truth)
-      if (timed) game.wait(200)
-      else ['leo_ou', 'leo_attends', 'leo_sans_moi', 'ines_numero'].forEach((key) => game.act(key))
-      game.act(`partir_${honest(truth)}`)
-    },
-    // Both contacts give up.
-    vu: (game) => ['leo_prouve', 'leo_pas_leo', 'ines_robot', 'ines_arnaque'].forEach((key) => game.act(key)),
+describe('buying everything', () => {
+  /** The prices as the game asks them: sources, questions that bring a phrase, one pair, the departure. */
+  const total = (timed: boolean) => {
+    const session = new Session(NIGHTS[0], timed)
+    wait(session, 15)
+    const wanted = [...SOURCES, ...Object.values(QUESTIONS), 'partir_leo']
+    return session.view().options.filter(({ key }) => wanted.includes(key)).reduce((sum, { cost }) => sum + cost, CONFRONT_COST)
   }
-}
 
-describe.each(MODES)('endings, timed: $timed', ({ timed }) => {
-  it.each(NIGHTS.map(({ night }) => night))('reaches all four on night $truth, $wrong wrong', (night) => {
-    for (const [ending, script] of Object.entries(scripts(timed))) {
-      const game = new Game(night, timed)
-      script(game, night.truth)
-      expect(game.state.ending).toBe(ending)
-    }
+  it.each(MODES)('is out of reach, timed: $timed', ({ timed }) => {
+    expect(total(timed)).toBe(103)
+    expect(total(timed)).toBeGreaterThan(new Session(NIGHTS[0], timed).view().state.battery)
   })
 })
