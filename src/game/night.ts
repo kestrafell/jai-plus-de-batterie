@@ -1,4 +1,4 @@
-import type { Night, PointId } from '../episodes/types'
+import type { Night, PointId, WeightedNight } from '../episodes/types'
 
 /** How the fact about a phrase stands: it fits, it is strange but true, or it contradicts the phrase. */
 export type PointState = 'ok' | 'odd' | 'lie'
@@ -17,8 +17,24 @@ export function allVersions(points: readonly PointId[]): Night['versions'][] {
     Object.fromEntries(points.map((point, i) => [point, (bits >> i) & 1 ? 2 : 1])) as Night['versions'])
 }
 
-/** One of these nights with one of the flavours, all as likely, for one call of rng. */
-export function drawFrom(nights: readonly Night[], rng: () => number): Night {
-  const drawn = Math.floor(rng() * nights.length * FLAVOURS)
-  return { ...nights[Math.floor(drawn / FLAVOURS)], flavour: drawn % FLAVOURS }
+/** One of these nights, as likely as its weight, with one of the flavours, all as likely. Calls rng once. */
+export function drawFrom(nights: readonly WeightedNight[], rng: () => number): Night {
+  const total = nights.reduce((sum, { weight }) => sum + weight, 0)
+  let left = rng() * total * FLAVOURS
+  // The last one takes what rounding leaves.
+  const drawn = nights.find(({ weight }) => {
+    if (left < weight * FLAVOURS) return true
+    left -= weight * FLAVOURS
+    return false
+  }) ?? nights[nights.length - 1]
+  return withFlavour(drawn, Math.min(Math.floor(left / drawn.weight), FLAVOURS - 1))
 }
+
+/** The night itself, without its weight in the list. */
+export function withFlavour({ weight, ...night }: WeightedNight, flavour: number): Night {
+  return { ...night, flavour }
+}
+
+/** Any flavour but this one, all as likely. */
+export const otherFlavour = (flavour: number, rng: () => number): number =>
+  (flavour + 1 + Math.floor(rng() * (FLAVOURS - 1))) % FLAVOURS

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { bus } from '../src/episodes/bus'
 import type { Night } from '../src/episodes/types'
-import { FLAVOURS, pointState } from '../src/game/night'
+import { FLAVOURS, drawFrom, pointState } from '../src/game/night'
 import * as rules from '../src/game/rules'
 import type { Answer } from '../src/game/rules'
+import type { Session } from '../src/game/session'
+import { play } from './players'
 
 const { drawNight, facts: FACTS } = bus
 const NIGHTS = bus.allNights()
@@ -57,6 +59,44 @@ describe('the jokes', () => {
     }
     expect(drawn.size).toBe(NIGHTS.length)
     for (const [night, flavours] of drawn) expect(flavours, night).toEqual([0, 1, 2])
+  })
+})
+
+describe('nights that are not as likely', () => {
+  const [first, second, third] = NIGHTS
+  const weighted = [{ ...first, weight: 1 }, { ...second, weight: 0.5 }, { ...third, weight: 0.25 }]
+
+  it('come as often as they weigh, with each joke as often', () => {
+    const drawn = new Map<string, number[]>()
+    let calls = 0
+    // Four parts for each unit of a quarter with one of the jokes.
+    const total = 7 * FLAVOURS * 4
+    for (let i = 0; i < total; i++) {
+      const night = drawFrom(weighted, () => (calls++, (i + 0.5) / total))
+      const flavours = drawn.get(key(night)) ?? [0, 0, 0]
+      flavours[night.flavour]++
+      drawn.set(key(night), flavours)
+    }
+    expect(calls).toBe(total)
+    expect([...drawn]).toEqual([[key(first), [16, 16, 16]], [key(second), [8, 8, 8]], [key(third), [4, 4, 4]]])
+  })
+
+  it('never draw beyond the last one, nor tell their weight', () => {
+    const code = ['A', ...third.lies, ...third.odds, POINTS.map((point) => third.versions[point]).join('')].join('-')
+    expect(drawFrom(weighted, () => 1 - Number.EPSILON)).toEqual({ ...bus.parseNight(code), flavour: 2 })
+  })
+
+  it('are none in night 1', () => {
+    expect(new Set(NIGHTS.map(({ weight }) => weight))).toEqual(new Set([1]))
+  })
+
+  it('count as much in the measures as in the draw', () => {
+    // Real for one, not for the other: leaving at once for the first person tells them apart.
+    const [here] = NIGHTS.filter(({ right }) => right === 'leo')
+    const [there] = NIGHTS.filter(({ right }) => right === 'ines')
+    const episode = { ...bus, allNights: () => [{ ...here, weight: 3 }, { ...there, weight: 1 }] }
+    const toLeo = (session: Session) => session.act('partir_leo')
+    expect(play(episode, toLeo, false, 1).home).toBe(0.75)
   })
 })
 

@@ -26,6 +26,11 @@ export interface Night {
   flavour: number
 }
 
+/** A night of the full list, with how likely it is compared with the others. */
+export interface WeightedNight extends Night {
+  weight: number
+}
+
 export interface ContactInfo {
   id: Contact
   name: string
@@ -86,7 +91,8 @@ export interface Look {
   scene(): string
   portrait(who: Contact): string
   map: MapLook
-  endPanel(ending: Ending, right: Contact): string
+  /** `went` is where the player left for, or null when they never did. */
+  endPanel(ending: Ending, right: Contact, went: Contact | null): string
   /** Who each of the others was, for an end that tells. */
   reveal(right: Contact): { title: string; panel: string; story: string }[]
 }
@@ -113,9 +119,9 @@ export interface Episode {
   clock: { start: number; minutes: number; seconds: number }
   /** In order. What is due at the same time comes in this order too. */
   arrivals: Arrival[]
-  /** Every night the player can get, with the first jokes. */
-  allNights(): Night[]
-  /** Calls rng once. Every night is as likely as the others. */
+  /** Every night the player can get, each once, with the first jokes. */
+  allNights(): WeightedNight[]
+  /** Calls rng once. Each night comes as often as its weight says, with any of the jokes. */
   drawNight(rng: () => number): Night
   /** The night that a `?nuit=` code asks for, if there is one. */
   parseNight(text: string): Night | undefined

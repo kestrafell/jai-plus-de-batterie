@@ -71,6 +71,12 @@ export class Story {
     return [...this.play('confronter'), ...this.play(ANSWER_KNOTS[answer](phrase.id, this.episode.points[phrase.id].speaker))]
   }
 
+  /** Before the knots of the end: where the player went, if they left, and how many lies they found. */
+  conclude(went: Contact | null, found: number): void {
+    this.ink.variablesState.$('parti', went ?? '')
+    this.ink.variablesState.$('trouves', found)
+  }
+
   /** Every option not used yet in this thread. */
   options(thread: Thread): Option[] {
     // Asked several times a second, but only a choice changes them.

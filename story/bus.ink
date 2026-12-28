@@ -8,6 +8,8 @@
 // present : "leo", Léo est Léo. "ines", Inès est réelle.
 // saveur : 0, 1 ou 2, tirée au hasard. Elle choisit une des trois versions des messages d'ambiance,
 // des faits sans rapport et des petites phrases après une question. Rien d'autre n'en dépend.
+// parti, trouves : écrits juste avant la fin. Où le joueur est allé ("" s'il n'est pas parti), et combien
+// de mensonges il a trouvés. Pour les fin_* seulement. Cette nuit n'en a pas besoin.
 // v_* : la version de chaque phrase, 1 ou 2.
 // e_* : ce que vaut son fait. "ok", il colle. "odd", bizarre mais vrai. "lie", il contredit la phrase.
 //
@@ -42,6 +44,9 @@ VAR e_I3 = "ok"
 // Ce que le joueur envoie quand il confronte.
 VAR phrase_citee = ""
 VAR fait_cite = ""
+
+VAR parti = ""
+VAR trouves = 0
 
 -> DONE
 
@@ -94,8 +99,8 @@ C'est {v_L2 == 1:ma sœur|mon frère} qui conduit. #from:leo #phrase:L2
   Dans la voiture, ça a mis sa ceinture. #from:leo
   C'est un message. #from:leo
 - else:
-  Dans la voiture, on demande à quoi tu ressembles. #from:leo
-  J'ai dit : en retard. #from:leo
+  Dans la voiture, ça range la boîte à gants. #from:leo
+  C'est mauvais signe. #from:leo
 }
 -> DONE
 
@@ -111,7 +116,7 @@ viens à l'arrêt observatoire, le N4 passe encore #from:ines
 { saveur:
 - 0: tu te souviens pas de moi, c'est ça #from:ines
 - 1: mon nom te dit rien, avoue #from:ines
-- else: t'as oublié ma tête. ça arrive, elle bouge #from:ines
+- else: t'as oublié ma tête. je le prends bien #from:ines
 }
 regarde la photo, c'est moi ce soir #from:ines #phrase:I1
 -> DONE
@@ -137,7 +142,7 @@ regarde la photo, c'est moi ce soir #from:ines #phrase:I1
   y a un banc. il est mouillé #from:ines
 - 1:
   ça y est, je suis à l'arrêt #from:ines
-  y a un banc. il goutte #from:ines
+  y a un banc. il fait aussi piscine #from:ines
 - else:
   c'est bon, je suis à l'arrêt #from:ines
   y a un banc. il a bu avant nous #from:ines
@@ -161,8 +166,8 @@ regarde la photo, c'est moi ce soir #from:ines #phrase:I1
   Prochain N4 à l'arrêt Observatoire : bientôt. #from:nuit
   « Bientôt » est une estimation. Nuit+ en est certain. #from:nuit
 - 1:
-  Prochain N4 à l'arrêt Observatoire : en route. #from:nuit
-  Par honnêteté, Nuit+ ne précise pas laquelle. #from:nuit
+  Prochain N4 à l'arrêt Observatoire : voir ci-dessous. #from:nuit
+  Pour en savoir plus, voir ci-dessus. #from:nuit
 - else:
   Prochain N4 à l'arrêt Observatoire : oui. #from:nuit
   Pour une réponse plus longue, passez à Nuit++. #from:nuit
@@ -240,7 +245,7 @@ Si tu dois aller quelque part, c'est maintenant.
   { saveur:
   - 0: J'ai regardé l'heure en arrivant. Y avait que ça à regarder. #from:leo
   - 1: J'ai regardé l'heure en arrivant. Elle avait l'air fatiguée. #from:leo
-  - else: J'ai regardé l'heure en arrivant. C'est mon côté notaire. #from:leo
+  - else: J'ai regardé l'heure en arrivant. Elle m'a pas regardé. #from:leo
   }
 * [Attends-moi deux minutes. #cost:4 #do:reply:leo #key:leo_attends]
   Attends-moi deux minutes. #from:moi
@@ -283,7 +288,7 @@ Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. #from:le
   { saveur:
   - 0: enfin tu l'as crié, y avait la musique #from:ines
   - 1: enfin tu l'as dicté. deux fois, avec les espaces #from:ines
-  - else: enfin tu l'as épelé. des chiffres. épelés #from:ines
+  - else: enfin tu l'as épelé. des chiffres #from:ines
   }
 + -> DONE
 - -> DONE

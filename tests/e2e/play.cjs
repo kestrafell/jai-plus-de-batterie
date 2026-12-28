@@ -468,6 +468,44 @@ test('survives damaged stored settings, and keeps the endings of the former vers
   assert.match(await text(page), /Fins vues : 4 sur 5/)
 })
 
+const JOKES = [/3,9 étoiles/, /4,1 étoiles/, /3,8 étoiles/]
+/** The jokes of the game under way, read on the map, then the end of that game. */
+const jokesOf = async (page) => {
+  await wait(page, 16)
+  await press(page, /Ouvrir la carte/)
+  const shown = await text(page)
+  await press(page, 'Retour')
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  return JOKES.findIndex((joke) => joke.test(shown))
+}
+
+test('the same jokes never come twice in a row, by « Rejouer » or by the entry page', async (page) => {
+  // The draw alone would always give the last ones.
+  await page.addInitScript(() => { Math.random = () => 0.99 })
+  await start(page)
+  const seen = [await jokesOf(page)]
+  for (const again of [['Rejouer'], ['Accueil et réglages', 'Jouer'], ['Rejouer']]) {
+    for (const name of again) await press(page, name)
+    await onLock(page)
+    seen.push(await jokesOf(page))
+  }
+  assert.equal(seen[0], 2)
+  assert.ok(!seen.includes(-1))
+  for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1], seen.join(' '))
+  // Nothing is stored: the next visit is a plain draw.
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ ...localStorage })), /flavour|saveur/)
+})
+
+test('a night asked by its code keeps its jokes at each replay', async (page) => {
+  await start(page, `${LEO_LIES}-1`)
+  for (let i = 0; i < 2; i++) {
+    assert.equal(await jokesOf(page), 1)
+    await press(page, 'Rejouer')
+    await onLock(page)
+  }
+})
+
 test('the settings and the endings of the former version stay after a new ending', async (page) => {
   // Once only: the game then writes its own.
   await page.addInitScript(() => {

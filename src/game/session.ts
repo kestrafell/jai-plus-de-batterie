@@ -219,7 +219,8 @@ export class Session {
   }
 
   private finish(walk: Line[] = []): void {
-    const { ending } = this.state
+    const { ending, went, proven } = this.state
+    this.story.conclude(went, proven.length)
     const stopped = walk.length > 0 && ending === 'vu'
     const knots = [...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`]
     this.epilogue = [...walk, ...knots.flatMap((knot) => this.story.play(knot))]

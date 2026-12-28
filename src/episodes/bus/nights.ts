@@ -1,19 +1,19 @@
-import { FLAVOURS, allVersions, drawFrom } from '../../game/night'
-import type { Night } from '../types'
+import { FLAVOURS, allVersions, drawFrom, withFlavour } from '../../game/night'
+import type { Night, WeightedNight } from '../types'
 
 export const POINTS = ['L1', 'L2', 'L3', 'I1', 'I2', 'I3']
 const LEO_POINTS = POINTS.slice(0, 3)
 const INES_POINTS = POINTS.slice(3)
 
-/** The 2 304 nights: 2 liars, 3 lies, 2 odd details left, 3 for the other contact, 64 versions. */
-export function allNights(): Night[] {
+/** The 2 304 nights, all as likely: 2 liars, 3 lies, 2 odd details left, 3 for the other contact, 64 versions. */
+export function allNights(): WeightedNight[] {
   const versions = allVersions(POINTS)
   return ['leo', 'ines'].flatMap((right) => {
     const [liar, honest] = right === 'leo' ? [INES_POINTS, LEO_POINTS] : [LEO_POINTS, INES_POINTS]
     return liar.flatMap((lie) =>
       liar.filter((point) => point !== lie).flatMap((oddLiar) =>
         honest.flatMap((oddHonest) =>
-          versions.map((version) => ({ right, lies: [lie], odds: [oddLiar, oddHonest], versions: { ...version }, flavour: 0 })))))
+          versions.map((version) => ({ right, lies: [lie], odds: [oddLiar, oddHonest], versions: { ...version }, flavour: 0, weight: 1 })))))
   })
 }
 
@@ -31,5 +31,5 @@ const codeOf = ({ right, lies, odds, versions }: Night): string =>
 export function parseNight(text: string): Night | undefined {
   const [, code, flavour = '0'] = /^(.+?-\d{6})(?:-(\d))?$/.exec(text) ?? []
   const night = NIGHTS.find((candidate) => codeOf(candidate) === code)
-  return night && Number(flavour) < FLAVOURS ? { ...night, flavour: Number(flavour) } : undefined
+  return night && Number(flavour) < FLAVOURS ? withFlavour(night, Number(flavour)) : undefined
 }

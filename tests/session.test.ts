@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { Compiler } from 'inkjs/full'
 import { describe, expect, it, vi } from 'vitest'
 import { bus } from '../src/episodes/bus'
 import type { Contact, Night, PointId } from '../src/episodes/types'
@@ -515,6 +517,42 @@ describe.each([true, false])('endings, timed: %s', (timed) => {
     end.play('nuit_0')
     expect(view.epilogue.map((line) => line.text))
       .toEqual([...walk, ...stopped, ...end.play(`fin_${ending}`).map((line) => line.text)])
+  })
+})
+
+describe('what the story knows at the end', () => {
+  /** Night 1 whose endings only say what they were told, and with a second lie. */
+  const ink = readFileSync(new URL('../story/bus.ink', import.meta.url), 'utf8')
+    .replace(/=== (fin_\w+|ecran_eteint)\n[^]*?\n-> DONE/g, '=== $1\n$1 [{parti}] [{trouves}]\n-> DONE')
+  const episode = { ...bus, story: JSON.parse(new Compiler(ink).Compile().ToJson() as string) }
+  const night: Night = { ...NIGHT, lies: ['I2', 'L2'], odds: [] }
+  const last = (s: Session) => s.view().epilogue.map(({ text }) => text)
+
+  it('is where the player went and how many lies they found', () => {
+    for (const [found, to, ending] of [[0, 'leo', 'hasard'], [1, 'leo', 'hasard'], [2, 'leo', 'rentre'], [1, 'ines', 'arnaque']] as const) {
+      const s = new Session(episode, night, false)
+      for (const key of ['hist', 'ines_ou']) s.act(key)
+      if (found > 0) s.confront('ines', 'I2', 'soiree')
+      if (found > 1) s.confront('leo', 'L2', 'famille')
+      s.act(`partir_${to}`)
+      expect(last(s).at(-1)).toBe(`fin_${ending} [${to}] [${found}]`)
+      expect(s.view().state).toMatchObject({ went: to, proven: ['I2', 'L2'].slice(0, found) })
+    }
+  })
+
+  it('comes before the screen goes dark too', () => {
+    const s = new Session(episode, night, true)
+    run(s, 15)
+    for (const key of ['hist', 'carte', 'photo', 'vocal']) s.act(key)
+    while (s.view().state.battery >= 15) run(s, 1)
+    s.act('partir_leo')
+    expect(last(s).slice(-2)).toEqual(['ecran_eteint [leo] [0]', 'fin_vu [leo] [0]'])
+  })
+
+  it('is nowhere when time runs out', () => {
+    const s = new Session(episode, night, true)
+    run(s, 450)
+    expect(last(s)).toEqual(['fin_vu [] [0]'])
   })
 })
 

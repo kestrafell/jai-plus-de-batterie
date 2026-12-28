@@ -14,16 +14,32 @@ const PLACES = [
   'bibliothèque', 'library', 'vestiaire', 'photomaton', 'observatory',
 ]
 
+/** Ids that are also ordinary words of code. They only count where the code compares with them or looks them up. */
+const ORDINARY = ['nuit', 'plan', 'app', 'info']
+
+/** Whether a source text, in lower case, speaks of this name. */
+function speaksOf(words: string, name: string): boolean {
+  const literal = name.replace(/[+?.()]/g, '\\$&')
+  return new RegExp(ORDINARY.includes(name)
+    ? `(?:[=!]==?\\s*|\\bcase\\s+|\\[)['"\`]${literal}['"\`]|['"\`]${literal}['"\`]\\s*[=!]==?`
+    : `(?<![\\p{L}\\d])${literal}(?![\\p{L}\\d])`, 'u').test(words)
+}
+
+it('an ordinary word is only a name where the code tells it from others', () => {
+  for (const code of ["id === 'plan'", "'plan' !== id", "case 'plan':", "drawings['plan']"]) expect(speaksOf(code, 'plan'), code).toBe(true)
+  for (const code of ["class: 'plan'", '.plan { }', "get('nuit')", 'the plan of the player']) expect(speaksOf(code, 'plan'), code).toBe(false)
+  expect(speaksOf("get('nuit')", 'nuit')).toBe(false)
+  expect(speaksOf('// back from léo', 'léo')).toBe(true)
+})
+
 it('the engine and the screens name nobody and no place: only the episodes do', () => {
   const names = EPISODES.flatMap(({ contacts, notices, sources, points }) =>
     [...[...contacts, ...notices, ...sources].flatMap(({ id, name }) => [id, name]), ...Object.keys(points)])
-  // « nuit » is also the word for a night, as in « ?nuit= ».
-  const banned = [...new Set([...names, ...PLACES].map((name) => name.toLowerCase()))].filter((name) => name !== 'nuit')
+  const banned = [...new Set([...names, ...PLACES].map((name) => name.toLowerCase()))]
   expect(banned).toEqual(expect.arrayContaining(['léo', 'ines', 'photo', 'carte', 'nuit+', 'l1']))
   const found = ENGINE.flatMap((path) => {
     const words = readFileSync(root + path, 'utf8').toLowerCase()
-    return banned.filter((name) => new RegExp(`(?<![\\p{L}\\d])${name.replace('+', '\\+')}(?![\\p{L}\\d])`, 'u').test(words))
-      .map((name) => `${path}: ${name}`)
+    return banned.filter((name) => speaksOf(words, name)).map((name) => `${path}: ${name}`)
   })
   expect(ENGINE.length).toBeGreaterThan(15)
   expect(found).toEqual([])
@@ -36,6 +52,14 @@ it('the nights have an id of their own', () => {
 describe.each(EPISODES.map((episode) => [episode.title, episode] as const))('the description of « %s »', (_title, episode) => {
   const { contacts, notices, sources, points, facts, arrivals, endings, accusations } = episode
   const ids = (list: { id: string }[]) => list.map(({ id }) => id)
+
+  it('chooses ids that the phone does not use, and gives each conversation its own', () => {
+    const threads = ids([...contacts, ...notices])
+    expect(new Set(threads).size).toBe(threads.length)
+    for (const id of [...threads, ...ids(sources)]) {
+      expect(['lock', 'map', 'actions', 'moi', 'recit']).not.toContain(id)
+    }
+  })
 
   it('only names what it describes', () => {
     for (const { thread, brings } of sources) {

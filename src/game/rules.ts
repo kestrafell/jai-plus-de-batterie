@@ -30,6 +30,8 @@ export interface GameState {
   /** Who was already accused tonight. They still write, answer questions and wait. */
   closed: Contact[]
   arrived: Record<Contact, boolean>
+  /** Where the player left for. Still null at the end when they never left. */
+  went: Contact | null
   ending: Ending | null
 }
 
@@ -48,6 +50,7 @@ export function newGame(episode: Episode, night: Night, timed: boolean): GameSta
     proven: [],
     closed: [],
     arrived: Object.fromEntries(episode.contacts.map(({ id }) => [id, false])),
+    went: null,
     ending: null,
   }
 }
@@ -151,5 +154,5 @@ export function leave(s: GameState, to: Contact, cost: number): GameState {
   if (to !== s.night.right) ending = 'arnaque'
   else if (isProven(s)) ending = lit ? 'rentre' : 'eteint'
   else ending = lit ? 'hasard' : 'vu'
-  return { ...s, battery: Math.max(0, s.battery - cost), ending }
+  return { ...s, battery: Math.max(0, s.battery - cost), went: to, ending }
 }

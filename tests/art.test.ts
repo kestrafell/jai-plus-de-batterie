@@ -14,6 +14,7 @@ const read = (path: string) => readFileSync(root + path, 'utf8')
 /** Everything that may write on the screen, or did once. */
 const UI = ['ui', 'episodes', 'game', 'story'].flatMap((folder) => readdirSync(`${root}src/${folder}`, { recursive: true })
   .map((name) => `src/${folder}/${name}`)).filter((path) => /\.(ts|css)$/.test(path))
+const STORIES = readdirSync(`${root}story`).filter((name) => name.endsWith('.ink')).map((name) => `story/${name}`)
 
 const FONT = 'node_modules/@fontsource/patrick-hand/'
 
@@ -71,11 +72,12 @@ describe('the font', () => {
     const drawn = charactersOf(readFileSync(`${root}${FONT}files/patrick-hand-latin-400-normal.woff2`))
     const served = servedBy(read(`${FONT}latin.css`))
     // Whole files, comments included: more than what is shown, never less.
-    const written = ['story/bus.ink', 'src/main.ts', 'index.html', ...UI].map(read).join('') + '«»éèêàçïœŒ€’\u00a0'
+    const written = [...STORIES, 'src/main.ts', 'index.html', ...UI].map(read).join('') + '«»éèêàçïœŒ€’\u00a0'
     const missing = [...new Set(written)].filter((character) => {
       const code = character.codePointAt(0)!
       return character !== '\n' && !(drawn.has(code) && served(code))
     })
+    expect(STORIES).toContain('story/bus.ink')
     expect(missing).toEqual([])
     expect(drawn.has('Ж'.codePointAt(0)!)).toBe(false)
   })

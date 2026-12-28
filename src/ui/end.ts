@@ -9,7 +9,7 @@ import { appendLines, contactOf } from './thread'
 
 /** What happened, then what the player earned: the contradictions, who lied, or nothing. */
 export function endScreen(episode: Episode, view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
-  const { night } = view.state
+  const { night, went } = view.state
   const ending = view.state.ending!
   // A proof tells all, unless the player followed the liar anyway. Without one, only the liar gives themselves away.
   const showsProof = isProven(view.state) && ending !== 'arnaque'
@@ -20,7 +20,7 @@ export function endScreen(episode: Episode, view: View, settings: Settings, onRe
   const heading = h('h1', { tabindex: '-1' }, episode.endings[ending])
   const element = h('div', { class: `page end ${ending}` },
     heading,
-    fromMarkup(episode.look.endPanel(ending, night.right)),
+    fromMarkup(episode.look.endPanel(ending, night.right, went)),
     epilogue,
     ...(showsProof ? [h('h2', {}, 'Ce qui ne collait pas'), ...night.lies.map((lie) => contradiction(episode, view, lie))] : []),
     ...(namesLiar ? episode.look.reveal(night.right).flatMap(({ title, panel, story }) =>

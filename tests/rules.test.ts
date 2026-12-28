@@ -233,6 +233,13 @@ describe('leaving', () => {
     }
   })
 
+  it('remembers where the player went, and nothing when the night ends without them', () => {
+    expect(g.went).toBeNull()
+    expect(leave(g, 'leo', 15).went).toBe('leo')
+    expect(leave({ ...g, battery: 1 }, 'ines', 15).went).toBe('ines')
+    expect(tick(g, 450)).toMatchObject({ ending: 'vu', went: null })
+  })
+
   it('freezes the night once it has ended', () => {
     const over = leave(withHistory, 'leo', 15)
     expect(tick(over, 10)).toBe(over)

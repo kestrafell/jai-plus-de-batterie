@@ -1,5 +1,6 @@
 import { EPISODES } from './episodes'
-import type { Contact, Episode, PointId, ThreadId } from './episodes/types'
+import type { Contact, Episode, EpisodeId, PointId, ThreadId } from './episodes/types'
+import { otherFlavour } from './game/night'
 import { Session, type View } from './game/session'
 import { keepForOffline } from './offline'
 import type { Line } from './story/story'
@@ -29,6 +30,8 @@ ignoreDoubleTaps(app)
 
 /** The game being played, if any. */
 let current: { show(screen: ScreenId): void; stop(): void } | null = null
+/** The jokes of the last game of each episode, until the page closes. */
+const lastFlavours = new Map<EpisodeId, number>()
 showEntry()
 const places = trackHistory({
   onEntry() {
@@ -48,8 +51,12 @@ function showEntry(): void {
 function play(episode: Episode): void {
   startSound(settings.sound)
   // « ?nuit= » chooses the night, for the tests. Each episode has its own codes.
-  const asked = new URLSearchParams(location.search).get('nuit') ?? ''
-  const session = new Session(episode, episode.parseNight(asked) ?? episode.drawNight(Math.random), settings.timed)
+  const asked = episode.parseNight(new URLSearchParams(location.search).get('nuit') ?? '')
+  const night = asked ?? episode.drawNight(Math.random)
+  // Two games in a row never have the same jokes, unless the code asks for them.
+  if (!asked && night.flavour === lastFlavours.get(episode.id)) night.flavour = otherFlavour(night.flavour, Math.random)
+  lastFlavours.set(episode.id, night.flavour)
+  const session = new Session(episode, night, settings.timed)
   const actions = {
     act(key: string) {
       const before = view

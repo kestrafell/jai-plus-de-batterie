@@ -97,9 +97,11 @@ Un point est une phrase et le fait qui la vérifie.
 
 Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fichier Ink. Le moteur et les écrans ne connaissent aucun nom : un test le vérifie.
 
-1. `story/<nuit>.ink`, avec les mêmes noms de parties que `story/bus.ink` : `decor`, un `fil_` et un `stop_` par personne, `fil_actions`, une partie par message, `confronter`, `esquive_` et `explique_` par phrase, `accord_` et `rapport_` par personne, `ecran_eteint` et les cinq `fin_`. Le jeu y écrit `present` (qui est vraiment là), `saveur`, `phrase_citee`, `fait_cite`, et `v_` et `e_` pour chaque phrase.
-2. `src/episodes/<nuit>/` : la description, le tirage et les dessins.
-3. La nuit dans la liste de `src/episodes/index.ts`.
+1. `story/<nuit>.ink`, avec les mêmes noms de parties que `story/bus.ink` : `decor`, un `fil_` et un `stop_` par personne, `fil_actions`, une partie par message, `confronter`, `esquive_` et `explique_` par phrase, `accord_` et `rapport_` par personne, `ecran_eteint` et les cinq `fin_`. Le jeu y écrit `present` (qui est vraiment là), `saveur`, `phrase_citee`, `fait_cite`, `v_` et `e_` pour chaque phrase, puis juste avant la fin `parti` (où le joueur est allé) et `trouves` (combien de mensonges il a prouvés).
+2. `src/episodes/<nuit>/` : la description, le tirage et les dessins. `allNights` donne chaque nuit une fois, avec son poids dans le tirage.
+3. La nuit dans la liste de `src/episodes/index.ts`, et ses lieux dans la liste de `tests/episodes.test.ts`.
+
+Les identifiants `lock`, `map`, `actions`, `moi` et `recit` sont réservés. Un identifiant qui est aussi un mot courant du code, comme `plan` ou `app`, est à ajouter à `ORDINARY` dans `tests/episodes.test.ts` : le test ne le cherche alors que là où le code s'en sert pour reconnaître quelqu'un ou quelque chose.
 
 Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`. Certains tests citent des phrases du jeu : si l'une d'elles change, le test est à mettre à jour aussi.
 

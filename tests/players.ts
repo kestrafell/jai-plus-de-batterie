@@ -244,7 +244,10 @@ export const carefulPlanner = (order: Source[]) =>
 export const matchingPlanner = (order: Source[], ignores?: (phrase: PointId, fact: string) => boolean) =>
   player({ reading: 15, makeJudge: matching(ignores), steps: planOf(order), keepsDeparture: false, planned: true })
 
-/** One night in `step`, which shares no factor with the way nights are listed. Same draws at each run. */
+/**
+ * One night in `step`, which shares no factor with the way nights are listed. Same draws at each run.
+ * Each night counts as much as it comes in the real draw.
+ */
 export function play(episode: Episode, simulated: Player, timed: boolean, step: number) {
   const nights = episode.allNights()
   let proven = 0
@@ -252,13 +255,14 @@ export function play(episode: Episode, simulated: Player, timed: boolean, step: 
   let both = 0
   let games = 0
   for (let i = 0; i < nights.length; i += step) {
+    const { weight } = nights[i]
     const session = new Session(episode, nights[i], timed)
     simulated(session, nights[i], seeded(i + 1))
     const { state } = session.view()
-    games++
-    if (isProven(state)) proven++
-    if (['rentre', 'eteint', 'hasard'].includes(state.ending ?? '')) home++
-    if (['rentre', 'eteint'].includes(state.ending ?? '')) both++
+    games += weight
+    if (isProven(state)) proven += weight
+    if (['rentre', 'eteint', 'hasard'].includes(state.ending ?? '')) home += weight
+    if (['rentre', 'eteint'].includes(state.ending ?? '')) both += weight
   }
   return { proven: proven / games, home: home / games, both: both / games }
 }
