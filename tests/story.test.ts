@@ -87,9 +87,20 @@ describe.each(NIGHTS)('night $truth, $wrong wrong', (night) => {
     }
   })
 
-  it('captions every line that carries sound', () => {
-    for (const knot of ['check_vocal', 'check_appel']) {
-      for (const line of new Story(night).play(knot)) expect(line.caption, line.text).toBeTruthy()
+  it('captions the clue of each sound check', () => {
+    const clues = {
+      vocal: { A: /écho de parking/, B: /même klaxon/ },
+      appel: { A: /respiration essoufflée/, B: /appel refusé/ },
+    }
+    for (const id of ['vocal', 'appel'] as const) {
+      const lines = new Story(night).play(`check_${id}`)
+      const captions = lines.map((line) => line.caption ?? '').join(' ')
+      const points = pointsTo(night, id)
+      expect(captions).toMatch(clues[id][points])
+      expect(captions).not.toMatch(clues[id][points === 'A' ? 'B' : 'A'])
+      for (const { text, caption } of lines) {
+        if (/klaxon/i.test(text)) expect(caption, text).toMatch(/klaxon/)
+      }
     }
   })
 
@@ -110,10 +121,18 @@ describe.each(NIGHTS)('night $truth, $wrong wrong', (night) => {
   })
 
   it('keeps « chef » for the history', () => {
-    const live = ['leo_0', 'leo_1', 'leo_2', 'leo_3', 'averti_leo', 'parti_leo']
-      .flatMap((knot) => new Story(night).play(knot))
-    const answers = chooseEach(night).filter(({ option }) => option.key !== 'hist').flatMap(({ lines }) => lines)
-    for (const line of [...live, ...answers]) expect(line.text.toLowerCase()).not.toContain('chef')
+    const knots = KNOTS.filter((knot) => knot !== 'check_hist' && knot !== 'explique_hist')
+    const lines = [
+      ...knots.flatMap((knot) => new Story(night).play(knot)),
+      ...chooseEach(night).filter(({ option }) => option.key !== 'hist').flatMap(({ lines }) => lines),
+    ]
+    for (const { text, caption } of lines) expect(`${text} ${caption ?? ''}`).not.toMatch(/chef/i)
+  })
+
+  it('compares only the times Léo was looking for the player', () => {
+    const history = texts(new Story(night).play('check_hist')).join(' ')
+    expect(history).toMatch(/cherch/)
+    expect(history).not.toMatch(/ce soir/i)
   })
 
   it('has no em dash and no leftover markup', () => {

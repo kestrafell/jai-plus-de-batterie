@@ -186,13 +186,13 @@ Inès n'écrira plus. Tu peux oublier l'arrêt Observatoire.
 // ---------- Vérifications ----------
 
 === check_hist
-Mardi : « chef t'as mes clés ? » Jeudi : « chef c'est toi qui ramènes les chips ».
+Tu remontes aux fois où Léo te cherchait. Mardi : « chef t'es où ? » Jeudi : « chef je te vois pas ».
 { p_hist == "A":
-  Ce soir, 23:31 : « chef je te trouve plus ». 23:40 : « chef réponds ».
-  Ce soir comme d'habitude, ton prénom c'est « chef ».
+  23:31, il te cherche encore : « chef je te trouve plus ». 23:40 : « chef réponds ».
+  Quand il te cherche, c'est toujours « chef ». Cette fois aussi.
 - else:
-  Ce soir, 23:31 : « je te trouve plus ». 23:40 : « réponds ».
-  Tu remontes, tu redescends. Pas un seul « chef » ce soir.
+  23:31, il te cherche encore : « je te trouve plus ». 23:40 : « réponds ».
+  Toutes les autres fois, il y avait « chef » devant. Là, rien.
 }
 -> DONE
 
@@ -213,9 +213,9 @@ Vocal, 0:06. Tu colles le téléphone à ton oreille. #caption:[souffle, puis un
   « Ouais c'est moi, je suis en bas, descends. » #from:leo #caption:[voix de Léo, écho de parking]
   Ça résonne comme dans un parking. À la fin, son rire de phoque habituel. #caption:[rire de Léo, qui résonne]
 - else:
-  « Ouais c'est moi, je suis en bas, descends. » #from:leo #caption:[voix de Léo, puis klaxon, deux coups brefs]
-  Un klaxon, deux coups brefs. Tu relances son vocal de la semaine dernière. #caption:[vieux vocal : voix de Léo]
-  Le même klaxon. Deux coups brefs. #caption:[vieux vocal : klaxon, deux coups brefs]
+  « Ouais c'est moi, je suis en bas, descends. » #from:leo #caption:[voix de Léo]
+  Un klaxon, deux coups brefs. Tu relances son vocal de la semaine dernière. #caption:[klaxon, deux coups brefs]
+  Le même klaxon. Deux coups brefs. #caption:[vieux vocal : même klaxon, deux coups brefs]
 }
 -> DONE
 
@@ -238,7 +238,7 @@ La carte charge. Le campus apparaît, puis le point de Léo.
 - else:
   Appel refusé. #caption:[deux bips courts, appel refusé]
   peux pas parler #from:leo #caption:[vibration, nouveau message]
-  Il peut écrire, par contre. #caption:[silence]
+  Il peut écrire, par contre.
 }
 -> DONE
 
@@ -263,7 +263,7 @@ La carte charge. Le campus apparaît, puis le point de Léo.
 
 === explique_vocal
 { verite == "A":
-  Au parking, la même alarme de voiture sonne chaque soir. Deux coups brefs. Tout le monde a renoncé.
+  Ce klaxon, c'est l'alarme d'une voiture du parking. Deux coups brefs, chaque soir. Tout le monde a renoncé.
 - else:
   Le voleur t'avait renvoyé un vieux vocal de Léo. Le rire était vrai, mais il datait.
 }
