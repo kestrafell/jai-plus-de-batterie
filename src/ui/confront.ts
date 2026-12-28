@@ -21,7 +21,7 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
   const phrases = choices(`phrase-${who}`, `Ce ${before('que', name)} t'a dit`, `Rien à lui renvoyer pour l'instant. Pose-lui des questions.`)
   // The same whoever lies: it only counts the questions left.
   const askMore = h('p', { class: 'ask-more', hidden: '' },
-    `Pose-lui d'autres questions, ${who === 'leo' ? 'il' : 'elle'} t'en dira plus.`)
+    'Il te reste des questions à lui poser.')
   const facts = choices(`fait-${who}`, 'Ce que tu as trouvé', 'Rien trouvé pour l\'instant. Vérifie quelque chose.')
   const list = h('div', { class: 'scroller', role: 'region', tabindex: '0', 'aria-label': 'Phrases et faits' },
     h('p', { class: 'once' }, `Tu n'as droit qu'à une accusation avec ${name}.`),

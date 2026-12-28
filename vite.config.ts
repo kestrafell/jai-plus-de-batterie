@@ -53,5 +53,6 @@ export default defineConfig({
   // The oldest Safari with container queries, which the style sheet needs.
   build: { target: 'safari16.0' },
   plugins: [offline()],
-  test: { include: ['tests/**/*.test.ts'] },
+  // The simulated games take a few seconds, more on a busy machine.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
 })

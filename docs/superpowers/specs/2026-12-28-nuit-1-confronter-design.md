@@ -79,7 +79,7 @@ Le fait du mensonge, envoyé avec une autre phrase, est sans rapport comme les a
 
 **Une seule accusation par personne et par nuit**, quelle que soit la réponse. Le contact ajoute toujours la même ligne, après l'esquive comme après le reste, qu'il mente ou non. Léo : « Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. » Il continue d'écrire, de répondre aux questions et d'attendre. L'autre contact reste ouvert. Aucune destination ne disparaît. Une paire refusée (phrase pas entendue, fait pas trouvé, batterie trop basse) est gratuite et ne compte pas.
 
-L'écran de confrontation dit cette règle avant l'envoi. Sous les phrases, tant qu'il reste une question à poser : « Pose-lui d'autres questions, il t'en dira plus. » (« elle » pour Inès), que la personne mente ou non. On n'envoie rien avant d'avoir eu la fin de l'aperçu sous les yeux : sinon le bouton dit « Relire avant d'envoyer » et fait défiler. Ensuite, le bouton de cette personne indique « Léo ne répond plus aux accusations » (ou « Inès… »).
+L'écran de confrontation dit cette règle avant l'envoi. Sous les phrases, tant qu'il reste une question à poser : « Il te reste des questions à lui poser. », que la personne mente ou non. On n'envoie rien avant d'avoir eu la fin de l'aperçu sous les yeux : sinon le bouton dit « Relire avant d'envoyer » et fait défiler. Ensuite, le bouton de cette personne indique « Léo ne répond plus aux accusations » (ou « Inès… »).
 
 Opposer Léo à Inès n'est pas possible : l'un des deux ment, tu le sais déjà.
 
