@@ -2,12 +2,13 @@
 
 Un jeu narratif pour téléphone, en français. Une partie dure moins de 8 minutes.
 
-Ton téléphone est à 1 %. On te dit où aller, et quelqu'un ment. Tout coûte de la batterie, et il n'y en a pas assez pour tout faire.
+Ton téléphone est à 1 %. On te dit où aller, et quelque chose ne colle pas. Tout coûte de la batterie, et il n'y en a pas assez pour tout faire.
 
 - **Nuit 1, Le dernier bus.** Il est 23:47, la fête est finie. Deux personnes te disent où aller. L'une ment.
 - **Nuit 2, Le festival.** Il est 02:10, le dernier concert est fini. Trois personnes disent t'attendre. Une seule est vraiment là.
+- **Nuit 3, La coloc.** Il est 23:50, tu es devant ta porte. Une clé pour quatre, cachée trois fois ce soir. Personne ne ment, mais un téléphone n'a pas la bonne heure.
 
-La nuit 2 s'ouvre dès qu'on a vu une fin de la nuit 1, bonne ou mauvaise. L'écran de cette fin l'annonce, une seule fois. Le réglage « Ouvrir toutes les nuits » l'ouvre tout de suite.
+Une nuit s'ouvre dès qu'on a vu une fin de la précédente, bonne ou mauvaise. L'écran de cette fin l'annonce, une seule fois. Le réglage « Ouvrir toutes les nuits » les ouvre tout de suite.
 
 ## Les règles
 
@@ -39,6 +40,29 @@ Mesuré avec des joueurs simulés, sur le vrai jeu et sur les 9 600 nuits, avec 
 | Compare seulement les témoins, ne juge aucun fait | 25,8 % | 25,8 % | 84,8 % | 84,8 % |
 
 Le dernier joueur calcule les chances sans erreur, à partir de ce que les témoins disent et des réponses à ses deux accusations. Il trouve les deux phrases fausses dans 26 % des nuits au mieux (7 cas sur 27). Mais il rentre plus souvent que tous les autres : dans la nuit 2, rentrer ne montre pas qu'on a compris, la preuve complète si.
+
+### Nuit 3 : ce qui change
+
+- **Personne ne ment.** Malo, Jeanne et Idriss ont chacun caché la clé, à trois heures différentes. Elle est là où on l'a laissée en dernier. Chacun donne l'heure que son téléphone affichait, mais un des trois téléphones a une heure d'avance, ou une heure de retard.
+- **Un calcul.** Chacun cite aussi un événement : le dernier tram, le rappel d'un concert, la fin d'une machine. Les horaires, l'affiche et l'appli de la laverie donnent un début et une durée, jamais l'heure de l'événement. C'est au joueur de la trouver.
+- **Un seul envoi**, pour toute la nuit. L'écran le dit avant.
+- **Le carnet**, gratuit, s'ouvre depuis l'écran verrouillé, les conversations et l'écran d'envoi. Pour chaque cachette, on garde l'heure annoncée, ou on la décale d'une heure. Il range le résultat, sans dire si c'est juste.
+- **La fin**, si on a trouvé le téléphone, montre les trois moments dans leur ordre réel. Elle le fait aussi quand on s'est trompé de cachette : on voit alors si on a corrigé dans le mauvais sens.
+
+Il y a 18 432 nuits. Chaque téléphone, chaque sens et chaque cachette ont la même chance.
+
+Mesuré avec des joueurs simulés, sur une nuit sur cinq :
+
+| Joueur | Trouve le téléphone | Trouve la clé | Les deux | N'a plus de batterie |
+|---|---|---|---|---|
+| Attentif, avec limite de temps | 56,2 % | 73,7 % | 48,6 % | 4,5 % |
+| Le même, sans limite | 56,2 % | 72,0 % | 48,6 % | 0 % |
+| Attentif, ne perd rien en questions ni en détails, sans limite | 78,0 % | 80,6 % | 65,8 % | 0 % |
+| Moyen, avec limite | 40,5 % | 35,7 % | 20,7 % | 12,9 % |
+| Le même, sans limite | 40,5 % | 45,2 % | 20,7 % | 0 % |
+| Ne calcule rien, envoie au hasard | 32,5 % | 50,1 % | 19,2 % | 0 % |
+| Compare les trois écarts entre début et heure annoncée, choisit le plus étrange | 58,4 % | 74,5 % | 56,7 % | 0 % |
+| Fait tout au hasard | 2,4 % | 32,3 % | 0,8 % | 0 % |
 
 ### Pour toutes les nuits
 
@@ -93,6 +117,14 @@ Pour la nuit 2 : `?nuit=festival-Z-VK-TF-PZ.PK-121212`, qui l'ouvre même si ell
 - ce qui est vrai, `1` ou `2`, dans l'ordre tentes, voiture, navette, PZ, PK, PF. Une phrase fausse prend l'autre version ;
 - si on veut, les blagues, comme dans la nuit 1.
 
+Pour la nuit 3 : `?nuit=coloc-2210-2150-2220-J-avance-0`. Dans l'ordre :
+
+- l'heure que donnent Malo, Jeanne et Idriss ;
+- le téléphone qui se trompe : `M`, `J` ou `I` ;
+- son erreur : `avance` ou `retard`. La vraie heure et la place de la clé s'en déduisent ;
+- les détails bizarres, mais vrais, séparés par des points : `OM`, `OJ`, `OI`, ou `0` s'il n'y en a pas ;
+- si on veut, les blagues, comme dans la nuit 1.
+
 ## Publier
 
 1. `npm run build`
@@ -108,7 +140,7 @@ Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : 
 
 ## Changer les textes
 
-Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, ceux de la nuit 2 dans `story/festival.ink`, au format [Ink](https://github.com/inkle/ink). La règle de la nuit 1, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts` ; pour la nuit 2, dans `src/episodes/festival/index.ts`. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
+Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, ceux de la nuit 2 dans `story/festival.ink`, ceux de la nuit 3 dans `story/coloc.ink`, au format [Ink](https://github.com/inkle/ink). La règle de la nuit 1, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts` ; pour les autres, dans `src/episodes/festival/index.ts` et `src/episodes/coloc/index.ts`. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
 
 Dans `story/bus.ink` :
 
@@ -118,7 +150,7 @@ Dans `story/bus.ink` :
 - `#phrase` marque ce qu'on peut accuser, `#fact` ce qu'on peut opposer. L'écran d'accusation recopie ces lignes : elles doivent se comprendre seules.
 - Le fait qui contredit une version d'une phrase est mot pour mot celui qui colle à l'autre version. Sans cela, un fait lu seul donnerait la réponse.
 - Hors des parties `esquive_`, `explique_`, `accord_`, `rapport_` et `fin_`, un texte ne doit jamais trahir qui ment.
-- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter. Celle de la nuit 2 lit `camping` et `manege` (`src/episodes/festival/map.ts`).
+- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter. Celle de la nuit 2 lit `camping` et `manege` (`src/episodes/festival/map.ts`). Les horaires de la nuit 3 lisent `tram` et `tarif` (`src/episodes/coloc/map.ts`).
 - `saveur` choisit une des trois versions des messages d'ambiance, des faits sans rapport et des petites phrases après une question. Elle est tirée sans regarder qui ment. Une version ne donne ni heure, ni lieu, ni personne, ni couleur que le joueur pourrait opposer à autre chose.
 
 ### Ajouter un point
@@ -138,7 +170,8 @@ Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fich
 2. `src/episodes/<nuit>/` : la description, le tirage et les dessins. `allNights` donne chaque nuit une fois, avec son poids dans le tirage.
 3. Dans `look`, les dessins : `cover` (la couverture sur l'accueil, de la même forme que les autres), `scene` (une version haute et une version basse), `portrait`, `map`, `endPanel` (une case par fin, selon qui était là et où le joueur est allé) et `reveal` (ce que faisait chaque absent, avec son identifiant dans `who`). Sans dessin, la nuit doit se jouer aussi bien : tout ce que dit une image est écrit à côté.
 4. `accusations` dans la description. S'il y en a moins que de personnes, les écrans disent combien il en reste. Les témoignages viennent seuls : ce sont les phrases d'autres personnes liées au même fait dans `facts`.
-5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`. Tant que ses écrans ne sont pas finis, `draft: true` la garde hors de l'accueil : seule son adresse `?nuit=` l'ouvre.
+5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`.
+6. Si la nuit demande de ranger des heures, `notebook` donne les cachettes et les heures annoncées : le carnet apparaît alors partout. Il ne doit rien recevoir d'autre. Si personne n'y ment, `words` remplace les mots communs qui parlent d'accuser.
 
 Les identifiants `lock`, `map`, `actions`, `moi` et `recit` sont réservés. Un identifiant qui est aussi un mot courant du code, comme `plan` ou `app`, est à ajouter à `ORDINARY` dans `tests/episodes.test.ts` : le test ne le cherche alors que là où le code s'en sert pour reconnaître quelqu'un ou quelque chose.
 
@@ -161,10 +194,11 @@ Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`
 3. Noter si elle relance une partie sans qu'on le lui demande.
 4. À la fin, lui demander si elle a hésité entre Léo et Inès, et quelle phrase était fausse.
 5. Lui montrer l'accueil et noter si elle lance la nuit 2 sans qu'on le lui demande. Après cette nuit, lui demander : « Quel témoin avait tort ? » Certaines nuits, aucun. La fin permet de vérifier sa réponse si elle a trouvé les deux phrases fausses.
+6. Même chose avec la nuit 3. Après, demander : « Quel téléphone se trompait, et dans quel sens ? » Noter aussi si le carnet a servi.
 
 Le jeu est réussi si au moins quatre personnes disent avoir hésité, si la moitié au moins sait dire quelle phrase était fausse, et si au moins trois relancent une partie d'elles-mêmes.
 
-La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et si celles qui l'ont finie savent dire quel témoin avait tort.
+La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et si celles qui l'ont finie savent dire quel témoin avait tort. La nuit 3 est réussie si au moins la moitié sait dire quel téléphone se trompait, et dans quel sens.
 
 ## Licences
 
