@@ -15,7 +15,7 @@ const PLACES = [
 ]
 
 /** Ids that are also ordinary words of code. They only count where the code compares with them or looks them up. */
-const ORDINARY = ['nuit', 'plan', 'app', 'info']
+const ORDINARY = ['nuit', 'plan', 'app']
 
 /** Whether a source text, in lower case, speaks of this name. */
 function speaksOf(words: string, name: string): boolean {
