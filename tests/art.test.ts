@@ -101,7 +101,8 @@ describe('the drawings', () => {
       ...endings.flatMap((ending) => [endPanel(ending, 'A'), endPanel(ending, 'B')]),
     ].join('')
     expect(all).not.toMatch(/undefined|NaN|gradient|filter|<image|https?:/i)
-    expect(all.match(/<svg/g)).toHaveLength(all.match(/<svg[^>]* aria-hidden="true"/g)!.length)
+    // Signs are drawings inside a drawing, which hides them too.
+    expect(all.match(/<svg(?! class="sign")/g)).toHaveLength(all.match(/<svg[^>]* aria-hidden="true"/g)!.length)
   })
 })
 

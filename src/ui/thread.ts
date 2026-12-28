@@ -45,19 +45,24 @@ const isContact = (from: Line['from']): from is Contact => from === 'leo' || fro
 /** Adds the lines not shown yet: a thread only grows. */
 export function appendLines(log: HTMLElement, lines: Line[]): void {
   const shown = log.children.length
+  // Only what arrives under the player's eyes moves, and Éco never does.
+  const arriving = log.checkVisibility() && !document.documentElement.hasAttribute('data-eco')
   lines.slice(shown).forEach((line, i) => {
     const { from, text, caption } = line
     // Someone's face and name come once, with the first of their messages in a row.
     const first = lines[shown + i - 1]?.from !== from
     const sender = senderOf(line)
     const inBubble = isContact(from) || from === 'moi'
-    log.append(h('p', { class: `line ${from}${inBubble ? ' bubble' : ''}${first ? ' first' : ''}` },
+    const element = h('p', { class: `line ${from}${inBubble ? ' bubble' : ''}${first ? ' first' : ''}${arriving ? ' arriving' : ''}` },
       ...(first && isContact(from) ? [fromMarkup(portrait(from))] : []),
       ...(first && inBubble ? [fromMarkup(bubbleTail())] : []),
       ...(sender ? [h('b', { class: inBubble && (!first || from === 'moi') ? 'sender sr-only' : 'sender' }, sender), ' '] : []),
       h('span', {}, text),
       ...(caption ? [' ', h('small', { class: 'caption' }, caption)] : []),
-    ))
+    )
+    // Otherwise it would play again each time the thread is opened.
+    for (const end of ['animationend', 'animationcancel']) element.addEventListener(end, () => element.classList.remove('arriving'))
+    log.append(element)
   })
 }
 
@@ -71,7 +76,16 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
   const replies = h('div', { class: 'offers' })
   const leave = h('div', { class: 'offers' })
   const noLeave = h('p', { class: 'no-leave' })
-  const replyBox = h('details', { class: 'replies' }, h('summary', {}, 'Répondre'), replies)
+  const replyList = h('div', { class: 'reply-list' }, replies)
+  const replyBox = h('details', { class: 'replies' }, h('summary', {}, 'Répondre'),
+    h('div', { class: 'reply-window' }, replyList))
+  const showMore = () => {
+    const left = replyList.scrollHeight - replyList.scrollTop - replyList.clientHeight
+    replyBox.classList.toggle('more', left > 4)
+  }
+  replyList.addEventListener('scroll', showMore)
+  new ResizeObserver(showMore).observe(replyList)
+  new ResizeObserver(showMore).observe(replies)
   const act = (key: string) => {
     atBottom = true
     return actions.act(key)

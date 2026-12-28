@@ -48,6 +48,14 @@ export function applySettings({ contrast, reducedMotion }: Settings): void {
   document.documentElement.toggleAttribute('data-still', reducedMotion)
 }
 
+/** The bars of the browser take the colour of the page: white, or black in Éco. */
+export function followThemeColour(): void {
+  const root = document.documentElement
+  const bars = document.querySelector('meta[name="theme-color"]')
+  const follow = () => bars?.setAttribute('content', getComputedStyle(root).getPropertyValue('--surface').trim())
+  new MutationObserver(follow).observe(root, { attributes: true, attributeFilter: ['data-eco', 'data-contrast'] })
+}
+
 function readStorage(): Record<string, unknown> {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')

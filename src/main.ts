@@ -9,7 +9,7 @@ import { entryScreen } from './ui/entry'
 import { trackHistory } from './ui/history'
 import { lockScreen } from './ui/lock'
 import { mapScreen } from './ui/map'
-import { applySettings, loadSettings, saveSettings } from './ui/settings'
+import { applySettings, followThemeColour, loadSettings, saveSettings } from './ui/settings'
 import { playCaptions, playVibration, startSound } from './ui/sound'
 import { senderOf, threadScreen, type Screen, type ScreenId, type ThreadId } from './ui/thread'
 
@@ -22,6 +22,7 @@ keepForOffline()
 
 const app = document.getElementById('app')!
 const settings = loadSettings()
+followThemeColour()
 applySettings(settings)
 ignoreDoubleTaps(app)
 

@@ -156,7 +156,7 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
   await page.addInitScript(installMeasures)
   await open(page, '?nuit=B-hist')
   const check = (screen) => checkContrast(page, screen, eco)
-  if (!eco) assert.match(await check('entry'), /Un jeu.*Réglages/)
+  if (!eco) assert.match(await check('entry'), /Un jeu.*Réglages.*drawn text/)
   await press(page, 'Jouer')
   await wait(page, 60)
   await press(page, /^Inès/)
@@ -171,7 +171,7 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
     await press(page, /Mode Éco/)
     await press(page, /Revoir la carte/)
   }
-  assert.match(await check('map'), eco ? /Arrêt Observatoire/ : /Salle des fêtes.*Toi.*Léo.*Toi/)
+  assert.match(await check('map'), eco ? /Arrêt Observatoire/ : /Salle des fêtes.*Toi.*Léo.*Toi.*drawn text/)
   await press(page, 'Retour')
   assert.match(await check('lock'), /Publicité.*Voir mon cadeau/)
   await press(page, /^Inès/)
@@ -193,7 +193,7 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
   // Éco stops with the night: the end has only the usual colours.
   if (eco) return
   await press(page, /Aller au parking/)
-  assert.match(await check('end'), /Trouvée.*Fausse|Fausse.*Trouvée/)
+  assert.match(await check('end'), /(Trouvée.*Fausse|Fausse.*Trouvée).*drawn text/)
 })
 
 test('the high contrast setting is what the measures switch on', async (page) => {

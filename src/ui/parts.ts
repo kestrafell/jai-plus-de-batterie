@@ -2,14 +2,14 @@
  * Parts any drawing can use: the pen, the bubble tail, the panel. Everything is markup,
  * with no text from outside. Colours are the class names of style.css.
  */
-export type Colour = 'paper' | 'ink' | 'sky' | 'lamp' | 'red' | 'pale' | 'ground' | 'light-skin' | 'dark-skin' | 'hair'
+export type Colour = 'paper' | 'ink' | 'sky' | 'lamp' | 'red' | 'pale' | 'ground' | 'light-skin' | 'dark-skin' | 'hair' | 'hat'
 
 /** Must be the same as the outline of `.art` in style.css. */
 const OUTLINE = 3
 
-/** Moves a part, and may resize or mirror it. The outline keeps its weight. */
-export function at(x: number, y: number, part: string, scale = 1, mirrored = false): string {
-  const resized = scale === 1 && !mirrored ? '' : ` scale(${mirrored ? -scale : scale} ${scale})`
+/** Moves a part, and may resize it. The outline keeps its weight. */
+export function at(x: number, y: number, part: string, scale = 1): string {
+  const resized = scale === 1 ? '' : ` scale(${scale})`
   return `<g transform="translate(${x} ${y})${resized}">${part}</g>`
 }
 
@@ -18,6 +18,14 @@ export const line = (d: string) => `<path d="${d}"/>`
 export const disc = (colour: Colour, x: number, y: number, r: number) => `<circle class="${colour}" cx="${x}" cy="${y}" r="${r}"/>`
 /** A patch of colour without an outline, such as light on the ground. */
 export const patch = (colour: Colour, d: string) => `<path class="${colour} bare" d="${d}"/>`
+
+/** A board with drawn letters. In a drawing of its own, so that the tests measure the letters against their board. */
+export const sign = (board: string, letters: string) =>
+  `<svg class="sign">${board}<path class="letters" data-drawn-text="" d="${letters}"/></svg>`
+
+/** A crossbar in two colours. */
+export const stripes = (d: string, width: number) =>
+  limb('paper', d, width) + `<path class="stripes" style="stroke-width:${width}px" d="${d}"/>`
 
 /** An arm, a leg or a road: a thick line with an outline. Its width does not follow the scale. */
 export function limb(colour: Colour, d: string, width: number): string {

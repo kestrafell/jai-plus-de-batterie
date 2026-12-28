@@ -1,6 +1,6 @@
 /** All the drawings of this night. People stand on (0, 0); heads have their chin there. */
 import type { Contact, Ending, Truth } from '../game/rules'
-import { at, disc, drawing, limb, line, panel, patch, shape, type Colour } from './parts'
+import { at, disc, drawing, limb, line, panel, patch, shape, sign, stripes, type Colour } from './parts'
 
 // ---------- Faces ----------
 
@@ -25,7 +25,7 @@ const FACE = 'M-19 -34C-10 -36 -3 -42 0 -48C3 -42 10 -36 19 -34C19 -10 12 0 0 0S
 
 const bobbleHat = () =>
   disc('paper', 0, -72, 7)
-  + shape('red', 'M-24 -38C-24 -58 -13 -67 0 -67S24 -58 24 -38z')
+  + shape('hat', 'M-24 -38C-24 -58 -13 -67 0 -67S24 -58 24 -38z')
   + shape('paper', 'M-26 -43C-12 -48 12 -48 26 -43C28 -39 28 -35 26 -31C12 -36 -12 -36 -26 -31C-28 -35 -28 -39 -26 -43z')
 
 const longHair = () => shape('hair', 'M-30 8C-25 0 -31 -20 -30 -38C-29 -58 -16 -69 0 -69S29 -58 30 -38C31 -20 25 0 30 8C23 12 14 9 9 4H-9C-14 9 -23 12 -30 8z')
@@ -49,7 +49,7 @@ const sisterHead = () =>
 const playerHead = (mood: Mood | null = 'flat', look = 0) =>
   shape('lamp', 'M-19 3C-28 -20 -21 -44 -4 -50C0 -56 8 -57 13 -54C11 -51 11 -49 12 -46C25 -38 27 -17 19 3C8 8 -8 8 -19 3z')
   + '<ellipse class="paper" cx="0" cy="-20" rx="14" ry="15"/>'
-  + (mood ? at(0, -7, features(mood, look), 0.72) : line('M-3 -23v3M9 -23v3'))
+  + (mood ? at(0, -7, features(mood, look), 0.72) : line('M-5 -22v3M5 -22v3'))
 
 const FACE_BOX = [-34, -81, 68, 96] as const
 
@@ -94,7 +94,7 @@ function person({ head, coat, skin, arms, legs = STANDING, pattern = '', scale =
 
 const phone = (x: number, y: number, lit: boolean) =>
   shape('ink', `M${x - 7} ${y - 12}h14v22h-14z`)
-  + (lit ? `<path class="lamp bare screen-light" d="M${x - 4} ${y - 8}h8v14h-8z"/>` : '')
+  + (lit ? `<path class="paper bare screen-light" d="M${x - 4} ${y - 8}h8v14h-8z"/>` : '')
 
 /** Without a mood, seen from too far for a mouth. */
 const player = (arms: Arm[], mood: Mood | null = 'flat', look = 0, more: Partial<Person> = {}) =>
@@ -111,39 +111,38 @@ const holdsPhone = (lit: boolean): Arm => ({ path: `${RIGHT_SHOULDER}C26 -48 30 
 
 // ---------- Street ----------
 
-const N4 = '<path class="letters" d="M-9 5V-5L-2 5V-5M6 6V-6L1 2H9"/>'
-const P = '<path class="letters" d="M-3 7V-7H1C7 -7 7 1 1 1H-3"/>'
+const N4 = 'M-9 5V-5L-2 5V-5M6 6V-6L1 2H9'
+const P = 'M-3 7V-7H1C7 -7 7 1 1 1H-3'
 
 /** Both signs have the same size: neither place looks like the right one. */
-const busSign = () => line('M0 0V-92') + disc('lamp', 0, -104, 15) + at(0, -104, N4)
-const parkingSign = () => line('M0 0V-92') + shape('lamp', 'M-14 -118L14 -117L14 -90L-14 -91z') + at(0, -104, P)
+const busSign = () => line('M0 0V-92') + at(0, -104, sign(disc('lamp', 0, 0, 15), N4))
+const parkingSign = () => line('M0 0V-92') + at(0, -104, sign(shape('lamp', 'M-14 -14L14 -13V14L-14 13z'), P))
 
-const bench = () =>
-  line('M-26 -16V0M26 -16V0M-28 -34V-16M28 -34V-16')
-  + shape('red', 'M-33 -20L33 -21V-13L-33 -12z') + shape('red', 'M-33 -38L33 -39V-31L-33 -30z')
+/** The seat is 20 above the ground. */
+const bench = (half = 33) =>
+  line(`M${7 - half} -16V0M${half - 7} -16V0M${5 - half} -34V-16M${half - 5} -34V-16`)
+  + [-20, -38].map((y) => shape('red', `M${-half} ${y}L${half} ${y - 1}V${y + 7}L${-half} ${y + 8}z`)).join('')
 
 const shelter = () =>
-  shape('paper', 'M-36 0V-74H36V0z') + shape('lamp', 'M14 -64h13v18h-13z')
-  + at(0, 0, bench(), 0.85)
-  + shape('sky', 'M-43 -82L43 -86V-75L-43 -72z')
+  shape('paper', 'M-40 0V-74H40V0z') + shape('pale', 'M-31 0V-54H31V0z') + at(0, 0, bench(), 0.85)
+  + shape('sky', 'M-45 -80L45 -83V-72L-45 -69z')
 
-const stripes = (d: string, width: number) =>
-  limb('paper', d, width) + `<path class="along-red stripes" style="stroke-width:${width}px" d="${d}"/>`
-
-/** The way down to the parking, with its barrier. */
+/** The way down to the parking, open and lit like the shelter. */
 const parkingEntrance = () =>
-  shape('paper', 'M-40 0V-76L40 -80V0z') + shape('ink', 'M-28 0V-52L28 -54V0z')
-  + patch('ground', 'M-22 0L-12 -26H12L22 0z')
-  + stripes('M-34 -24L33 -26', 5)
-  + shape('red', 'M-39 0V-34H-29V0z')
+  shape('paper', 'M-40 0V-74H40V0z') + shape('pale', 'M-31 0V-54H31V0z')
+  + shape('ground', 'M-31 0L-13 -26H13L31 0z') + line('M-13 -26V-54M13 -26V-54')
+  + stripes('M-26 -46H26', 5)
+  + shape('sky', 'M-45 -83L45 -80V-69L-45 -72z')
 
-const lamp = () => line('M0 0V-128C0 -146 -24 -146 -28 -134') + shape('lamp', 'M-38 -134L-18 -134L-22 -122H-34z')
+const lamp = () =>
+  line('M-30 -134C-26 -146 0 -146 0 -128V0M0 -128C0 -146 26 -146 30 -134')
+  + [-30, 30].map((x) => at(x, -134, shape('lamp', 'M-10 0H10L6 12H-6z'))).join('')
 
 const windows = (columns: number[], rows: number[]) =>
-  rows.map((y) => columns.map((x) => shape((x + y) % 4 === 0 ? 'sky' : 'lamp', `M${x} ${y}h11v13h-11z`)).join('')).join('')
+  rows.map((y) => columns.map((x) => shape('lamp', `M${x} ${y}h11v13h-11z`)).join('')).join('')
 const partyHall = () =>
-  shape('paper', 'M-28 0V-92L28 -98V0z') + windows([-19, 8], [-82, -58, -34])
-  + shape('ink', 'M-5 0V-18H6V0z')
+  shape('paper', 'M-50 0V-66L0 -76L50 -66V0z') + windows([-42, -24, 13, 31], [-54, -30])
+  + line('M-50 -66C-40 -56 -26 -58 -20 -70M20 -70C26 -58 40 -56 50 -66')
 
 /** Everyone else is asleep. */
 const moon = () => disc('paper', 0, 0, 16) + line('M-9 -2c2 2 4 2 6 0M3 -2c2 2 4 2 6 0M-1 6h2')
@@ -154,23 +153,33 @@ const sky = (colour: Colour = 'sky') => patch(colour, 'M-600 -600H960V400H-600z'
 const STREET_BOX = [0, 0, 360, 200] as const
 const SHORT_STREET_BOX = [0, 0, 360, 92] as const
 
-const lookingAtPhone = (scale: number) => player([armDown('left'), holdsPhone(true)], null, 0, { scale })
+/** Facing us, the phone in both hands: the player leans towards neither place. */
+const lookingAtPhone = (scale: number) => player([
+  { path: `${LEFT_SHOULDER}C-24 -50 -20 -44 -11 -44`, hand: [-11, -42] },
+  { path: `${RIGHT_SHOULDER}C24 -50 20 -44 11 -44`, hand: [11, -42], holds: at(0, -50, phone(0, 0, true), 1.4) },
+], null, 0, { scale })
+const cat = () =>
+  shape('ink', 'M-7 0C-10 -7 -7 -11 -6 -13V-22L-2 -18H2L6 -22V-13C7 -11 10 -7 7 0z') + '<path class="cat-eyes" d="M-2.5 -14v0M2.5 -14v0"/>'
 
-/** The player halfway between the two places, with a path to each. */
+/**
+ * The player halfway between the two places, with a path to each. Both places have the same size,
+ * the same light and the same distance to the lamp: neither may look like the right one.
+ */
 const street = () => drawing('tall', STREET_BOX,
-  sky() + at(308, 32, moon()) + at(46, 36, cloud())
+  sky() + at(230, 23, moon()) + at(122, 28, cloud())
   + shape('ground', 'M-600 158C-200 152 40 150 180 150S560 152 960 158V400H-600z')
-  + patch('paper', 'M46 157H88C96 170 130 176 176 180C224 176 262 170 270 157H314C306 180 240 196 180 196S56 180 46 157z')
-  + at(155, 151, partyHall())
-  + at(49, 158, parkingEntrance()) + at(106, 166, parkingSign())
-  + at(314, 158, shelter()) + at(256, 166, busSign())
-  + at(231, 182, lamp()) + at(188, 189, lookingAtPhone(0.58), 0.58), 'xMidYMax')
+  + at(180, 151, partyHall())
+  + limb('paper', 'M49 158C52 182 110 185 180 185S308 182 311 158', 15)
+  + at(49, 158, parkingEntrance()) + at(107, 164, parkingSign())
+  + at(311, 158, shelter()) + at(253, 164, busSign())
+  + at(180, 172, lamp(), 0.92) + at(154, 189, lookingAtPhone(0.58), 0.58) + at(203, 188, cat()), 'xMidYMax')
 
 const shortStreet = () => drawing('short', SHORT_STREET_BOX,
-  sky() + at(214, 20, moon(), 0.75) + at(150, 24, cloud(), 0.7)
-  + shape('ground', 'M-600 76C-200 72 40 70 180 70S560 72 960 76V400H-600z')
-  + at(62, 76, parkingEntrance(), 0.66) + at(110, 80, parkingSign(), 0.62)
-  + at(298, 76, shelter(), 0.66) + at(250, 80, busSign(), 0.62)
+  sky() + at(220, 20, moon(), 0.75) + at(142, 24, cloud(), 0.7)
+  + shape('ground', 'M-600 68C-200 64 40 62 180 62S560 64 960 68V400H-600z')
+  + limb('paper', 'M62 68C64 80 110 81 180 81S296 80 298 68', 8)
+  + at(62, 68, parkingEntrance(), 0.66) + at(110, 72, parkingSign(), 0.56)
+  + at(298, 68, shelter(), 0.66) + at(250, 72, busSign(), 0.56)
   + at(180, 86, lookingAtPhone(0.5), 0.5), 'xMidYMax')
 
 /** The style sheet shows the one that fits. */
@@ -194,15 +203,14 @@ const bus = () =>
   + shape('red', 'M-101 -46H102V-34H-101z')
   + [-10, 26, 62].map((x) => shape('lamp', `M${x} -94h28v36h-28z`)).join('')
   + shape('sky', 'M-48 -94H-20V-14H-48zM-34 -94V-14') + shape('lamp', 'M-100 -88H-58V-56H-101z')
-  + shape('ink', 'M-92 -110H-56V-94H-97z') + `<g class="inverse">${at(-76, -102, N4, 0.8)}</g>`
+  + at(-77, -101, sign(shape('lamp', 'M-17 -11H20V10H-22z'), N4), 0.95)
   + shape('lamp', 'M-102 -30C-93 -30 -93 -19 -102 -19z')
   + wheel(-72) + wheel(62)
 
 // ---------- Endings ----------
 
-const drop = (x: number, y: number) => shape('sky', `M${x} ${y}c5 7 5 11 0 11s-5 -4 0 -11z`)
-const puddle = (x: number, y: number) =>
-  shape('sky', `M${x - 22} ${y}C${x - 28} ${y - 7} ${x - 8} ${y - 6} ${x - 2} ${y - 8}C${x + 12} ${y - 11} ${x + 30} ${y - 6} ${x + 22} ${y}C${x + 16} ${y + 6} ${x - 14} ${y + 6} ${x - 22} ${y}z`)
+const puddle = (x: number, y: number, scale = 1) =>
+  at(x, y, shape('sky', 'M-22 0C-28 -7 -8 -6 -2 -8C12 -11 30 -6 22 0C16 6 -14 6 -22 0z'), scale)
 const snores = (x: number, y: number) => line(`M${x} ${y}h7l-7 8h7M${x + 12} ${y - 14}h9l-9 10h9`)
 
 const pillar = (x: number) => shape('paper', `M${x} -10V176H${x + 28}V-10z`) + shape('red', `M${x} 52H${x + 28}V76H${x}z`)
@@ -222,27 +230,29 @@ const homeWithLeo = () =>
   ], 'smile', -3))
 
 const homeWithInes = () =>
-  sky() + at(40, 34, moon()) + at(120, 30, cloud())
+  sky() + at(38, 34, moon()) + at(112, 30, cloud())
   + shape('ground', 'M-10 150H340V230H-10z')
-  + at(312, 164, bus(), 1.05)
-  + at(162, 208, bench(), 1.7)
-  + drop(177, 112) + drop(188, 125) + puddle(200, 212)
-  + at(136, 203, ines([
-    { path: `${LEFT_SHOULDER}C-28 -58 -34 -70 -36 -80`, hand: [-37, -84] },
-    { path: `${RIGHT_SHOULDER}C26 -50 27 -42 27 -36`, hand: [28, -31] },
+  + at(343, 160, bus(), 1.05)
+  // A free place, Inès, then the wet end of the bench.
+  + at(166, 206, bench(47), 1.7)
+  + shape('sky', 'M186 172C184 166 196 167 204 165C216 162 236 165 238 171C240 177 234 176 233 182C232 189 227 189 227 182C226 178 219 177 217 181C216 194 209 194 209 183C208 177 199 178 197 181C195 186 190 184 190 178C189 175 187 175 186 172z')
+  + puddle(218, 211)
+  + at(152, 200, ines([
+    { path: `${LEFT_SHOULDER}C-28 -54 -38 -46 -40 -34`, hand: [-41, -29] },
+    { path: `${RIGHT_SHOULDER}C26 -50 27 -42 22 -34`, hand: [20, -31] },
   ], 'smile', -3))
-  + at(44, 210, player([armDown('left'), { path: `${RIGHT_SHOULDER}C26 -56 32 -70 34 -80`, hand: [35, -84] }], 'smile', 3))
+  + at(40, 210, player([armDown('left'), { path: `${RIGHT_SHOULDER}C26 -56 32 -70 34 -80`, hand: [35, -84] }], 'smile', 3))
 
 const darkStairs = () =>
   sky('hair')
-  + shape('pale', 'M206 230V66H340V230z')
-  + at(290, 202, car('sky', sisterHead(), leoHead('asleep')), 0.92)
-  + shape('ground', 'M-10 96H40V120H84V144H128V168H172V192H216V230H-10z')
-  + at(106, 144, player([
+  + shape('pale', 'M176 230V56H340V230z')
+  + shape('ground', 'M-10 84H34V110H76V136H118V162H160V188H340V230H-10z')
+  + at(250, 198, car('sky', sisterHead(), leoHead('asleep')), 0.84)
+  + at(97, 144, player([
     { path: `${LEFT_SHOULDER}C-26 -52 -30 -52 -34 -58`, hand: [-35, -60], holds: `<g class="inverse">${phone(-37, -70, false)}</g>` },
     { path: `${RIGHT_SHOULDER}C28 -58 36 -60 44 -58`, hand: [47, -58] },
   ], 'surprised', 4))
-  + snores(222, 98)
+  + snores(190, 98)
 
 const phoneOffAtTheBench = () =>
   sky() + at(38, 34, moon())
@@ -261,17 +271,17 @@ const fakeDriver = () =>
 
 /** Homemade, and not quite straight. */
 const taxiSign = () =>
-  shape('lamp', 'M-34 -103L-30 -125H18L22 -103z')
-  + '<path class="letters" d="M-24 -119l4 9l4 -9M-11 -119h10M-6 -119v9M13 -118c-6 -3 -10 0 -10 4s4 6 10 4"/>'
+  sign(shape('lamp', 'M-34 -103L-30 -125H18L22 -103z'),
+    'M-24 -119l4 9l4 -9M-11 -119h10M-6 -119v9M13 -118c-6 -3 -10 0 -10 4s4 6 10 4')
 
 const fakeRide = () =>
-  sky() + at(44, 32, moon())
+  sky() + at(122, 32, moon())
   + shape('ground', 'M-10 156H340V230H-10z')
-  + at(112, 172, busSign())
+  + at(22, 176, busSign()) + at(62, 180, bench(36))
   + at(236, 188, `<g transform="rotate(-5 -6 -104)">${taxiSign()}</g>` + car('red', fakeDriver()) + limb('sky', 'M38 -52C46 -52 54 -58 58 -66', 6) + disc('light-skin', 60, -70, 5))
-  + disc('paper', 140, 182, 6) + disc('paper', 126, 174, 9)
-  + line('M147 128h-16M142 142h-16')
-  + at(48, 210, player([
+  + disc('paper', 142, 186, 6) + disc('paper', 129, 178, 9)
+  + line('M162 112h-14M158 124h-16')
+  + at(92, 210, player([
     armDown('left'), { path: `${RIGHT_SHOULDER}C28 -60 34 -68 38 -80`, hand: [39, -84] },
   ], 'surprised', 4))
 
@@ -307,16 +317,20 @@ export const endPanel = (ending: Ending, truth: Truth) => panel('ending', 220, P
 
 // ---------- The liar, in their disguise ----------
 
-/** A machine that borrowed Inès's hair. */
+/** A gripper, opening upwards. */
+const gripper = () => shape('paper', 'M-9 -15L-4 -11V-6H4V-11L9 -15C14 -6 8 2 0 2S-14 -6 -9 -15z')
+
+/** A machine under a wig like Inès's hair, put on askew. */
 const robot = () =>
   line('M-10 -10V0M10 -10V0') + shape('ink', 'M-18 2C-18 -6 -4 -6 -4 2zM4 2C4 -6 18 -6 18 2z')
-  + shape('paper', 'M-26 -60L25 -62V-10L-25 -9z') + shape('lamp', 'M-14 -48h28v18h-28z') + line('M-8 -39h16M-14 -20h4M-2 -20h4M10 -20h4')
-  + limb('paper', 'M-28 -50C-40 -46 -44 -56 -46 -66', 6) + line('M-52 -76l2 8h8l2 -8')
-  + limb('paper', 'M28 -50C40 -44 42 -40 42 -30', 6) + line('M36 -18l2 -8h8l2 8')
-  + at(4, -64, `<g transform="rotate(9)">${longHair()}</g>`)
-  + shape('paper', 'M-22 -112L24 -113L25 -66L-22 -65z')
-  + disc('lamp', -9, -92, 6) + disc('lamp', 12, -92, 6) + line('M-9 -92v0M12 -92v0M-8 -75h20M-3 -78v6M3 -78v6M8 -78v6')
-  + `<g transform="translate(2 -112) rotate(9)">${shape('hair', 'M-32 10C-30 -20 -16 -28 2 -28S32 -16 32 12C20 10 8 4 4 -6C-2 4 -18 10 -32 10z')}</g>`
+  + shape('hair', 'M-31 -92C-33 -70 -36 -60 -42 -51C-34 -47 -26 -48 -21 -52V-92zM33 -92C34 -70 37 -60 44 -52C37 -47 28 -48 23 -52V-92z')
+  + limb('paper', 'M-28 -44C-40 -40 -46 -46 -48 -56', 6) + at(-49, -61, gripper())
+  + limb('paper', 'M28 -44C40 -40 44 -34 44 -26', 6) + `<g transform="translate(44 -21) rotate(180)">${gripper()}</g>`
+  + shape('paper', 'M-8 -68H10V-54H-8z')
+  + shape('paper', 'M-28 -58L28 -60V-10L-27 -9z') + shape('lamp', 'M-14 -48h28v18h-28z') + line('M-8 -39h16M-14 -20h4M-2 -20h4M10 -20h4')
+  + shape('paper', 'M-24 -112L25 -113L26 -66L-24 -65z')
+  + disc('lamp', -9, -90, 6) + disc('lamp', 12, -90, 6) + line('M-9 -90v0M12 -90v0M-8 -75h20M-3 -78v6M3 -78v6M8 -78v6')
+  + `<g transform="translate(1 -110) rotate(7)">${shape('hair', 'M-34 12C-32 -18 -16 -27 1 -27S34 -16 35 12C22 10 9 4 4 -5C-3 4 -20 11 -34 12z') + shape('lamp', 'M15 -14l11 6l-3 6l-11 -6z')}</g>`
 
 /** Someone who took Léo's phone, and notes. */
 const thief = () => person({
@@ -338,25 +352,27 @@ export const liarPanel = (truth: Truth) => panel('liar', 172, sky(truth === 'A' 
 
 // ---------- The same street from above ----------
 
-const treeTop = (x: number, y: number) =>
-  shape('ground', `M${x - 11} ${y}c-3 -8 5 -13 10 -9c6 -5 14 1 11 7c4 6 -2 13 -9 10c-6 4 -13 -1 -12 -8z`) + line(`M${x - 4} ${y + 1}c1 4 5 5 8 3`)
+/** Drawn from the side, as on a map for visitors. */
+const tree = (x: number, y: number) =>
+  line(`M${x} ${y}v-9`) + shape('sky', `M${x} ${y - 36}l8 13h-4l8 15h-24l8 -15h-4z`)
 const carTop = (x: number, y: number, colour: Colour) =>
   shape(colour, `M${x - 8} ${y + 14}v-26c0 -5 16 -5 16 0v26c0 4 -16 4 -16 0z`) + shape('paper', `M${x - 5} ${y - 6}h10v5h-10z`)
 const label = (x: number, y: number, words: string) => `<text x="${x}" y="${y}">${words}</text>`
-const hatTop = () => disc('red', 0, 0, 11) + disc('paper', 0, 0, 4)
+const hatTop = () => disc('hat', 0, 0, 11) + disc('paper', 0, 0, 4)
 
 export function campusMap(leoMoves: boolean): string {
   return drawing('plan-drawing', [0, 0, 328, 236],
-    sky()
-    + limb('ground', 'M-20 210H350M160 210V-20M160 96H206', 20)
-    + shape('paper', 'M14 116H112V182H14z') + line('M14 116L30 132M112 116L96 132M14 182L30 166M112 182L96 166M30 132H96V166H30z')
-    + shape('ground', 'M202 34H316V142H202z') + line('M226 34V66M250 34V66M274 34V66M298 34V66')
-    + carTop(238, 50, 'paper') + carTop(286, 50, 'lamp')
-    + shape('paper', 'M88 34H132V56H88z') + disc('lamp', 78, 45, 14) + at(78, 45, N4, 0.9)
-    + treeTop(32, 38) + treeTop(196, 168) + treeTop(222, 178) + treeTop(300, 166)
-    + label(14, 108, 'Salle des fêtes') + label(234, 24, 'Parking') + label(14, 80, 'Arrêt Observatoire')
-    + at(130, 155, disc('lamp', 0, 0, 10) + disc('paper', 0, 2, 4)) + label(119, 137, 'Toi')
+    patch('ground', 'M-600 -600H960V600H-600z')
+    + limb('paper', 'M-20 212H350M160 212V-20M160 96H206', 20)
+    + shape('red', 'M14 128H112V188H14z') + shape('paper', 'M28 141H98V175H28z') + line('M14 128L28 141M112 128L98 141M14 188L28 175M112 188L98 175')
+    + shape('paper', 'M202 34H316V142H202z') + line('M226 34V66M250 34V66M274 34V66M298 34V66')
+    + carTop(238, 50, 'sky') + carTop(286, 50, 'lamp')
+    // The shelter opens on the road.
+    + shape('sky', 'M100 34H147V58H100z') + at(88, 46, sign(disc('lamp', 0, 0, 15), N4))
+    + tree(32, 76) + tree(60, 98) + tree(196, 192) + tree(222, 188) + tree(296, 192)
+    + label(20, 22, 'Arrêt Observatoire') + label(14, 121, 'Salle des fêtes') + label(234, 24, 'Parking')
+    + at(130, 158, disc('lamp', 0, 0, 10) + disc('paper', 0, 2, 4)) + label(119, 140, 'Toi')
     + (leoMoves
       ? '<path class="trail" d="M230 88H288C300 88 300 112 288 112H230C218 112 218 88 230 88z"/>' + at(260, 88, hatTop()) + label(248, 133, 'Léo')
-      : at(46, 149, hatTop()) + label(62, 155, 'Léo')))
+      : at(46, 158, hatTop()) + label(62, 164, 'Léo')))
 }
