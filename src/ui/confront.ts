@@ -1,0 +1,192 @@
+import { CONFRONT_COST, type Contact, type PointId, type Source } from '../game/rules'
+import type { View } from '../game/session'
+import { button, h, pricedButton, setText } from './dom'
+import { CONTACTS, decorBox, type GameActions, type Screen } from './thread'
+
+const SOURCES: Record<Source, string> = {
+  hist: 'L\'historique de Léo',
+  photo: 'La photo d\'Inès',
+  vocal: 'Le vocal de Léo',
+  carte: 'La carte',
+}
+
+/** One phrase of this person and one fact, sent together. The player's choice stays until the end of the game. */
+export function confrontScreen(who: Contact, actions: GameActions): Screen {
+  const { name } = CONTACTS[who]
+  const heading = h('h1', { tabindex: '-1' }, 'Ça ne colle pas')
+  const decor = decorBox()
+  const phrases = choices(`phrase-${who}`, `Ce que ${name} t'a dit`, `Rien à lui renvoyer pour l'instant. Pose-lui des questions.`)
+  const facts = choices(`fait-${who}`, 'Ce que tu as trouvé', 'Rien trouvé pour l\'instant. Vérifie quelque chose.')
+  const list = h('div', { class: 'scroller', role: 'region', tabindex: '0', 'aria-label': 'Phrases et faits' },
+    h('p', { class: 'once' }, `Tu n'as droit qu'à une accusation avec ${name}.`),
+    decor.element, phrases.element, facts.element)
+
+  const phrasePart = previewPart('Phrase', `touche une phrase ${who === 'leo' ? 'de Léo' : 'd\'Inès'}.`)
+  const factPart = previewPart('Fait', 'touche ce qui la contredit.')
+  const preview = h('div', { class: 'preview', role: 'group', 'aria-label': 'Ce que tu vas envoyer' },
+    phrasePart.element, factPart.element)
+  const low = h('p', { class: 'low', id: `reste-${who}` })
+  const send = pricedButton('send', () => {
+    const phrase = phrases.chosen()
+    const fact = facts.chosen()
+    if (phrase && fact && actions.confront(who, phrase as PointId, fact)) actions.go(who)
+  })
+  send.element.setAttribute('aria-describedby', low.id)
+  const foot = h('div', { class: 'foot' }, low, send.element)
+  const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Envoi', tabindex: '-1' }, preview, foot)
+
+  const element = h('section', { class: `screen confront ${who}` },
+    h('header', { class: 'top' },
+      button({ class: 'back' }, () => actions.go(who), 'Retour'),
+      heading,
+      h('span', { class: 'detail' }, `${who === 'leo' ? 'Avec Léo' : 'Avec Inès'}`)),
+    list, dock)
+
+  let latest: View | null = null
+  const hold = holdStill(element, list, () => [facts.element, phrases.element])
+  for (const { element: group } of [phrases, facts]) {
+    group.addEventListener('change', () => {
+      refresh()
+      reveal(group.querySelector<HTMLElement>('.choice:has(:checked)')!)
+    })
+    group.addEventListener('focusin', (event) => reveal((event.target as Element).closest<HTMLElement>('.choice')!))
+  }
+
+  /** The bottom of the screen may cover a choice that was just made. */
+  function reveal(choice: HTMLElement): void {
+    // The dock has no box of its own when the text is very large.
+    const cover = dock.getClientRects().length > 0 ? dock : foot
+    const { top, bottom } = choice.getBoundingClientRect()
+    const covered = bottom + 8 - cover.getBoundingClientRect().top
+    const room = top - 8 - hold.scroller().getBoundingClientRect().top
+    if (covered > 0) hold.scroller().scrollTop += Math.min(covered, Math.max(0, room))
+  }
+
+  function refresh(): void {
+    if (!latest) return
+    const { state, confronting, options } = latest
+    const phrase = phrases.chosen()
+    const fact = facts.chosen()
+    phrasePart.update(phrase && latest.phrases[who].find(({ id }) => id === phrase)?.text)
+    factPart.update(fact && latest.facts.find(({ id }) => id === fact)?.text)
+    preview.classList.toggle('ready', Boolean(phrase && fact))
+
+    const { cost, enabled, reason } = confronting[who]
+    const missing = phrase ? fact ? undefined : 'Choisis un fait.' : fact ? 'Choisis une phrase.' : 'Choisis une phrase et un fait.'
+    send.update({ text: `Envoyer à ${name}`, cost, enabled: enabled && !missing, reason: enabled ? missing : reason })
+
+    const walk = options.find(({ action }) => action.kind === 'leave')
+    setText(low, !enabled || !walk || state.battery - CONFRONT_COST >= walk.cost ? ''
+      : state.battery < walk.cost ? 'Tu n\'as déjà plus de quoi arriver avec un écran allumé.'
+        : 'Après ça, tu n\'auras plus de quoi arriver avec un écran allumé.')
+    low.hidden = low.textContent === ''
+  }
+
+  return {
+    element,
+    dock,
+    reads: [],
+    focus() {
+      heading.focus({ preventScroll: true })
+      hold.back()
+    },
+    update(view) {
+      latest = view
+      decor.update(view)
+      phrases.add('', view.phrases[who])
+      for (const { id, source, text } of view.facts) facts.add(SOURCES[source], [{ id, text }])
+      refresh()
+      hold.check()
+    },
+  }
+}
+
+/** A list where one text can be chosen. It only grows, in the order things were heard or found. */
+function choices(name: string, title: string, empty: string) {
+  const shown = new Set<string>()
+  const groups = new Map<string, HTMLElement>()
+  const none = h('p', { class: 'none' }, empty)
+  const heading = h('h2', { id: name }, title)
+  const element = h('div', { class: 'choices', role: 'radiogroup', 'aria-labelledby': name }, heading, none)
+
+  const groupOf = (label: string): HTMLElement => {
+    let group = groups.get(label)
+    if (!group) {
+      const id = `${name}-${groups.size}`
+      group = label === ''
+        ? h('div', { class: 'choice-group' })
+        : h('div', { class: 'choice-group', role: 'group', 'aria-labelledby': id }, h('h3', { id }, label))
+      groups.set(label, group)
+      element.append(group)
+    }
+    return group
+  }
+
+  return {
+    element,
+    add(label: string, texts: { id: string; text: string }[]): void {
+      for (const { id, text } of texts) {
+        if (shown.has(id)) continue
+        shown.add(id)
+        none.hidden = true
+        groupOf(label).append(h('label', { class: 'choice' },
+          h('input', { type: 'radio', name, value: id }), h('span', {}, text)))
+      }
+    },
+    chosen: (): string | undefined => element.querySelector<HTMLInputElement>(':checked')?.value,
+  }
+}
+
+/** One half of the message to come, or what to touch to fill it. */
+function previewPart(title: string, hint: string) {
+  const words = h('span', {})
+  const element = h('p', { class: 'part' }, h('b', {}, title), ' ', words)
+  return {
+    element,
+    update(text: string | undefined): void {
+      element.classList.toggle('blank', !text)
+      setText(words, text ?? hint)
+    },
+  }
+}
+
+/**
+ * Keeps the choices under the finger when a banner or a new phrase comes above them.
+ * Safari has no scroll anchoring, so the style sheet turns it off and this does it everywhere.
+ */
+function holdStill(screen: HTMLElement, list: HTMLElement, anchors: () => HTMLElement[]) {
+  /** Where the lists were, and how far the player had scrolled. */
+  let noted: { anchor: HTMLElement; top: number; scrolled: number } | null = null
+  let place = 0
+  // When there is too little height for a list of its own, the whole phone scrolls.
+  const scroller = () => (getComputedStyle(list).overflowY === 'visible' ? screen.parentElement! : list)
+  const isHidden = () => screen.getClientRects().length === 0
+  const note = () => {
+    const box = scroller()
+    // The facts when they are in sight, otherwise the phrases above them.
+    const anchor = anchors().find((candidate) => candidate.getBoundingClientRect().top < box.getBoundingClientRect().bottom)
+    noted = anchor ? { anchor, top: anchor.getBoundingClientRect().top, scrolled: box.scrollTop } : null
+    place = box.scrollTop
+  }
+  const onScroll = () => { if (!isHidden()) note() }
+  list.addEventListener('scroll', onScroll)
+  return {
+    scroller,
+    check(): void {
+      if (isHidden()) return
+      const box = scroller()
+      if (noted) {
+        const drift = noted.anchor.getBoundingClientRect().top - noted.top + box.scrollTop - noted.scrolled
+        if (Math.abs(drift) >= 1) box.scrollTop += drift
+      }
+      note()
+    },
+    /** Shown again: where the player left it. */
+    back(): void {
+      // The same listener is only added once.
+      screen.parentElement!.addEventListener('scroll', onScroll)
+      scroller().scrollTop = place
+      note()
+    },
+  }
+}

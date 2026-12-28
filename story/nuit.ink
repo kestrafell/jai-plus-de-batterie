@@ -176,7 +176,7 @@ Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. #from:le
 - -> DONE
 
 === stop_ines
-c'est une accusation par soirée, t'as eu la tienne. je reste à l'arrêt quand même #from:ines
+c'est une accusation par soirée, t'as eu la tienne. l'arrêt, ça tient toujours #from:ines
 -> DONE
 
 

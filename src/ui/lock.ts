@@ -3,15 +3,16 @@ import type { View } from '../game/session'
 import { portrait, streetScene } from './art'
 import { button, h, offerList, pricedButton, setText, type Offer } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
-import { CONTACTS, appendLines, type GameActions, type Screen, type ThreadId } from './thread'
+import { CONTACTS, appendLines, decorBox, type GameActions, type Screen, type ThreadId } from './thread'
 
 /** What the card of a contact repeats from the thread. */
 const CARD_LINES = 2
-const GOAL = 'Ouvre une conversation pour répondre, vérifier ou partir.'
+const GOAL = 'Ouvre une conversation pour questionner, vérifier, accuser ou partir.'
 
 /** The locked phone: latest messages, notifications, map and Éco. */
 export function lockScreen(actions: GameActions): Screen {
   const heading = h('h1', { class: 'sr-only', tabindex: '-1' }, 'Écran verrouillé')
+  const decor = decorBox()
   const goal = h('p', { class: 'goal' }, GOAL)
   const leo = contactCard('leo', actions)
   const ines = contactCard('ines', actions)
@@ -29,7 +30,7 @@ export function lockScreen(actions: GameActions): Screen {
   return {
     element: h('section', { class: 'screen lock' },
       heading,
-      h('div', { class: 'scroller' }, fromMarkup(streetScene()), goal, leo.element, ines.element, nuit.element, pub.element),
+      h('div', { class: 'scroller' }, fromMarkup(streetScene()), decor.element, goal, leo.element, ines.element, nuit.element, pub.element),
       dock),
     dock,
     reads: ['nuit', 'pub'],
@@ -40,6 +41,7 @@ export function lockScreen(actions: GameActions): Screen {
       card.focus()
     },
     update(view, unread) {
+      decor.update(view)
       leo.update(view, unread.leo)
       ines.update(view, unread.ines)
       nuit.update(view)
@@ -79,7 +81,7 @@ function contactCard(who: Contact, actions: GameActions) {
       element.hidden = !state.arrived[who]
       const written = threads[who].filter((line) => line.from === who).slice(-CARD_LINES)
       messages.forEach((message, i) => setText(message, written[i]?.text ?? ''))
-      setText(status, state.patience[who] === 0 ? 'n\'écrit plus' : unread > 1 ? `${unread} nouveaux` : unread ? '1 nouveau' : '')
+      setText(status, unread > 1 ? `${unread} nouveaux` : unread ? '1 nouveau' : '')
     },
   }
 }

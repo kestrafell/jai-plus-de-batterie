@@ -6,6 +6,7 @@ const { tmpdir } = require('node:os')
 const { extname, join } = require('node:path')
 const {
   BASE_URL, settle, wait, button, press, open, start, reserve, ending, text, onEntry, onLock, runAll,
+  ask, choice, accuseButton, sendButton, buyAll, prove, LEO_LIES, INES_LIES,
 } = require('./lib/harness.cjs')
 const { installMeasures } = require('./lib/measure.cjs')
 
@@ -38,31 +39,55 @@ const enter = async (page, name) => {
 
 for (const mode of ['normal', 'high contrast']) test(`a whole game with Tab and Enter, focus always visible: ${mode}`, async (page) => {
   await page.addInitScript(installMeasures)
-  await open(page, '?nuit=A-hist')
+  await open(page, INES_LIES)
   if (mode === 'high contrast') await page.getByLabel(/Contraste élevé/).check()
   await enter(page, 'Jouer')
   await onLock(page)
   await checkFocus(page)
-  await wait(page, 10)
-  await enter(page, /^Inès/)
-  await checkFocus(page)
-  await enter(page, /photo d'Inès/)
-  await checkFocus(page)
-  await enter(page, 'Retour')
-  await onLock(page)
-  await checkFocus(page)
+  await wait(page, 16)
   await enter(page, /Ouvrir la carte/)
   await checkFocus(page)
   await enter(page, 'Retour')
   await onLock(page)
+  await checkFocus(page)
   await enter(page, /Mode Éco/)
   await enter(page, /Quitter l'Éco/)
   await enter(page, /^Léo/)
+  await checkFocus(page)
+  await enter(page, /historique de Léo/)
+  await checkFocus(page)
+  await enter(page, 'Retour')
+  await enter(page, /^Inès/)
   await tabTo(page, page.locator('summary:visible'))
   await page.keyboard.press('Enter')
   await settle(page)
-  await enter(page, /T'es où exactement/)
+  await enter(page, /C'est où, ton arrêt/)
   await checkFocus(page)
+  await enter(page, /^Ça ne colle pas/)
+  await checkFocus(page)
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Ça ne colle pas')
+  // Tab enters each list, the arrows move in it, whatever the source.
+  await tabTo(page, choice(page, /même rue/).getByRole('radio'))
+  await page.keyboard.press('Space')
+  await tabTo(page, page.getByRole('radiogroup', { name: 'Ce que tu as trouvé' }).getByRole('radio').first())
+  const wanted = choice(page, /Arrêt Observatoire/).getByRole('radio')
+  for (let i = 0; i < 12 && !await wanted.isChecked(); i++) {
+    await page.keyboard.press('ArrowDown')
+    await checkFocus(page)
+    const covered = await page.evaluate(() => {
+      const { bottom } = document.activeElement.closest('.choice').getBoundingClientRect()
+      return bottom - document.querySelector('.confront:not([hidden]) .dock').getBoundingClientRect().top
+    })
+    assert.ok(covered <= 0, `the choice is under the dock by ${covered} px`)
+  }
+  assert.ok(await choice(page, /même rue/).getByRole('radio').isChecked())
+  await enter(page, /^Envoyer/)
+  await accuseButton(page).waitFor()
+  await checkFocus(page)
+  assert.ok(await page.locator('[data-announcer]').getByText(/c'est une accusation par soirée/).count(), 'the answer is not announced')
+  await enter(page, 'Retour')
+  await onLock(page)
+  await enter(page, /^Léo/)
   await enter(page, /Aller au parking/)
   assert.equal(await ending(page), 'Rentré')
   await checkFocus(page)
@@ -82,10 +107,10 @@ test('320 px with text at 200 %: nothing is cut and leaving stays within reach',
     const smallest = await page.evaluate(() => measure.smallestText())
     assert.ok(smallest >= 22, `${screen}: a text stays at ${smallest} px`)
   }
-  await open(page, '?nuit=B-hist')
+  await open(page, LEO_LIES)
   await check('entry')
   await press(page, 'Jouer')
-  await wait(page, 60)
+  await wait(page, 70)
   await check('lock')
   await press(page, /^Inès/)
   await check('Inès')
@@ -94,7 +119,30 @@ test('320 px with text at 200 %: nothing is cut and leaving stays within reach',
   await check('map')
   await press(page, 'Retour')
   await press(page, /^Léo/)
+  await press(page, /historique de Léo/)
+  await press(page, /^Ça ne colle pas/)
+  await check('accusation, nothing chosen')
+  await choice(page, /qui conduit/).click()
+  await choice(page, /Ce soir, 21:10/).click()
   await wait(page, 20)
+  await button(page, /^Nouveau/).waitFor()
+  await check('accusation, ready, with a banner')
+  assert.ok(await sendButton(page).evaluate((element) => element.getBoundingClientRect().bottom <= innerHeight), 'the send button is out of view')
+  // The whole message to come can be read at the end of the lists.
+  const preview = page.getByRole('group', { name: 'Ce que tu vas envoyer' })
+  await preview.evaluate((element) => { element.closest('.phone').scrollTop = 1e6 })
+  const [box, send] = [await preview.boundingBox(), await sendButton(page).boundingBox()]
+  assert.ok(box.y + box.height <= send.y, 'the preview is under the button')
+  assert.ok(await preview.evaluate((element) => element.scrollHeight <= element.clientHeight + 1), 'the preview is cut')
+  // Sending shows the answer.
+  await press(page, /^Envoyer/)
+  await accuseButton(page).waitFor()
+  await check('Léo, accused')
+  assert.ok(await page.getByRole('log', { name: 'Messages de Léo' }).locator('.line.leo').nth(-2).evaluate((line) => {
+    const { top, bottom } = line.getBoundingClientRect()
+    return top < innerHeight - 40 && bottom > 40
+  }), 'the answer is out of view')
+  await wait(page, 30)
   await button(page, /^Nouveau/).waitFor()
   await page.locator('summary:visible').click()
   await settle(page)
@@ -132,20 +180,14 @@ test('320 px with text at 200 %: the warning on the departure is whole', async (
   await page.setViewportSize({ width: 320, height: 568 })
   await page.addInitScript(installMeasures)
   await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
-  await open(page, '?nuit=B-hist')
+  await open(page, LEO_LIES)
   await page.getByLabel(/Sans limite de temps/).check()
   await press(page, 'Jouer')
   assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [], 'first lock screen')
-  await press(page, /^Léo/)
-  await press(page, /Appeler Léo/)
-  await press(page, /vocal de Léo/)
-  await press(page, 'Retour')
+  await buyAll(page)
   await press(page, /^Inès/)
-  await press(page, /photo d'Inès/)
-  await page.locator('summary:visible').click()
-  await settle(page)
-  await press(page, /On s'est parlé où/)
-  assert.equal(await reserve(page), 17)
+  for (const question of [/parlé où/, /ton arrêt/]) await ask(page, question)
+  assert.equal(await reserve(page), 12)
   const check = async (mode) => {
     await page.locator('summary:visible').click()
     await settle(page)
@@ -189,16 +231,17 @@ async function checkContrast(page, screen, isEco) {
 
 for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${eco ? 'in Éco' : 'usual mode'}`, async (page) => {
   await page.addInitScript(installMeasures)
-  await open(page, '?nuit=B-hist')
+  await open(page, LEO_LIES)
   const check = (screen) => checkContrast(page, screen, eco)
   if (!eco) assert.match(await check('entry'), /Un jeu.*Réglages.*drawn text/)
   await press(page, 'Jouer')
-  await wait(page, 60)
+  await wait(page, 91)
   await press(page, /^Inès/)
   await press(page, /photo d'Inès/)
   await press(page, 'Retour')
   await press(page, /^Léo/)
-  await press(page, /vocal de Léo/)
+  // In Éco, one source is left to be refused.
+  if (!eco) await press(page, /vocal de Léo/)
   await press(page, 'Retour')
   await press(page, /Ouvrir la carte/)
   if (eco) {
@@ -206,21 +249,27 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
     await press(page, /Mode Éco/)
     await press(page, /Revoir la carte/)
   }
-  assert.match(await check('map'), eco ? /Arrêt Observatoire/ : /Salle des fêtes.*Toi.*Léo.*Toi.*drawn text/)
+  assert.match(await check('map'), eco ? /Arrêt Observatoire/ : /Rue du Port.*Rue des Lilas.*Salle des fêtes.*Toi.*Léo/)
   await press(page, 'Retour')
   assert.match(await check('lock'), /Publicité.*Voir mon cadeau/)
   await press(page, /^Inès/)
   assert.match(await check('Inès'), /bracelet/)
+  if (eco) for (const question of [/parlé où/, /ton arrêt/, /mon numéro/]) await ask(page, question)
   await press(page, 'Retour')
   await press(page, /^Léo/)
-  const replies = page.locator('summary:visible')
-  for (const reply of [/T'es où exactement/, /Attends-moi/, /descendu sans moi/]) {
-    await replies.click()
-    await settle(page)
-    await press(page, reply)
-  }
-  await replies.click()
-  while (await reserve(page) >= 5) await wait(page, 5)
+  await press(page, /historique de Léo/)
+  await ask(page, /T'es où exactement/)
+  await press(page, /^Ça ne colle pas/)
+  assert.match(await check('accusation, nothing chosen'), /Samedi 19 décembre.*Choisis une phrase et un fait/)
+  await choice(page, /au niveau -1/).click()
+  await choice(page, /deux niveaux/).click()
+  // Sending would leave too little to arrive. Inès writes at 120.
+  assert.ok(await reserve(page) < 27)
+  await wait(page, 30)
+  assert.match(await check('accusation, ready, low reserve'), /Nouveau.*quoi arriver avec un écran allumé/)
+  await press(page, 'Retour')
+  await page.locator('summary:visible').click()
+  while (await reserve(page) >= 12 || !await button(page, /^Nouveau/).isVisible()) await wait(page, 5)
   const low = await check('Léo, low reserve')
   assert.match(low, /Nouveau/)
   assert.match(low, /Pas assez de batterie/)
@@ -228,7 +277,14 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
   // Éco stops with the night: the end has only the usual colours.
   if (eco) return
   await press(page, /Aller au parking/)
-  assert.match(await check('end'), /(Trouvée.*Fausse|Fausse.*Trouvée).*drawn text/)
+  assert.match(await check('end'), /« Léo » mentait.*drawn text/)
+  await page.goto(BASE_URL + LEO_LIES)
+  await press(page, 'Jouer')
+  await wait(page, 16)
+  await prove(page, LEO_LIES)
+  await press(page, /^Inès/)
+  await press(page, /Aller à l'arrêt/)
+  assert.match(await check('end, with the proof'), /Ce qui ne collait pas.*deux niveaux/)
 })
 
 test('the high contrast setting is what the measures switch on', async (page) => {
@@ -241,7 +297,7 @@ test('the high contrast setting is what the measures switch on', async (page) =>
 
 for (const source of ['none', 'setting', 'system']) test(`reduced motion, asked by: ${source}`, async (page) => {
   if (source === 'system') await page.emulateMedia({ reducedMotion: 'reduce' })
-  await open(page, '?nuit=A-hist')
+  await open(page, INES_LIES)
   const box = page.getByLabel(/Mouvements réduits/)
   if (source === 'setting') await box.check()
   assert.equal(await box.isChecked(), source !== 'none')
@@ -267,12 +323,12 @@ test('the voice message shows its captions with the sound off', async (page) => 
     const Context = window.AudioContext
     window.AudioContext = class extends Context { constructor() { super(); window.sounds++ } }
   })
-  await open(page, '?nuit=B-hist')
+  await open(page, LEO_LIES)
   await page.getByLabel(/^Sons/).uncheck()
   await button(page, 'Jouer').click()
   await press(page, /^Léo/)
   await press(page, /vocal de Léo/)
-  for (const caption of ['[souffle, puis une voix]', '[klaxon, deux coups brefs]', '[vieux vocal : même klaxon, deux coups brefs]']) {
+  for (const caption of ['[tissu qui frotte]', '[portière, musique, puis une voix de radio]']) {
     assert.ok((await text(page)).includes(caption), caption)
   }
   assert.equal(await page.evaluate(() => window.sounds), 0)
@@ -387,7 +443,7 @@ const forgiveNetwork = (problems) => {
 testReturning('after one visit, the game starts at once and plays without a network, from a subfolder', async (page, site) => {
   site.down = true
   await page.context().setOffline(true)
-  for (const address of ['', '?nuit=A-hist', 'index.html?nuit=A-hist']) {
+  for (const address of ['', INES_LIES, `index.html${INES_LIES}`]) {
     const before = Date.now()
     await visit(page, site.url + address)
     assert.ok(Date.now() - before < 1500, `took ${Date.now() - before} ms`)
@@ -397,7 +453,7 @@ testReturning('after one visit, the game starts at once and plays without a netw
   await onLock(page)
   await press(page, /^Léo/)
   await press(page, /vocal de Léo/)
-  assert.match(await text(page), /rire de Léo/)
+  assert.match(await text(page), /pas un mot de lui/)
   const missing = await page.evaluate(async () => {
     const files = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt']
     const answers = await Promise.all(files.map((file) => fetch(file).then(({ ok }) => ok, () => false)))
@@ -475,7 +531,7 @@ testReturning('a new deployment replaces the old one whole, and a half-finished 
   assert.ok(!after.caches.includes(before), 'the old files are still there')
   await press(page, /^Léo/)
   await press(page, /vocal de Léo/)
-  assert.match(await text(page), /Vocal, 0:06/)
+  assert.match(await text(page), /pas un mot de lui/)
   assert.equal(await page.locator('summary:visible').innerText(), 'Répondre')
   assert.equal((await version(page)).style, 1)
 

@@ -3,6 +3,13 @@ import { button, h } from './dom'
 import { fromMarkup } from './parts'
 import { applySettings, ENDINGS, saveSettings, type Settings } from './settings'
 
+const RULE = [
+  'Deux personnes te disent où aller. L\'une ment.',
+  'Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit.',
+  'Attention, chacun a aussi un détail bizarre, mais vrai.',
+  'Tu ne peux accuser chacun qu\'une fois.',
+]
+
 /** The page before the game. Changes the settings it is given, and saves them. */
 export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement {
   const toggle = (title: string, detail: string, checked: boolean, set: (checked: boolean) => void) => {
@@ -19,10 +26,10 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
   return h('div', { class: 'page entry' },
     fromMarkup(streetScene()),
     h('h1', { tabindex: '-1' }, 'Bouge pas'),
-    h('p', {}, 'Un jeu. Environ 3 minutes.'),
-    h('p', {}, 'Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l\'une des deux ment.'),
-    h('p', { class: 'rule' }, 'Cinq vérifications. Une seule se trompe. Deux qui concordent font une preuve.'),
-    h('p', { class: 'hint' }, 'Ouvre les conversations, vérifie, puis choisis qui rejoindre avant que la barre soit vide. Chaque bouton affiche son prix.'),
+    h('p', {}, 'Un jeu. Environ 7 minutes.'),
+    h('p', {}, 'Il est 23:47, la fête est finie. Ton téléphone est à 1 %.'),
+    h('ul', { class: 'rule' }, ...RULE.map((sentence) => h('li', {}, sentence))),
+    h('p', { class: 'hint' }, 'Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide. Chaque bouton affiche son prix.'),
     button({ class: 'go' }, onPlay, 'Jouer'),
     h('fieldset', {},
       h('legend', {}, 'Réglages'),

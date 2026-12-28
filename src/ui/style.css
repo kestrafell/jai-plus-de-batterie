@@ -157,7 +157,6 @@ button, summary {
 .art .stripes { stroke: var(--stripes); stroke-linecap: butt; stroke-dasharray: 9 9; }
 .art .letters { stroke-width: 2.5px; }
 .art text { fill: var(--ink); stroke: none; font-size: 17px; }
-.art .trail { stroke-dasharray: 1 7; }
 .screen-light { animation: blink 4s steps(1) infinite; }
 @keyframes blink { 90% { opacity: 0; } }
 
@@ -211,10 +210,12 @@ button, summary {
   flex-direction: column;
   gap: 0.625rem;
 }
-.page .scene { height: 200px; margin: 0 calc(-1 * var(--side)); }
+.page .scene { height: clamp(92px, 100dvh - 600px, 200px); margin: 0 calc(-1 * var(--side)); }
 .page h1 { font-size: min(4.5rem, 21vw); line-height: 1; padding-bottom: 0.25rem; }
 .page h1:focus:not(:focus-visible) { outline: none; }
-.rule { border-top: var(--line); border-bottom: var(--line); padding: 0.5rem 0; }
+.rule { border-top: var(--line); border-bottom: var(--line); padding: 0.5rem 0; display: grid; gap: 0.375rem; }
+.rule li { padding-left: 1.375rem; text-indent: -1.375rem; }
+.rule li::before { content: ""; display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.75rem; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--lamp); }
 .hint { font-size: 1.125rem; }
 .hint a { display: inline-block; padding: 0.5rem 0; color: inherit; }
 
@@ -265,25 +266,16 @@ legend { padding: 0; font-size: 1.75rem; }
 
 .end h1 { font-size: min(3.5rem, 15vw); padding-top: 0.75rem; }
 .end h2 { font-size: 1.75rem; margin-top: 0.75rem; }
-.clues { border-top: var(--line); }
-.clue {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0 0.75rem;
-  padding: 0.5rem 0;
-  border-bottom: var(--line);
-}
-.clue-state { font-size: 1.0625rem; padding: 0 0.625rem; border: 2px dashed var(--ink); border-radius: var(--corners); }
-.found .clue-state { border-style: solid; background: var(--lamp); }
-.clue-target { font-size: 1.125rem; flex-basis: 100%; }
-.clue-wrong { flex-basis: 100%; margin-top: 0.25rem; }
-.clue-wrong b { background: var(--ink); color: var(--paper); padding: 0 0.5rem; margin-right: 0.25rem; border-radius: 4px 6px 5px 3px; }
+/* The phrase and the fact face to face, one above the other when the page is narrow. */
+.clash { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; align-items: start; }
+.clash .bubble { margin-left: calc(var(--face) + 20px); min-height: calc(var(--face) * 1.3); }
+.clash .face { left: calc(-1 * var(--face) - 23px); top: -3px; }
+.clash .sender { display: block; }
 
 /* ---------- The phone ---------- */
 
 .phone {
+  container: phone / size;
   max-width: 27rem;
   height: 100vh;
   height: 100dvh;
@@ -389,6 +381,9 @@ legend { padding: 0; font-size: 1.75rem; }
 .notice .sender { margin-right: 0.25rem; text-decoration: underline; text-underline-offset: 0.15em; }
 .notice .recit { margin: 0.25rem 0 0; }
 .notice .offers { margin-top: 0.375rem; }
+
+/* A strip under the street, like the first box of a page. */
+.decor { font-size: 1.125rem; line-height: 1.15; }
 
 /* ---------- Messages ---------- */
 
@@ -508,10 +503,89 @@ legend { padding: 0; font-size: 1.75rem; }
 .priced[aria-disabled="true"] { border-style: dashed; cursor: not-allowed; }
 [aria-disabled="true"] .price { border-style: dashed; background: none; text-decoration: line-through; }
 
+/* The way to an accusation: the colour of what the player says. */
+.accuse, .send { background: var(--mine); color: var(--mine-text); }
+:is(.accuse, .send)[aria-disabled="true"] { background: var(--surface); color: var(--text); }
+.accuse { padding-top: 0; padding-bottom: 0; }
+.accuse .price, .send .price { background: var(--surface); color: var(--text); }
+
+/* ---------- Accusation ---------- */
+
+.confront .scroller { display: flex; flex-direction: column; gap: 0.75rem; padding-bottom: 1.25rem; }
+.confront .scroller > * { flex: none; }
+/* Done by hand in confront.ts, for the browsers that cannot do it. */
+.confront .scroller, .phone:has(> .confront:not([hidden])) { overflow-anchor: none; }
+.choices, .choice-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.choices h2 { font-size: 1.5rem; line-height: 1.1; }
+.choices h3 { margin: 0.25rem 0 0; font-size: 1.0625rem; font-weight: 400; text-decoration: underline; text-underline-offset: 0.15em; }
+.none { border: 2px dashed var(--text); border-radius: var(--corners); padding: 0.5rem 0.75rem; }
+.choice {
+  display: flex;
+  gap: min(0.75rem, 3vw);
+  align-items: flex-start;
+  min-height: 3rem;
+  padding: 0.5rem min(0.75rem, 3vw) 0.5rem min(0.625rem, 3vw);
+  border: var(--line);
+  border-radius: var(--corners);
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice span { min-width: 0; overflow-wrap: anywhere; padding-top: 0.0625rem; }
+.choice input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: min(1.625rem, 9vw);
+  height: min(1.625rem, 9vw);
+  margin: 0;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.choice:has(:checked) { background: var(--mine); color: var(--mine-text); box-shadow: 4px 5px 0 var(--text); }
+.choice input:checked::before { content: ""; width: 60%; height: 60%; border-radius: 50%; background: var(--text); }
+.preview {
+  max-height: 45cqh;
+  overflow-y: auto;
+  padding: 0.375rem 0.75rem 0.4375rem;
+  border: 3px dashed var(--text);
+  border-radius: 20px 14px 13px 22px / 22px 14px 13px 19px;
+  font-size: 1.125rem;
+  line-height: 1.12;
+}
+.preview.ready { border-style: solid; }
+.part { overflow-wrap: anywhere; }
+.part:not(.blank) + .part { margin-top: 0.25rem; }
+.part b { text-decoration: underline; text-underline-offset: 0.15em; margin-right: 0.25rem; }
+/* Room kept from the start, so that the dock hardly grows over the list. */
+.part:last-child { min-height: 2.24em; }
+.foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+.low { font-size: 1.0625rem; line-height: 1.1; }
+.send { min-height: 3.5rem; font-size: min(1.375rem, 12vw); }
+
+/* Too little height for a list of its own: the whole screen scrolls, and what is sent stays at the bottom. */
+@container phone (height < 38rem) {
+  .confront .scroller { overflow: visible; flex: none; }
+  .confront .dock { position: sticky; bottom: 0; background: var(--surface); }
+  .confront .preview { max-height: min(8.5rem, 27cqh); }
+  /* The button says what is missing. */
+  .confront .part { min-height: 0; }
+  .confront .part.blank, .confront .preview:not(:has(.part:not(.blank))) { display: none; }
+}
+/* Very large text: only the button stays, and the preview comes whole at the end of the lists. */
+@container phone (width < 16rem) and (height < 38rem) {
+  .confront .dock { display: contents; background: none; }
+  .confront .preview { max-height: none; margin: 0 var(--side) 0.75rem; }
+  .confront .foot { position: sticky; bottom: 0; padding: 0.375rem var(--side) 0.5rem; border-top: var(--line); background: var(--surface); }
+}
+
 /* ---------- Map ---------- */
 
-.plan { border: var(--line); border-radius: 4px 6px 3px 5px; overflow: hidden; aspect-ratio: 328 / 236; }
-.legend { padding: 0.625rem 0; display: grid; gap: 0.125rem; }
+.plan { border: var(--line); border-radius: 4px 6px 3px 5px; overflow: hidden; aspect-ratio: 328 / 412; }
+.you { padding: 0.625rem 0; }
 
 /* ---------- Éco leaves only text ---------- */
 
@@ -548,6 +622,9 @@ legend { padding: 0; font-size: 1.75rem; }
 /* The warning fits under the label without a taller button. */
 [data-eco] .priced.leave { font-size: min(1.125rem, 9vw); }
 [data-eco] .leave .note { font-size: 0.875rem; }
+[data-eco] .choice:has(:checked) { box-shadow: none; outline: 3px solid #fff; }
+[data-eco] :is(.preview, .none) { border: 1px dashed #fff; border-radius: 0; }
+[data-eco] .preview.ready { border-style: solid; }
 [data-eco] .price { width: min(3.25rem, 21vw); height: 2.25rem; border-radius: 0; font-size: 1rem; }
 
 /* ---------- Reduced motion ---------- */

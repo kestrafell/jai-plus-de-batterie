@@ -17,29 +17,33 @@ export function startSound(enabled: boolean): void {
   }
 }
 
-export function playVibration(delay = 0): void {
-  for (const offset of [0, 0.22]) tone([145, 152], 'square', delay + offset, 0.14, 0.05)
+export function playVibration(): void {
+  for (const offset of [0, 0.22]) tone([145, 152], 'square', offset, 0.14, 0.05)
 }
 
-/** Which sound a caption describes. Voices and laughs stay in writing. */
-const CAPTION_SOUNDS: [RegExp, (delay: number) => void][] = [
-  [/klaxon/, (delay) => { for (const offset of [0, 0.3]) tone([392, 494], 'sawtooth', delay + offset, 0.16, 0.05) }],
-  [/souffle|respiration/, (delay) => { for (const offset of [0, 0.7]) breath(delay + offset, 0.55) }],
-  [/tonalité/, (delay) => { for (const offset of [0, 0.6]) tone([440], 'sine', delay + offset, 0.4, 0.07) }],
-  [/bips/, (delay) => { for (const offset of [0, 0.2]) tone([440], 'sine', delay + offset, 0.12, 0.07) }],
-  [/vibration/, playVibration],
+type Play = (delay: number) => void
+const SECONDS_PER_SOUND = 0.8
+
+/** The sound of each thing a caption names, in the order it names them. Voices stay in writing. */
+const CAPTION_SOUNDS: [RegExp, Play][] = [
+  [/tissu/, (delay) => { for (const offset of [0, 0.35]) noise(delay + offset, 0.3, 2400, 0.05) }],
+  [/portière/, (delay) => { noise(delay, 0.12, 180, 0.4); tone([70], 'sine', delay, 0.16, 0.2) }],
+  [/porte\b/, (delay) => { for (const [i, pitch] of [310, 350, 330, 390].entries()) tone([pitch], 'sawtooth', delay + i * 0.13, 0.12, 0.02) }],
+  [/musique/, (delay) => { for (const [i, pitch] of [262, 330, 392, 330].entries()) tone([pitch], 'triangle', delay + i * 0.18, 0.16, 0.08) }],
+  [/enceintes/, (delay) => { for (const offset of [0, 0.25, 0.5]) tone([62], 'sine', delay + offset, 0.16, 0.25) }],
+  [/pas\b/, (delay) => { for (const offset of [0, 0.35]) for (const [echo, volume] of [[0, 0.3], [0.12, 0.1]]) noise(delay + offset + echo, 0.05, 700, volume) }],
+  [/sèche-mains/, (delay) => noise(delay, 1.2, 1500, 0.12)],
+  [/moteur/, (delay) => { for (const [i, pitch] of [58, 54, 46, 36].entries()) tone([pitch], 'sawtooth', delay + i * 0.17, 0.16, 0.09) }],
+  [/foule/, (delay) => { for (const [i, pitch] of [220, 247, 220].entries()) tone([pitch, pitch * 1.26, pitch * 1.51], 'triangle', delay + i * 0.25, 0.24, 0.04) }],
 ]
-const SECONDS_PER_CAPTION = 1.3
+
+/** The sounds a caption describes, such as « [portière, musique, puis une voix de radio] ». */
+export const soundsOf = (caption: string): Play[] =>
+  caption.split(',').flatMap((part) => CAPTION_SOUNDS.find(([words]) => words.test(part))?.[1] ?? [])
 
 /** Plays the sounds of these captions one after the other. */
 export function playCaptions(captions: string[]): void {
-  let delay = 0
-  for (const caption of captions) {
-    const sound = CAPTION_SOUNDS.find(([words]) => words.test(caption))
-    if (!sound) continue
-    sound[1](delay)
-    delay += SECONDS_PER_CAPTION
-  }
+  captions.flatMap(soundsOf).forEach((play, i) => play(i * SECONDS_PER_SOUND))
 }
 
 function tone(frequencies: number[], type: OscillatorType, delay: number, length: number, volume: number): void {
@@ -54,17 +58,17 @@ function tone(frequencies: number[], type: OscillatorType, delay: number, length
   }
 }
 
-function breath(delay: number, length: number): void {
+function noise(delay: number, length: number, frequency: number, volume: number): void {
   if (!context) return
   const start = context.currentTime + delay
   const buffer = new AudioBuffer({ length: Math.ceil(length * context.sampleRate), sampleRate: context.sampleRate })
   const samples = buffer.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-  const noise = new AudioBufferSourceNode(context, { buffer })
-  noise
-    .connect(new BiquadFilterNode(context, { type: 'bandpass', frequency: 900, Q: 0.7 }))
-    .connect(envelope(context, start, length, 0.12))
-  noise.start(start)
+  const source = new AudioBufferSourceNode(context, { buffer })
+  source
+    .connect(new BiquadFilterNode(context, { type: 'bandpass', frequency, Q: 0.7 }))
+    .connect(envelope(context, start, length, volume))
+  source.start(start)
 }
 
 /** Fades in and out, which avoids clicks. */

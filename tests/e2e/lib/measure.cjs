@@ -52,22 +52,26 @@ function installMeasures() {
     return texts
   }
 
-  /** The colours behind an SVG text: the drawing's background and each shape under it. */
+  /** The colours behind an SVG text: what is painted last at each point under it, or the drawing's background. */
   const behindSvgText = (text) => {
     const svg = text.ownerSVGElement
     const box = text.getBoundingClientRect()
-    const colours = [background(svg)]
+    const ground = background(svg)
+    const points = Array.from({ length: 13 * 5 }, (_, i) => ({
+      at: new DOMPoint(box.left + (box.width * (i % 13)) / 12, box.top + (box.height * Math.floor(i / 13)) / 4),
+      colour: ground,
+    }))
     for (const shape of svg.querySelectorAll('path, rect, circle')) {
       if (!(shape.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) continue
       const toShape = shape.getScreenCTM().inverse()
       const { fill, stroke } = getComputedStyle(shape)
-      for (let x = 0; x <= 12; x++) for (let y = 0; y <= 4; y++) {
-        const point = new DOMPoint(box.left + (box.width * x) / 12, box.top + (box.height * y) / 4).matrixTransform(toShape)
-        if (fill !== 'none' && shape.isPointInFill(point)) colours.push(over(parse(fill), colours[0]))
-        if (stroke !== 'none' && shape.isPointInStroke(point)) colours.push(over(parse(stroke), colours[0]))
+      for (const point of points) {
+        const inShape = point.at.matrixTransform(toShape)
+        if (fill !== 'none' && shape.isPointInFill(inShape)) point.colour = over(parse(fill), ground)
+        if (stroke !== 'none' && shape.isPointInStroke(inShape)) point.colour = over(parse(stroke), ground)
       }
     }
-    return colours
+    return points.map(({ colour }) => colour)
   }
 
   window.measure = {

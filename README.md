@@ -1,8 +1,17 @@
 # Bouge pas
 
-Un jeu narratif pour téléphone, en français. Une partie dure environ 3 minutes.
+Un jeu narratif pour téléphone, en français. Une partie dure environ 7 minutes.
 
-Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l'une des deux ment. Vérifier coûte de la batterie.
+Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller. L'une ment. Tout coûte de la batterie, et il n'y en a pas assez pour tout faire.
+
+## Les règles
+
+1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si on pose la question.
+2. **Vérifier.** L'historique, la photo, le vocal et la carte donnent des faits, sans commentaire.
+3. **Accuser.** « Ça ne colle pas » envoie à une personne une de ses phrases et un fait trouvé. Une seule phrase de la nuit est fausse, et un seul fait la contredit. Chacun a aussi un détail bizarre, mais vrai. Une seule accusation par personne.
+4. **Partir.** Il y a cinq fins. Seules « Rentré » et « Rentré, éteint » montrent ce qui ne collait pas.
+
+Le jeu ne dit jamais qu'une preuve est trouvée. Il y a 2 304 nuits, tirées avec la même chance.
 
 Le jeu tourne dans le navigateur. Il n'a ni compte, ni serveur, ni collecte de données. Après une première visite, il fonctionne sans réseau.
 
@@ -37,7 +46,14 @@ npm run build && npm run e2e
 - `npm run e2e` joue dans Chromium la version construite dans `dist/`. Il demande Playwright et son navigateur, installés à part : ils ne font pas partie des dépendances du projet.
 - `npm run e2e access` ne lance que les tests d'accessibilité et de jeu sans réseau.
 
-Ajouter `?nuit=A-hist` à l'adresse choisit la nuit. `A` : Léo dit vrai. `B` : Inès dit vrai. La suite est la piste fausse : `hist`, `photo`, `vocal`, `carte` ou `appel`.
+Ajouter `?nuit=B-L1-L3-I2-121212` à l'adresse choisit la nuit. Dans l'ordre :
+
+- qui dit vrai : `A` pour Léo, `B` pour Inès ;
+- la phrase fausse, dite par l'autre : `L1`, `L2` ou `L3` pour Léo, `I1`, `I2` ou `I3` pour Inès ;
+- le détail bizarre du menteur, puis celui de l'autre ;
+- la version de chaque phrase, `1` ou `2`, dans l'ordre L1 L2 L3 I1 I2 I3.
+
+Une nuit impossible est ignorée : le jeu en tire une au hasard.
 
 ## Publier
 
@@ -58,10 +74,22 @@ Les messages, les choix, les prix et les fins sont dans `story/nuit.ink`, au for
 
 Dans `story/nuit.ink` :
 
-- Les mots se changent librement. Les étiquettes `#from`, `#do` et `#key` relient le texte au code : ne pas les modifier.
+- Les mots se changent librement. Les étiquettes `#from`, `#do`, `#key`, `#phrase` et `#fact` relient le texte au code : ne pas les modifier.
 - `#cost` est le prix en batterie. Un nouveau prix change l'équilibre du jeu, que `npm test` contrôle.
-- `#caption` est le sous-titre d'un son. Il doit donner la même information que le son.
-- Hors des parties `check_`, `explique_` et `fin_`, un texte ne doit jamais trahir qui ment.
+- `#caption` est le sous-titre d'un son. Il doit donner la même information que le son. Ses mots choisissent les sons dans `src/ui/sound.ts`.
+- `#phrase` marque ce qu'on peut accuser, `#fact` ce qu'on peut opposer. L'écran d'accusation recopie ces lignes : elles doivent se comprendre seules.
+- Le fait qui contredit une version d'une phrase est mot pour mot celui qui colle à l'autre version. Sans cela, un fait lu seul donnerait la réponse.
+- Hors des parties `esquive_`, `explique_`, `accord_`, `rapport_` et `fin_`, un texte ne doit jamais trahir qui ment.
+- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/ui/map.ts`). Si leur tournure change, l'adapter.
+
+### Ajouter un point
+
+Un point est une phrase et le fait qui la vérifie.
+
+1. Dans `story/nuit.ink` : les variables `v_` et `e_` du point, sa phrase en deux versions avec `#phrase:`, son fait dans une partie `check_` avec `#fact:`, en trois états (`ok`, `odd`, `lie`), puis ses réponses `esquive_` et `explique_`.
+2. Dans `src/game/rules.ts` : le point dans `PointId`, le fait dans `FACTS`, `LYING_FACTS` et, s'il diffère, `ODD_FACTS`.
+3. Dans `src/game/night.ts` : le point dans la liste de sa personne. Le nombre de nuits change, et le code de `?nuit=` a un chiffre de plus.
+4. Vérifier que le nouveau fait ne contredit aucune autre phrase, puis lancer les tests.
 
 Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`. Certains tests citent des phrases du jeu : si l'une d'elles change, le test est à mettre à jour aussi.
 
@@ -71,7 +99,7 @@ Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`
 - Il n'a jamais été essayé avec un vrai lecteur d'écran.
 - Les tests automatiques n'utilisent que Chromium. Firefox et Safari n'ont pas été vérifiés.
 - Personne n'a encore écouté les sons. Ils sont tous sous-titrés.
-- Les mots écrits sur le dessin de la carte ne grandissent pas avec la taille du texte. La légende, dessous, dit la même chose.
+- Les mots écrits sur le dessin de la carte ne grandissent pas avec la taille du texte. Le texte, dessous, dit la même chose.
 
 ## Essai à cinq personnes
 
@@ -80,9 +108,9 @@ Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`
 1. Réunir cinq personnes de 15 à 25 ans qui ne connaissent pas le jeu.
 2. Chacune joue deux parties, sur son téléphone, sans aide ni explication.
 3. Noter si elle relance une partie sans qu'on le lui demande.
-4. À la fin, lui demander si elle a hésité entre Léo et Inès, et à quel moment.
+4. À la fin, lui demander si elle a hésité entre Léo et Inès, et quelle phrase était fausse.
 
-Le jeu est réussi si au moins quatre personnes disent avoir hésité, et si au moins trois relancent une partie d'elles-mêmes.
+Le jeu est réussi si au moins quatre personnes disent avoir hésité, si la moitié au moins sait dire quelle phrase était fausse, et si au moins trois relancent une partie d'elles-mêmes.
 
 ## Licences
 

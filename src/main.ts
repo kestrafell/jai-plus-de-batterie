@@ -1,8 +1,9 @@
-import { drawNight } from './game/night'
-import type { CheckId, Night, Truth } from './game/rules'
+import { allNights, drawNight, POINTS } from './game/night'
+import type { Contact, Night, PointId } from './game/rules'
 import { Session, type View } from './game/session'
 import { keepForOffline } from './offline'
 import type { Line } from './story/story'
+import { confrontScreen } from './ui/confront'
 import { button, h, ignoreDoubleTaps, setText } from './ui/dom'
 import { endScreen } from './ui/end'
 import { entryScreen } from './ui/entry'
@@ -11,7 +12,7 @@ import { lockScreen } from './ui/lock'
 import { mapScreen } from './ui/map'
 import { applySettings, followThemeColour, loadSettings, saveSettings } from './ui/settings'
 import { playCaptions, playVibration, startSound } from './ui/sound'
-import { senderOf, threadScreen, type Screen, type ScreenId, type ThreadId } from './ui/thread'
+import { parentOf, senderOf, threadScreen, type Screen, type ScreenId, type ThreadId } from './ui/thread'
 
 const TICK_MS = 250
 /** The reserve is announced when it falls to each of these. */
@@ -43,10 +44,11 @@ function showEntry(): void {
   scrollTo(0, 0)
 }
 
-/** « ?nuit=A-hist » chooses the night, for the tests. */
-function forcedNight(): Night | null {
-  const match = /^([AB])-(hist|photo|vocal|carte|appel)$/.exec(new URLSearchParams(location.search).get('nuit') ?? '')
-  return match && { truth: match[1] as Truth, wrong: match[2] as CheckId }
+/** « ?nuit=B-L1-L3-I2-121212 » chooses the night, for the tests: who is real, the lie, the odd details, the versions. */
+function forcedNight(): Night | undefined {
+  const asked = new URLSearchParams(location.search).get('nuit')
+  return asked === null ? undefined : allNights().find(({ truth, lie, oddLiar, oddHonest, versions }) =>
+    asked === [truth, lie, oddLiar, oddHonest, POINTS.map((point) => versions[point]).join('')].join('-'))
 }
 
 function play(): void {
@@ -60,14 +62,22 @@ function play(): void {
       acting = false
       return view !== before
     },
+    confront(to: Contact, phrase: PointId, fact: string) {
+      acting = true
+      const sent = session.confront(to, phrase, fact)
+      acting = false
+      return sent
+    },
     toggleEco: () => session.toggleEco(),
-    go: (next: ScreenId) => (next === 'lock' ? places.back() : places.open(next)),
+    go: (next: ScreenId) => places.open(next),
   }
   const screens: Record<ScreenId, Screen> = {
     lock: lockScreen(actions),
     leo: threadScreen('leo', actions),
     ines: threadScreen('ines', actions),
     map: mapScreen(actions),
+    'confront-leo': confrontScreen('leo', actions),
+    'confront-ines': confrontScreen('ines', actions),
   }
 
   const clock = h('span', { class: 'clock' })
@@ -159,10 +169,12 @@ function play(): void {
       handled[id] = view.threads[id].length
       if (lines.length === 0) continue
       const readHere = screens[screen].reads.includes(id)
-      if (!acting || !readHere) buzz = true
+      if (!acting || !(readHere || parentOf(screen) === id)) buzz = true
       captions.push(...lines.flatMap(({ caption }) => caption ?? []))
       if (readHere) continue
       announcer.append(...lines.map((line) => h('p', {}, [senderOf(line), line.text].filter(Boolean).join(' : '))))
+      // The answer to an accusation: the player is on the way to it.
+      if (acting && parentOf(screen) === id) continue
       const message = lines.find(({ from }) => from === id)
       if (message && screen !== 'lock') showBanner(id, message)
     }
@@ -177,16 +189,22 @@ function play(): void {
       h('span', { class: 'banner-new' }, 'Nouveau'), ' ',
       h('b', {}, senderOf(message)), ' ',
       h('span', { class: 'banner-text' }, message.text))
+    placeBanner()
+    banner.hidden = false
+  }
+
+  function placeBanner(): void {
     // Moving it would take the focus away from it.
     const title = screens[screen].element.querySelector('.top')
     if (title && title.nextElementSibling !== banner) title.after(banner)
-    banner.hidden = false
   }
 
   function show(next: ScreenId): void {
     const from = screen
     screen = next
     if (next === 'lock' || next === bannerScreen) banner.hidden = true
+    // It follows the player from a conversation to its accusation and back.
+    else placeBanner()
     // Filled before it shows, so that old messages are not announced as new.
     render()
     for (const [id, { element }] of Object.entries(screens)) element.hidden = id !== next
@@ -209,7 +227,7 @@ function play(): void {
       settings.endings.push(ending)
       saveSettings(settings)
     }
-    const end = endScreen(view, settings, () => places.start(play), places.back)
+    const end = endScreen(view, settings, () => places.start(play), places.leave)
     app.replaceChildren(end.element)
     scrollTo(0, 0)
     end.focus()

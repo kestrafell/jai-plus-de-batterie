@@ -1,6 +1,9 @@
 // The comic: what is drawn, what stays in view, and what is left of it in Éco.
 const assert = require('node:assert/strict')
-const { BASE_URL, settle, wait, button, press, open, start, reserve, ending, text, onLock, runAll } = require('./lib/harness.cjs')
+const {
+  BASE_URL, settle, wait, button, press, open, start, reserve, ending, text, onLock, runAll,
+  ask, choice, accuseButton, sendButton, prove, buyAll, LEO_LIES, INES_LIES,
+} = require('./lib/harness.cjs')
 
 const tests = []
 const test = (name, run) => tests.push({ name, run })
@@ -27,8 +30,8 @@ test('the font comes with the game and is used', async (page) => {
 })
 
 test('Éco has no drawing, no colour and not the font of the comic', async (page) => {
-  await start(page, '?nuit=B-vocal')
-  await wait(page, 60)
+  await start(page, LEO_LIES)
+  await wait(page, 70)
   await press(page, /Ouvrir la carte/)
   assert.ok((await look(page)).drawings > 0)
   await press(page, 'Retour')
@@ -47,14 +50,18 @@ test('Éco has no drawing, no colour and not the font of the comic', async (page
     name.getBoundingClientRect().width > 10 && name.textContent + getComputedStyle(name, '::after').content))
   assert.ok(senders.length >= 2)
   assert.deepEqual([...new Set(senders)], ['Léo" :"'])
+  await press(page, /^Ça ne colle pas/)
+  await choice(page, /étoiles/).click()
+  assert.deepEqual(await look(page), nothing, 'accusation')
+  await press(page, 'Retour')
   await press(page, 'Retour')
   await press(page, /Quitter l'Éco/)
   assert.ok((await look(page)).drawings > 0)
 })
 
 test('the street leaves the messages and the buttons in view', async (page) => {
-  await start(page, '?nuit=A-hist')
-  await wait(page, 12)
+  await start(page, INES_LIES)
+  await wait(page, 16)
   const inView = (locator) => locator.evaluate((element) => {
     const { top, bottom } = element.getBoundingClientRect()
     const list = element.closest('.scroller')?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight }
@@ -72,8 +79,8 @@ test('the street leaves the messages and the buttons in view', async (page) => {
 })
 
 test('a face comes once per run of messages', async (page) => {
-  await start(page, '?nuit=A-hist')
-  await wait(page, 60)
+  await start(page, INES_LIES)
+  await wait(page, 70)
   await press(page, /^Léo/)
   const log = page.getByRole('log', { name: /Léo/ })
   assert.ok(await log.locator('.line.leo').count() >= 2)
@@ -97,7 +104,7 @@ test('a bubble pops once, when it arrives, and never in Éco', async (page) => {
     await page.waitForTimeout(250)
     return page.evaluate(() => window.pops)
   }
-  await start(page, '?nuit=A-hist')
+  await start(page, INES_LIES)
   await wait(page, 60)
   assert.equal(await popsOf(() => press(page, /^Léo/)), 0, 'old messages, first time')
   assert.ok(await popsOf(() => press(page, /vocal de Léo/)) > 0, 'new messages')
@@ -118,7 +125,7 @@ test('messages come and pop on a browser without checkVisibility', async (page) 
     window.pops = 0
     addEventListener('animationstart', ({ animationName }) => { if (animationName === 'pop') window.pops++ }, true)
   })
-  await start(page, '?nuit=A-hist')
+  await start(page, INES_LIES)
   assert.equal(await page.evaluate(() => 'checkVisibility' in Element.prototype), false)
   await wait(page, 60)
   await press(page, /^Léo/)
@@ -187,8 +194,8 @@ const hidden = (locator, list) => locator.evaluate((element, selector) => {
 }, list)
 
 for (const who of ['Léo', 'Inès']) test(`with the answers open, the departure and two messages stay in view: ${who}`, async (page) => {
-  await start(page, '?nuit=A-hist')
-  await wait(page, 60)
+  await start(page, INES_LIES)
+  await wait(page, 70)
   await press(page, new RegExp(`^${who}`))
   await page.locator('summary:visible').click()
   await settle(page)
@@ -219,18 +226,18 @@ for (const [size, large] of [[{ width: 360, height: 740 }, false], [{ width: 320
   test(`Tab shows each answer whole: ${size.width} px${large ? ', text at 200 %' : ''}`, async (page) => {
     await page.setViewportSize(size)
     if (large) await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
-    await start(page, '?nuit=A-hist')
+    await start(page, INES_LIES)
     await settle(page)
     await press(page, /^Léo/)
     await page.locator('summary:visible').press('Enter')
     await settle(page)
     const answers = page.locator('.reply:visible')
-    assert.equal(await answers.count(), 5)
+    assert.equal(await answers.count(), 3)
     for (const key of ['Tab', 'Shift+Tab']) {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 3; i++) {
         if (key === 'Tab' || i > 0) await page.keyboard.press(key)
         await page.waitForTimeout(30)
-        const answer = answers.nth(key === 'Tab' ? i : 4 - i)
+        const answer = answers.nth(key === 'Tab' ? i : 2 - i)
         assert.ok(await answer.evaluate((element) => element === document.activeElement))
         assert.equal(await hidden(answer, '.reply-list'), 0, `${key} ${i}`)
       }
@@ -239,8 +246,8 @@ for (const [size, large] of [[{ width: 360, height: 740 }, false], [{ width: 320
 }
 
 test('the first lock screen says what to do, until a conversation is opened', async (page) => {
-  await start(page, '?nuit=A-hist')
-  const goal = page.getByText('Ouvre une conversation pour répondre, vérifier ou partir.')
+  await start(page, INES_LIES)
+  const goal = page.getByText('Ouvre une conversation pour questionner, vérifier, accuser ou partir.')
   const check = async (moment, buttons) => {
     assert.ok(await goal.isVisible(), moment)
     assert.equal(await hidden(goal), 0, `${moment}: the goal`)
@@ -251,9 +258,9 @@ test('the first lock screen says what to do, until a conversation is opened', as
   }
   const all = [/^Léo/, /^Inès/, /Ouvrir la carte/, /Mode Éco/]
   await check('start', [all[0]])
-  await wait(page, 12)
+  await wait(page, 16)
   await check('both contacts', all)
-  await wait(page, 78)
+  await wait(page, 80)
   await check('every notice', all)
   await press(page, /Mode Éco/)
   await check('Éco', [...all.slice(0, 3), /Quitter l'Éco/])
@@ -268,7 +275,7 @@ test('the first lock screen says what to do, until a conversation is opened', as
 })
 
 test('both contacts look equally like buttons, and their messages stand apart', async (page) => {
-  await start(page, '?nuit=A-hist')
+  await start(page, INES_LIES)
   await wait(page, 82)
   const looks = await page.locator('.card').evaluateAll((cards) => cards.map((card) => {
     const { boxShadow } = getComputedStyle(card.querySelector('.bubble'))
@@ -299,12 +306,12 @@ const reading = (page) => page.locator('.log:visible').evaluate((log) => {
 for (const height of [740, 640]) {
   test(`what was just bought shows from its first line: 360x${height}`, async (page) => {
     await page.setViewportSize({ width: 360, height })
-    await start(page, '?nuit=B-hist')
+    await start(page, LEO_LIES)
     // Past the first notice, so that no banner comes in between.
-    await wait(page, 26)
+    await wait(page, 40)
     await press(page, /^Léo/)
     let overflowed = false
-    for (const name of [/vocal de Léo/, /historique de Léo/, /Appeler Léo/]) {
+    for (const name of [/vocal de Léo/, /historique de Léo/]) {
       const { starts: { length } } = await reading(page)
       await press(page, name)
       await page.waitForTimeout(250)
@@ -314,13 +321,14 @@ for (const height of [740, 640]) {
       // Either the end is in view, or the first new line is at the top.
       assert.ok(atEnd || starts[length] <= 16, `${name}: starts at ${starts[length]}, end out of view`)
     }
-    assert.ok(overflowed, 'no result was too long')
+    // On the higher screen, everything fits.
+    assert.ok(overflowed || height > 640, 'no result was too long')
   })
 
   test(`a message that comes does not move what is being read: 360x${height}`, async (page) => {
     await page.setViewportSize({ width: 360, height })
-    await start(page, '?nuit=B-hist')
-    await wait(page, 26)
+    await start(page, LEO_LIES)
+    await wait(page, 40)
     await press(page, /^Léo/)
     for (const name of [/vocal de Léo/, /historique de Léo/]) await press(page, name)
     await page.locator('.log:visible').evaluate((log) => { log.scrollTop = 20 })
@@ -328,15 +336,15 @@ for (const height of [740, 640]) {
     await page.waitForTimeout(300)
     const before = await reading(page)
     assert.equal(before.atEnd, false)
-    // Up to 46 s: Léo writes at 45.
-    await wait(page, 18)
+    // Up to 72 s: Léo writes at 67.
+    await wait(page, 30)
     const after = await reading(page)
     assert.ok(after.starts.length > before.starts.length)
     assert.deepEqual(after.starts.slice(0, before.starts.length), before.starts)
-    // At the end of the conversation, the next message comes into view. Léo writes at 120.
+    // At the end of the conversation, the next message comes into view. Léo writes at 180.
     await page.locator('.log:visible').evaluate((log) => { log.scrollTop = log.scrollHeight })
     await page.waitForTimeout(100)
-    await wait(page, 75)
+    await wait(page, 115)
     const end = await reading(page)
     assert.ok(end.starts.length > after.starts.length)
     assert.ok(end.atEnd)
@@ -344,13 +352,12 @@ for (const height of [740, 640]) {
 }
 
 test('below the price, with the answers open, the departure stays in view', async (page) => {
-  await start(page, '?nuit=B-hist')
-  await press(page, /Ouvrir la carte/)
-  await press(page, 'Retour')
-  await wait(page, 26)
+  await start(page, LEO_LIES)
+  await wait(page, 40)
+  await buyAll(page)
   // The banners come and change while the conversation is open.
   await press(page, /^Inès/)
-  while (await reserve(page) >= 20) await wait(page, 3)
+  while (await reserve(page) >= 15) await wait(page, 3)
   assert.ok((await reading(page)).atEnd, 'before')
   await page.locator('summary:visible').click()
   await settle(page)
@@ -361,41 +368,106 @@ test('below the price, with the answers open, the departure stays in view', asyn
   assert.ok((await reading(page)).atEnd, 'the last message went out of view')
 })
 
-const LEAVE = { leo: /Aller au parking/, ines: /Aller à l'arrêt/ }
-/** How each ending is reached. */
+/** How each ending is reached: who is real, who is joined, and with what. */
 const ENDINGS = [
-  ['Rentré', 'A', 'leo'], ['Rentré', 'B', 'ines'],
-  ['Rentré, éteint', 'A', 'leo'], ['Rentré, éteint', 'B', 'ines'],
-  ['Arnaqué', 'A', 'ines'], ['Arnaqué', 'B', 'leo'],
-  ['Vu', 'A', null],
+  ['Rentré', INES_LIES, /^Léo/, 'proof'], ['Rentré', LEO_LIES, /^Inès/, 'proof'],
+  ['Rentré, éteint', INES_LIES, /^Léo/, 'proof, then nothing left'], ['Rentré, éteint', LEO_LIES, /^Inès/, 'proof, then nothing left'],
+  ['Rentré, sans savoir', INES_LIES, /^Léo/], ['Rentré, sans savoir', LEO_LIES, /^Inès/],
+  ['Arnaqué', INES_LIES, /^Inès/], ['Arnaqué', LEO_LIES, /^Léo/],
 ]
-test('each of the seven endings has its own panel', async (page) => {
+test('each ending has its own panel, and tells what it should', async (page) => {
   const panels = new Set()
   await open(page)
-  for (const [title, truth, to] of ENDINGS) {
-    await page.goto(`${BASE_URL}?nuit=${truth}-hist`)
+  for (const [title, night, to, how] of ENDINGS) {
+    await page.goto(BASE_URL + night)
     await button(page, 'Jouer').click()
     await onLock(page)
-    if (to) {
-      await wait(page, 10)
-      if (title === 'Rentré, éteint') {
-        // The proof first, then the battery runs down.
-        for (const [who, clue] of [[/^Léo/, /vocal de Léo/], [/^Inès/, /photo d'Inès/]]) {
-          await press(page, who)
-          await press(page, clue)
-          await press(page, 'Retour')
-        }
-        while (await reserve(page) >= 20) await wait(page, 5)
-      }
-      await press(page, to === 'leo' ? /^Léo/ : /^Inès/)
-      await press(page, LEAVE[to])
-    } else await wait(page, 320)
+    await wait(page, 16)
+    if (how) await prove(page, night)
+    if (how === 'proof, then nothing left') {
+      await press(page, /^Léo/)
+      for (const name of [/historique de Léo/, /vocal de Léo/]) await press(page, name)
+      await press(page, 'Retour')
+      await press(page, /^Inès/)
+      await press(page, /photo d'Inès/)
+      await press(page, 'Retour')
+      while (await reserve(page) >= 15) await wait(page, 5)
+    }
+    await press(page, to)
+    await press(page, /^Aller/)
     assert.equal(await ending(page), title)
-    assert.equal(await page.locator('.panel > svg').count(), 2, 'the ending, then the liar')
+    const shown = await text(page)
+    const liar = night === INES_LIES ? /Inès mentait/ : /« Léo » mentait/
+    if (title === 'Rentré, sans savoir') {
+      assert.doesNotMatch(shown, /mentait|robot|volé/)
+      assert.match(shown, /Tu ne sauras jamais ce qui clochait/)
+    } else assert.match(shown, liar)
+    assert.equal(/Ce qui ne collait pas/.test(shown), Boolean(how), title)
+    assert.equal(await page.locator('.panel > svg').count(), title === 'Rentré, sans savoir' ? 1 : 2, 'the ending, then the liar')
     panels.add(await page.locator('.panel').first().innerHTML())
-    assert.match(await text(page), truth === 'A' ? /Inès mentait/ : /« Léo » mentait/)
   }
   assert.equal(panels.size, ENDINGS.length)
+  await page.goto(BASE_URL)
+  assert.match(await text(page), /Fins vues : 4 sur 5/)
+})
+
+/** Of the accusation: what is on screen, and the sizes to touch. */
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 375, height: 553 }, { width: 320, height: 568 }, { width: 740, height: 360 }]) {
+  test(`accusing: the send button stays, the preview and the choice show whole: ${size.width}x${size.height}`, async (page) => {
+    await page.setViewportSize(size)
+    await start(page, LEO_LIES)
+    await wait(page, 16)
+    await press(page, /Ouvrir la carte/)
+    await press(page, 'Retour')
+    await press(page, /^Léo/)
+    for (const name of [/historique de Léo/, /vocal de Léo/]) await press(page, name)
+    await ask(page, /T'es où exactement/)
+    await press(page, /^Ça ne colle pas/)
+    const send = sendButton(page)
+    assert.equal(await hidden(send), 0, 'send, at first')
+    const cards = page.locator('.choice:visible')
+    const count = await cards.count()
+    assert.equal(count, 1 + 4 + 3 + 5)
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i)
+      const { width, height } = await card.boundingBox()
+      assert.ok(height >= 44 && width >= 200, `choice ${i}: ${width}x${height}`)
+      // Anywhere on the card, here near its right end.
+      await card.click({ position: { x: width - 12, y: height - 10 } })
+      assert.ok(await card.getByRole('radio').isChecked())
+      assert.equal(await hidden(send), 0, `send, choice ${i}`)
+      const covered = await card.evaluate((element) =>
+        Math.round(element.getBoundingClientRect().bottom - document.querySelector('.confront:not([hidden]) .dock').getBoundingClientRect().top))
+      assert.ok(covered <= 0, `choice ${i} is under the dock by ${covered} px`)
+    }
+    // By its shape too, not only by its colour.
+    const looks = (card) => card.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element.querySelector('input'), '::before').content])
+    assert.notDeepEqual(await looks(cards.nth(1)), await looks(cards.last()))
+  })
+}
+
+test('« Ça ne colle pas » is in view in both conversations from their first message', async (page) => {
+  await start(page, LEO_LIES)
+  await wait(page, 16)
+  for (const who of [/^Léo/, /^Inès/]) {
+    await press(page, who)
+    assert.equal(await hidden(accuseButton(page)), 0)
+    await press(page, 'Retour')
+  }
+})
+
+test('back from the accusation, the conversation is where it was read', async (page) => {
+  await start(page, LEO_LIES)
+  await wait(page, 40)
+  await press(page, /^Léo/)
+  for (const name of [/vocal de Léo/, /historique de Léo/]) await press(page, name)
+  await page.locator('.log:visible').evaluate((log) => { log.scrollTop = 30 })
+  await page.waitForTimeout(300)
+  const before = await reading(page)
+  await press(page, /^Ça ne colle pas/)
+  await press(page, 'Retour')
+  await accuseButton(page).waitFor()
+  assert.deepEqual(await reading(page), before)
 })
 
 runAll('look.cjs', tests)

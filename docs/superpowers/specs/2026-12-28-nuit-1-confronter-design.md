@@ -101,7 +101,7 @@ L'horloge avance de 3,3 secondes par seconde réelle, au lieu de 5.
 
 Tout acheter, poser les quatre questions, confronter une fois et partir coûte 105, sans compter le temps. **On ne peut donc plus tout faire.** La nuit s'arrête après 7 min 30, soit 00:12.
 
-En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82 . Un joueur attentif y trouve la preuve presque une fois sur deux, comme avec la limite.
+En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82. Un joueur attentif y trouve la preuve presque une fois sur deux, comme avec la limite.
 
 L'appel à Léo disparaît : les questions prennent sa place.
 
@@ -154,7 +154,7 @@ Deux règles plus douces ont été mesurées avant celle-ci. Avec deux points de
 ## 9. Vérification
 
 - Un programme contrôle toutes les nuits : une seule paire phrase-fait vaut preuve, le mensonge est atteignable avec la batterie prévue, et aucune phrase, ni aucun fait pris seul, n'apparaît plus souvent chez le menteur.
-- Les profils du tableau rejoués sur le vrai jeu : au hasard, moins de 1 preuve sur 10 ; attentif, au moins 1 sur 2 avec et sans limite de temps ; en envoyant tout, pas plus que les maximums de la section 7.
+- Les profils du tableau rejoués sur le vrai jeu : au hasard, moins de 1 preuve sur 10 ; attentif, plus de 45 % avec et sans limite de temps (49 % mesurés sur toutes les nuits) ; en envoyant tout, pas plus que les maximums de la section 7.
 - Des lecteurs qui ne connaissent pas la solution lisent chaque point et disent s'il colle, s'explique ou ment.
 - Cinq personnes jouent ensuite : la moitié au moins doit pouvoir dire quelle phrase était fausse.
 

@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import type { Ending, Truth } from '../src/game/rules'
-import { campusMap, endPanel, liarPanel, portrait, streetScene } from '../src/ui/art'
+import { allNights } from '../src/game/night'
+import { Story } from '../src/story/story'
+import { campusMap, endPanel, liarPanel, portrait, streetScene, type Plan } from '../src/ui/art'
+import { readPlan } from '../src/ui/map'
+import { soundsOf } from '../src/ui/sound'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string) => readFileSync(root + path, 'utf8')
@@ -75,6 +79,58 @@ describe('the font', () => {
   })
 })
 
+const PLANS: Plan[] = ([1, 2] as const).flatMap((closedLevel) =>
+  ([{ at: 'parking', time: '23:46' }, { at: 'salle', time: '23:02' }] as const).flatMap((leo) =>
+    (['port', 'lilas'] as const).flatMap((street) =>
+      ([null, street === 'port' ? 'lilas' : 'port'] as const).map((movedTo) => ({ closedLevel, leo, stop: { street, movedTo } })))))
+
+describe('the map', () => {
+  const factsOf = (night: ReturnType<typeof allNights>[number]) =>
+    new Story(night).play('check_carte').flatMap(({ fact, text }) => (fact ? [{ id: fact, source: 'carte' as const, text }] : []))
+
+  it('draws what the facts say, on every night that changes them', () => {
+    const seen = new Map<string, number>()
+    for (const night of allNights()) {
+      // L2, L3, I1 and I2 change nothing on the map.
+      const { versions: v } = night
+      if (v.L2 + v.L3 + v.I1 + v.I2 !== 4) continue
+      const facts = factsOf(night)
+      const says = (words: string) => facts.some(({ text }) => text.includes(words))
+      const plan = readPlan(facts)
+      expect(plan.closedLevel).toBe(says('Le plus profond est fermé') ? 2 : 1)
+      expect(plan.leo).toEqual(says('sur la salle des fêtes. Position relevée à 23:02')
+        ? { at: 'salle', time: '23:02' } : { at: 'parking', time: '23:46' })
+      expect(plan.stop.street).toBe(says('Arrêt Observatoire : rue du Port') ? 'port' : 'lilas')
+      expect(plan.stop.movedTo).toBe(says('déplacé rue du Port') ? 'port' : says('déplacé rue des Lilas') ? 'lilas' : null)
+      const drawn = campusMap(plan)
+      seen.set(drawn, (seen.get(drawn) ?? 0) + 1)
+    }
+    expect(seen.size).toBe(PLANS.length)
+  })
+
+  it('writes the streets, the places and the note', () => {
+    for (const plan of PLANS) {
+      const words = [...campusMap(plan).matchAll(/<text[^>]*>([^<]*)</g)].map(([, text]) => text)
+      expect(words).toEqual(expect.arrayContaining(['Rue du Port', 'Rue des Lilas', 'Parking', 'Bibliothèque', 'Salle des fêtes', 'Toi', 'fermé', plan.leo.time]))
+      expect(words.includes('Déplacé')).toBe(plan.stop.movedTo !== null)
+    }
+  })
+})
+
+describe('the voice message', () => {
+  it('has a caption of its own for each version, and sounds in the same order', () => {
+    const captions = [...read('story/nuit.ink').matchAll(/#fact:son #caption:(.*)$/gm)].map(([, caption]) => caption)
+    expect(captions).toHaveLength(4)
+    expect(new Set(captions).size).toBe(4)
+    const sounds = captions.map((caption) => soundsOf(caption))
+    for (const [i, sequence] of sounds.entries()) {
+      expect(sequence.length, captions[i]).toBeGreaterThanOrEqual(2)
+      for (const other of sounds.slice(i + 1)) expect(sequence).not.toEqual(other)
+    }
+    expect(soundsOf('[tissu qui frotte]')).toHaveLength(1)
+  })
+})
+
 describe('the drawings', () => {
   const features = (markup: string) => /<g class="features".*?<\/g>/.exec(markup)?.[0]
   const box = (markup: string) => /viewBox="[^"]+"/.exec(markup)?.[0]
@@ -88,16 +144,16 @@ describe('the drawings', () => {
 
   it('has one panel per ending, and per truth where the text differs', () => {
     const both = (ending: Ending) => (['A', 'B'] as Truth[]).map((truth) => endPanel(ending, truth))
-    const panels = [...both('rentre'), ...both('eteint'), ...both('arnaque'), ...both('vu')]
-    expect(new Set(panels).size).toBe(7)
+    const panels = [...both('rentre'), ...both('eteint'), ...both('hasard'), ...both('arnaque'), ...both('vu')]
+    expect(new Set(panels).size).toBe(9)
     expect(endPanel('vu', 'A')).toBe(endPanel('vu', 'B'))
     expect(liarPanel('A')).not.toBe(liarPanel('B'))
   })
 
   it('is made of plain lines and flat colours, hidden from screen readers', () => {
-    const endings: Ending[] = ['rentre', 'eteint', 'arnaque', 'vu']
+    const endings: Ending[] = ['rentre', 'eteint', 'hasard', 'arnaque', 'vu']
     const all = [
-      portrait('leo'), portrait('ines'), streetScene(), campusMap(true), campusMap(false), liarPanel('A'), liarPanel('B'),
+      portrait('leo'), portrait('ines'), streetScene(), ...PLANS.map(campusMap), liarPanel('A'), liarPanel('B'),
       ...endings.flatMap((ending) => [endPanel(ending, 'A'), endPanel(ending, 'B')]),
     ].join('')
     expect(all).not.toMatch(/undefined|NaN|gradient|filter|<image|https?:/i)

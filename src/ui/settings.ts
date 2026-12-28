@@ -13,6 +13,7 @@ export const ENDING_TITLES: Record<Ending, string> = {
   arnaque: 'Arnaqué',
   rentre: 'Rentré',
   eteint: 'Rentré, éteint',
+  hasard: 'Rentré, sans savoir',
   vu: 'Vu',
 }
 export const ENDINGS = Object.keys(ENDING_TITLES) as Ending[]
