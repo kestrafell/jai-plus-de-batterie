@@ -112,6 +112,50 @@ test('a bubble pops once, when it arrives, and never in Éco', async (page) => {
   assert.equal(await popsOf(() => press(page, /^Léo/)), 0, 'after Éco')
 })
 
+test('messages come and pop on a browser without checkVisibility', async (page) => {
+  await page.addInitScript(() => {
+    delete Element.prototype.checkVisibility
+    window.pops = 0
+    addEventListener('animationstart', ({ animationName }) => { if (animationName === 'pop') window.pops++ }, true)
+  })
+  await start(page, '?nuit=A-hist')
+  assert.equal(await page.evaluate(() => 'checkVisibility' in Element.prototype), false)
+  await wait(page, 60)
+  await press(page, /^Léo/)
+  const lines = page.getByRole('log', { name: 'Messages de Léo' }).locator('.line')
+  const before = await lines.count()
+  assert.ok(before > 0)
+  await press(page, /vocal de Léo/)
+  await page.waitForTimeout(250)
+  assert.ok(await lines.count() > before)
+  assert.ok(await page.evaluate(() => window.pops) > 0)
+  await press(page, /^Aller/)
+  assert.ok(await ending(page))
+})
+
+test('the player stands exactly between the two places', async (page) => {
+  await open(page)
+  for (const [version, height] of [['tall', 200], ['short', 92]]) {
+    const { player, signs, middle } = await page.evaluate(([name, px]) => {
+      const scene = document.querySelector('.scene')
+      scene.style.height = `${px}px`
+      const centre = (element) => {
+        const { left, width } = element.getBoundingClientRect()
+        return left + width / 2
+      }
+      const street = scene.querySelector(`.${name}`)
+      return {
+        player: centre(street.querySelector('ellipse')),
+        signs: [...street.querySelectorAll('.sign > :first-child')].map(centre),
+        middle: centre(scene),
+      }
+    }, [version, height])
+    assert.equal(signs.length, 2)
+    assert.ok(Math.abs(player - middle) < 2, `${version}: player ${player}, middle ${middle}`)
+    assert.ok(Math.abs((signs[0] + signs[1]) / 2 - middle) < 2, `${version}: signs ${signs}, middle ${middle}`)
+  }
+})
+
 test('the bars of the browser follow the page', async (page) => {
   const match = async () => {
     const [bars, shown] = await page.evaluate(() => {

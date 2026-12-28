@@ -46,7 +46,7 @@ const isContact = (from: Line['from']): from is Contact => from === 'leo' || fro
 export function appendLines(log: HTMLElement, lines: Line[]): void {
   const shown = log.children.length
   // Only what arrives under the player's eyes moves, and Éco never does.
-  const arriving = log.checkVisibility() && !document.documentElement.hasAttribute('data-eco')
+  const arriving = log.getClientRects().length > 0 && !document.documentElement.hasAttribute('data-eco')
   lines.slice(shown).forEach((line, i) => {
     const { from, text, caption } = line
     // Someone's face and name come once, with the first of their messages in a row.

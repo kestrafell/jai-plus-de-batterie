@@ -158,21 +158,20 @@ const lookingAtPhone = (scale: number) => player([
   { path: `${LEFT_SHOULDER}C-24 -50 -20 -44 -11 -44`, hand: [-11, -42] },
   { path: `${RIGHT_SHOULDER}C24 -50 20 -44 11 -44`, hand: [11, -42], holds: at(0, -50, phone(0, 0, true), 1.4) },
 ], null, 0, { scale })
-const cat = () =>
-  shape('ink', 'M-7 0C-10 -7 -7 -11 -6 -13V-22L-2 -18H2L6 -22V-13C7 -11 10 -7 7 0z') + '<path class="cat-eyes" d="M-2.5 -14v0M2.5 -14v0"/>'
 
 /**
  * The player halfway between the two places, with a path to each. Both places have the same size,
  * the same light and the same distance to the lamp: neither may look like the right one.
+ * The lamp stands behind the hall, so that its post does not grow out of the hood.
  */
 const street = () => drawing('tall', STREET_BOX,
   sky() + at(230, 23, moon()) + at(122, 28, cloud())
   + shape('ground', 'M-600 158C-200 152 40 150 180 150S560 152 960 158V400H-600z')
-  + at(180, 151, partyHall())
+  + at(180, 172, lamp(), 0.92) + at(180, 151, partyHall())
   + limb('paper', 'M49 158C52 182 110 185 180 185S308 182 311 158', 15)
   + at(49, 158, parkingEntrance()) + at(107, 164, parkingSign())
   + at(311, 158, shelter()) + at(253, 164, busSign())
-  + at(180, 172, lamp(), 0.92) + at(154, 189, lookingAtPhone(0.58), 0.58) + at(203, 188, cat()), 'xMidYMax')
+  + at(180, 189, lookingAtPhone(0.58), 0.58), 'xMidYMax')
 
 const shortStreet = () => drawing('short', SHORT_STREET_BOX,
   sky() + at(220, 20, moon(), 0.75) + at(142, 24, cloud(), 0.7)
