@@ -53,7 +53,7 @@ Les faits du téléphone sont toujours vrais. Les témoins, non.
 - **Deux accusations pour toute la nuit**, une par personne au plus. La preuve complète demande de démasquer les deux absents.
 - Une phrase personnelle vraie peut être bizarre : une fois sur trois chez la personne qui est là, une fois sur deux chez les autres. Une des leurs peut être fausse, alors que la sienne est toujours vraie : avec ces chances, un fait bizarre arrive aussi souvent chez chacun et ne désigne personne. Un sujet partagé ne l'est jamais, sinon il brouillerait les deux récits. La règle affichée le dit : « Un détail bizarre peut être vrai. »
 
-**Exemple.** Zoé t'annonce une place tout au fond, Karim parle de deux sièges : l'un des deux a tort. Sur l'appli, un avis raconte que quatre personnes sans bagages ont demandé quatre voyages. Zoé s'est trompée, donc elle n'est pas aux tentes. Mais comme c'est sa seule phrase fausse, tout le reste de ce qu'elle dit est vrai. Il te reste à départager Karim et le compte.
+**Exemple.** Zoé t'annonce une place tout au fond, Karim parle de deux sièges : l'un des deux a tort. Sur l'appli, un avis raconte que quatre personnes sans bagages, pour la même gare, ont demandé quatre voyages. Zoé s'est trompée, donc elle n'est pas aux tentes. Mais comme c'est sa seule phrase fausse, tout le reste de ce qu'elle dit est vrai. Il te reste à départager Karim et le compte.
 
 **Tirage :** qui est là (3), la phrase fausse de chaque absent (9), les versions des trois sujets et des trois phrases personnelles (64), soit 1 728 cas aussi probables les uns que les autres. Avec les détails bizarres, cela fait **9 600 nuits**.
 

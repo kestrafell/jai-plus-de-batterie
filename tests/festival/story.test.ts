@@ -154,10 +154,16 @@ describe('the facts', () => {
     }
   })
 
+  it('leave no reason for four trips but the size of the car: one destination, no luggage, nothing else aboard', () => {
+    expect(factText(stateOf('VK', 'ok', 2), 'voiture')).toMatch(/même gare.*sans bagages.*voiture vide.*quatre voyages/i)
+  })
+
   it('give the shuttle one single departure, in the same words but for its time', () => {
     const [early, late] = VERSIONS.map((version) => factText(stateOf('NF', 'ok', version), 'navettes'))
     expect(early).toMatch(/un seul départ, une heure après la fin du dernier concert/)
     expect(late.replace(' et demie', '')).toBe(early)
+    // Info Festival says that a seat is waiting: nothing here may answer that.
+    expect(early).not.toMatch(/attend/i)
   })
 
   it('say the same of the whole way, whichever way it is', () => {

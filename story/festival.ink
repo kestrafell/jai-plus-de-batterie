@@ -394,7 +394,7 @@ L'appli te demande si le trajet était bien. Pas encore.
 { confirme(e_VK, v_VK) == 1:
   Karim, une seule voiture depuis ses débuts. Dernier avis : « Mes quatre enfants, leur père et moi, en un seul voyage. Tous assis, tous fâchés. » #fact:voiture
 - else:
-  Karim, une seule voiture depuis ses débuts. Dernier avis : « On était quatre, sans bagages. Il a fait quatre voyages. Quelle patience. » #fact:voiture
+  Karim, une seule voiture depuis ses débuts. Dernier avis : « On était quatre pour la même gare, sans bagages. Voiture vide, et pourtant quatre voyages. Quelle patience. » #fact:voiture
 }
 { e_PK == "odd":
   { v_PK == 1:
@@ -414,7 +414,7 @@ L'appli te demande si le trajet était bien. Pas encore.
 
 === check_billet
 Tu éclaires ton billet. Le dos est écrit petit.
-Navette de nuit : un seul départ, une heure {confirme(e_NF, v_NF) == 2:et demie }après la fin du dernier concert. Elle n'attend personne. #fact:navettes
+Navette de nuit : un seul départ, une heure {confirme(e_NF, v_NF) == 2:et demie }après la fin du dernier concert. Elle part à l'heure, elle. #fact:navettes
 { saveur:
 - 0: Interdits sur le site : verre, trottinettes, poneys. #fact:interdits
 - 1: Interdits sur le site : échelles, tambours, bonnes idées. #fact:interdits
