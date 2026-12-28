@@ -1,7 +1,7 @@
 import { Story as InkStory } from 'inkjs'
-import { POINTS, pointState } from '../game/night'
-import { speakerOf, type Answer, type Contact, type Night, type PointId, type Source } from '../game/rules'
-import compiled from './nuit.json'
+import type { Contact, Episode, Night, PointId, Source, ThreadId } from '../episodes/types'
+import { pointState } from '../game/night'
+import type { Answer } from '../game/rules'
 
 export type Action =
   | { kind: 'check'; id: Source }
@@ -19,7 +19,7 @@ export interface Option {
 
 export interface Line {
   /** 'moi' is the player's own message, 'recit' the narration. */
-  from: Contact | 'nuit' | 'pub' | 'recit' | 'moi'
+  from: ThreadId | 'recit' | 'moi'
   text: string
   caption?: string
   /** This line is a phrase that can be confronted. */
@@ -28,34 +28,38 @@ export interface Line {
   fact?: string
 }
 
-export type Thread = Contact | 'actions'
+/** What can be done outside the answers to a contact: the sources, the notices, the departures. */
+export const ACTIONS = 'actions'
+type Thread = Contact | typeof ACTIONS
 
 /** The knot of each answer. A dodge and an explanation are about one phrase, the others only have a voice. */
-const ANSWER_KNOTS: Record<Answer, (phrase: PointId) => string> = {
+const ANSWER_KNOTS: Record<Answer, (phrase: PointId, speaker: Contact) => string> = {
   dodge: (phrase) => `esquive_${phrase}`,
   explain: (phrase) => `explique_${phrase}`,
-  agree: (phrase) => `accord_${speakerOf(phrase)}`,
-  unrelated: (phrase) => `rapport_${speakerOf(phrase)}`,
+  agree: (_phrase, speaker) => `accord_${speaker}`,
+  unrelated: (_phrase, speaker) => `rapport_${speaker}`,
 }
 
 /** Flow for the knots played one by one, apart from the threads and their choices. */
 const PLAY_FLOW = 'play'
 
-/** Reads the Ink story. Battery, arrivals and eco are not its business. */
+/** Reads the Ink story of a night. Battery, arrivals and eco are not its business. */
 export class Story {
-  private readonly ink = new InkStory(compiled as Record<string, unknown>)
+  private readonly ink: InkStory
   private readonly offered = new Map<Thread, Option[]>()
 
-  constructor(night: Night) {
+  constructor(private readonly episode: Episode, night: Night) {
+    this.ink = new InkStory(episode.story)
     const variables = this.ink.variablesState
-    variables.$('verite', night.truth)
-    for (const point of POINTS) {
+    variables.$('present', night.right)
+    variables.$('saveur', night.flavour)
+    for (const point of Object.keys(episode.points)) {
       variables.$(`v_${point}`, night.versions[point])
       variables.$(`e_${point}`, pointState(night, point))
     }
   }
 
-  /** Plays one knot, such as 'leo_0', 'check_hist' or 'fin_vu'. */
+  /** Plays one knot, such as 'decor' or 'fin_vu'. */
   play(knot: string): Line[] {
     return this.enter(PLAY_FLOW, knot)
   }
@@ -64,7 +68,7 @@ export class Story {
   confront(phrase: { id: PointId; text: string }, fact: { text: string }, answer: Answer): Line[] {
     this.ink.variablesState.$('phrase_citee', phrase.text)
     this.ink.variablesState.$('fait_cite', fact.text)
-    return [...this.play('confronter'), ...this.play(ANSWER_KNOTS[answer](phrase.id))]
+    return [...this.play('confronter'), ...this.play(ANSWER_KNOTS[answer](phrase.id, this.episode.points[phrase.id].speaker))]
   }
 
   /** Every option not used yet in this thread. */
@@ -113,10 +117,10 @@ export class Story {
       if (text === '') continue
       const tags = readTags(this.ink.currentTags)
       const caption = tags.get('caption')
-      const phrase = tags.get('phrase') as PointId | undefined
+      const phrase = tags.get('phrase')
       const fact = tags.get('fact')
       lines.push({
-        from: (tags.get('from') ?? 'recit') as Line['from'],
+        from: tags.get('from') ?? 'recit',
         text,
         ...(caption ? { caption } : {}),
         ...(phrase ? { phrase } : {}),
@@ -127,7 +131,7 @@ export class Story {
   }
 }
 
-/** Reads 'name:value' tags. The value may hold colons too, as in 'do:check:hist'. */
+/** Reads 'name:value' tags. The value may hold colons too, as in 'do:leave:someone'. */
 function readTags(tags: string[] | null): Map<string, string> {
   return new Map((tags ?? []).map((tag) => {
     const colon = tag.indexOf(':')
@@ -144,10 +148,10 @@ function requireTag(tags: Map<string, string>, name: string, choice: string): st
 function readAction(tag: string): Action {
   const [kind, target] = tag.split(':')
   switch (kind) {
-    case 'check': return { kind, id: target as Source }
+    case 'check': return { kind, id: target }
     case 'open': return { kind, id: target }
     case 'reply':
-    case 'leave': return { kind, to: target as Contact }
+    case 'leave': return { kind, to: target }
     default: throw new Error(`Unknown action "${tag}"`)
   }
 }

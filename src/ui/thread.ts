@@ -1,18 +1,18 @@
-import type { Contact, PointId } from '../game/rules'
+import type { Contact, Episode, PointId, ThreadId } from '../episodes/types'
 import type { View } from '../game/session'
 import type { Line } from '../story/story'
-import { portrait } from './art'
 import { button, cueMore, h, offerList, pricedButton, type Offer } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
 
-export type ThreadId = keyof View['threads']
-export type ScreenId = 'lock' | Contact | 'map' | `confront-${Contact}`
+/** 'lock', 'map', a contact for their conversation, or their accusation. */
+export type ScreenId = string
+
+const ACCUSATION = 'confront-'
+export const accusationOf = (who: Contact): ScreenId => ACCUSATION + who
 
 /** Where « Retour » leads. */
-export function parentOf(screen: ScreenId): ScreenId {
-  if (screen === 'confront-leo') return 'leo'
-  return screen === 'confront-ines' ? 'ines' : 'lock'
-}
+export const parentOf = (screen: ScreenId): ScreenId =>
+  (screen.startsWith(ACCUSATION) ? screen.slice(ACCUSATION.length) : 'lock')
 
 export interface GameActions {
   /** Tells whether the action was accepted. */
@@ -35,17 +35,13 @@ export interface Screen {
   update(view: View, unread: Record<ThreadId, number>): void
 }
 
-export const CONTACTS: Record<Contact, { name: string; detail: string }> = {
-  leo: { name: 'Léo', detail: 'dans tes contacts' },
-  ines: { name: 'Inès', detail: 'numéro inconnu' },
-}
-const SENDERS: Record<Line['from'], string> = {
-  leo: 'Léo', ines: 'Inès', nuit: 'Nuit+', pub: 'Publicité', moi: 'Toi', recit: '',
-}
+export const contactOf = ({ contacts }: Episode, who: Contact) => contacts.find(({ id }) => id === who)!
 
 /** Empty for the narration, and for a text that already opens with its sender. */
-export function senderOf({ from, text }: Line): string {
-  return text.startsWith(`${SENDERS[from]} :`) ? '' : SENDERS[from]
+export function senderOf({ contacts, notices }: Episode, { from, text }: Line): string {
+  if (from === 'moi') return 'Toi'
+  const name = [...contacts, ...notices].find(({ id }) => id === from)?.name ?? ''
+  return text.startsWith(`${name} :`) ? '' : name
 }
 
 /** Room above the first new line, for its outline and the face beside it. */
@@ -54,10 +50,8 @@ const ABOVE_NEW = 8
 const ANSWER_LINES = 2
 const SAFE_RETURN_MS = 1000
 
-const isContact = (from: Line['from']): from is Contact => from === 'leo' || from === 'ines'
-
 /** Adds the lines not shown yet: a thread only grows. */
-export function appendLines(log: HTMLElement, lines: Line[]): void {
+export function appendLines(episode: Episode, log: HTMLElement, lines: Line[]): void {
   const shown = log.children.length
   // Only what arrives under the player's eyes moves, and Éco never does.
   const arriving = log.getClientRects().length > 0 && !document.documentElement.hasAttribute('data-eco')
@@ -65,10 +59,11 @@ export function appendLines(log: HTMLElement, lines: Line[]): void {
     const { from, text, caption } = line
     // Someone's face and name come once, with the first of their messages in a row.
     const first = lines[shown + i - 1]?.from !== from
-    const sender = senderOf(line)
-    const inBubble = isContact(from) || from === 'moi'
+    const sender = senderOf(episode, line)
+    const isContact = episode.contacts.some(({ id }) => id === from)
+    const inBubble = isContact || from === 'moi'
     const element = h('p', { class: `line ${from}${inBubble ? ' bubble' : ''}${first ? ' first' : ''}${arriving ? ' arriving' : ''}` },
-      ...(first && isContact(from) ? [fromMarkup(portrait(from))] : []),
+      ...(first && isContact ? [fromMarkup(episode.look.portrait(from))] : []),
       ...(first && inBubble ? [fromMarkup(bubbleTail())] : []),
       ...(sender ? [h('b', { class: inBubble && (!first || from === 'moi') ? 'sender sr-only' : 'sender' }, sender), ' '] : []),
       h('span', {}, text),
@@ -80,7 +75,7 @@ export function appendLines(log: HTMLElement, lines: Line[]): void {
   })
 }
 
-/** The date, the music and the bracelets: they never change during a night. */
+/** What the night says from the start. It never changes afterwards. */
 export function decorBox() {
   const element = h('p', { class: 'recit decor' })
   return {
@@ -91,20 +86,20 @@ export function decorBox() {
   }
 }
 
-/** The word before a name: « de Léo », « d'Inès ». */
+/** The word before a name: whole, or cut before a vowel. */
 export const before = (word: 'de' | 'que', name: string): string =>
   /^[AEIOUYÉÈI]/.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`
 
-/** The conversation with Léo or Inès, and all that can be done about it. */
-export function threadScreen(who: Contact, actions: GameActions): Screen {
-  const { name, detail } = CONTACTS[who]
+/** The conversation with a contact, and all that can be done about it. */
+export function threadScreen(episode: Episode, who: Contact, actions: GameActions): Screen {
+  const { name, detail } = contactOf(episode, who)
   const heading = h('h1', { tabindex: '-1' }, name)
   const log = h('div', { class: 'scroller log', role: 'log', tabindex: '0', 'aria-label': `Messages ${before('de', name)}` })
 
   const checks = h('div', { class: 'offers' })
   const replies = h('div', { class: 'offers' })
   const accuse = pricedButton('accuse', () => {
-    if (accuse.element.getAttribute('aria-disabled') !== 'true') actions.go(`confront-${who}`)
+    if (accuse.element.getAttribute('aria-disabled') !== 'true') actions.go(accusationOf(who))
   })
   const leave = h('div', { class: 'offers' })
   // Holds the place of the departure, so that nothing moves under the finger.
@@ -220,8 +215,8 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
     },
     update({ threads, options, confronting }) {
       const shown = log.children.length
-      appendLines(log, threads[who])
-      updateChecks(options.filter((offer) => isCheckOf(who, offer)))
+      appendLines(episode, log, threads[who])
+      updateChecks(options.filter((offer) => isCheckOf(episode, offer, who)))
       const answers = options.filter(({ action }) =>
         action.kind === 'reply' && action.to === who)
       updateReplies(answers)
@@ -241,8 +236,7 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
   }
 }
 
-/** The map is opened from the lock screen. */
-function isCheckOf(who: Contact, { action }: Offer): boolean {
-  if (action.kind !== 'check' || action.id === 'carte') return false
-  return (action.id === 'photo') === (who === 'ines')
+/** Whether this opens a source of this conversation. Without one, the map, which is opened from the lock screen. */
+export function isCheckOf({ sources }: Episode, { action }: Offer, who?: Contact): boolean {
+  return action.kind === 'check' && sources.find(({ id }) => id === action.id)!.thread === who
 }

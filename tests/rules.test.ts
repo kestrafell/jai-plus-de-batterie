@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import {
-  CONFRONT_COST, arrive, canAfford, canCheck, canConfront, canLeave, check, confront, hear, leave, newGame, spend, tick, toggleEco,
-  type GameState, type Night, type Source,
-} from '../src/game/rules'
+import { bus } from '../src/episodes/bus'
+import type { Episode, Night } from '../src/episodes/types'
+import * as rules from '../src/game/rules'
+import { arrive, canAfford, canLeave, hear, isProven, leave, spend, type GameState } from '../src/game/rules'
+
+/** The rules with night 1. */
+const on = <Rest extends unknown[], Result>(rule: (episode: Episode, ...rest: Rest) => Result) =>
+  (...rest: Rest) => rule(bus, ...rest)
+const [newGame, tick, toggleEco] = [on(rules.newGame), on(rules.tick), on(rules.toggleEco)]
+const [canCheck, check] = [on(rules.canCheck), on(rules.check)]
+const [canConfront, confront] = [on(rules.canConfront), on(rules.confront)]
+const CONFRONT_COST = bus.prices.confront
 
 const versions = { L1: 1, L2: 1, L3: 1, I1: 1, I2: 1, I3: 1 } as const
 /** Inès lies about where they met, her photo is odd. Léo's position is odd. */
-const A: Night = { truth: 'A', lie: 'I2', oddLiar: 'I1', oddHonest: 'L1', versions }
-const B: Night = { truth: 'B', lie: 'L2', oddLiar: 'L1', oddHonest: 'I1', versions }
-const costs: Record<Source, number> = { hist: 18, photo: 12, vocal: 12, carte: 20 }
+const A: Night = { right: 'leo', lies: ['I2'], odds: ['I1', 'L1'], versions, flavour: 0 }
+const B: Night = { right: 'ines', lies: ['L2'], odds: ['L1', 'I1'], versions, flavour: 0 }
+const costs: Record<string, number> = { hist: 18, photo: 12, vocal: 12, carte: 20 }
 
 const ready = (s: GameState) => hear(hear(arrive(arrive(s, 'leo'), 'ines'), 'L2'), 'I2')
 const g = ready(newGame(A, true))
@@ -97,7 +105,7 @@ describe('eco mode', () => {
   it('is only a display style without a time limit', () => {
     const eco = toggleEco(free)
     expect(eco.eco).toBe(true)
-    for (const id of Object.keys(costs) as Source[]) expect(canCheck(eco, id, costs[id])).toBe(true)
+    for (const id of Object.keys(costs)) expect(canCheck(eco, id, costs[id])).toBe(true)
     expect(toggleEco(eco)).toMatchObject({ eco: false, battery: 82 })
     expect(toggleEco({ ...eco, battery: 1 })).toMatchObject({ eco: false, battery: 1 })
   })
@@ -105,7 +113,7 @@ describe('eco mode', () => {
 
 describe('confronting', () => {
   it('proves the lie with the fact that contradicts it', () => {
-    expect(proven).toMatchObject({ proven: true, battery: 82 - CONFRONT_COST, closed: ['ines'] })
+    expect(proven).toMatchObject({ proven: ['I2'], battery: 82 - CONFRONT_COST, closed: ['ines'] })
   })
 
   const all = (['photo', 'vocal'] as const).reduce((s, id) => check(s, id, 12), hear(hear(withHistory, 'I1'), 'L3'))
@@ -114,7 +122,7 @@ describe('confronting', () => {
     for (const [phrase, fact, who] of [
       ['I1', 'selfie', 'ines'], ['L3', 'son', 'leo'], ['L2', 'quiz', 'leo'], ['I1', 'soiree', 'ines'],
     ] as const) {
-      expect(confront(all, phrase, fact)).toMatchObject({ proven: false, battery: all.battery - CONFRONT_COST, closed: [who] })
+      expect(confront(all, phrase, fact)).toMatchObject({ proven: [], battery: all.battery - CONFRONT_COST, closed: [who] })
     }
   })
 
@@ -130,8 +138,8 @@ describe('confronting', () => {
   })
 
   it('leaves the other one open, and keeps the proof', () => {
-    expect(confront(confront(withHistory, 'L2', 'chargeur'), 'I2', 'soiree')).toMatchObject({ proven: true, closed: ['leo', 'ines'] })
-    expect(confront(proven, 'L2', 'chargeur')).toMatchObject({ proven: true, closed: ['ines', 'leo'] })
+    expect(confront(confront(withHistory, 'L2', 'chargeur'), 'I2', 'soiree')).toMatchObject({ proven: ['I2'], closed: ['leo', 'ines'] })
+    expect(confront(proven, 'L2', 'chargeur')).toMatchObject({ proven: ['I2'], closed: ['ines', 'leo'] })
   })
 
   it('never takes a destination away, nor ends the night', () => {
@@ -139,6 +147,60 @@ describe('confronting', () => {
     expect(both).toMatchObject({ closed: ['leo', 'ines'], ending: null })
     expect(canLeave(both)).toBe(true)
     expect(canCheck(both, 'photo', 12)).toBe(true)
+  })
+})
+
+/** What a night of three contacts asks of the rules: shared subjects, two lies, fewer accusations than people. */
+describe('with three contacts', () => {
+  const crowd: Episode = {
+    ...bus,
+    contacts: ['a', 'b', 'c'].map((id) => ({ id, name: id, detail: '' })),
+    sources: [{ id: 'app', name: 'app' }],
+    facts: { model: { source: 'app', about: ['own', 'told'] }, sign: { source: 'app', about: ['alone'] } },
+    points: {
+      own: { speaker: 'a', lyingFact: 'model' },
+      told: { speaker: 'b', lyingFact: 'model' },
+      alone: { speaker: 'c', lyingFact: 'sign', oddFact: 'sign' },
+    },
+    accusations: 2,
+  }
+  const night: Night = { right: 'c', lies: ['own', 'told'], odds: ['alone'], versions: { own: 1, told: 1, alone: 1 }, flavour: 0 }
+  const opened = (of: Night) => ['own', 'told', 'alone'].reduce(hear,
+    rules.check(crowd, ['a', 'b', 'c'].reduce(arrive, rules.newGame(crowd, of, true)), 'app', 10))
+  const send = (s: GameState, phrase: string, fact: string) => rules.confront(crowd, s, phrase, fact)
+
+  it('leaves only once the three have written', () => {
+    const two = ['a', 'b'].reduce(arrive, rules.newGame(crowd, night, true))
+    expect(canLeave(two)).toBe(false)
+    expect(canLeave(arrive(two, 'c'))).toBe(true)
+  })
+
+  it('needs both lies for a proof, in any order', () => {
+    for (const [first, second] of [['own', 'told'], ['told', 'own']]) {
+      const one = send(opened(night), first, 'model')
+      expect(one.proven).toEqual([first])
+      expect(isProven(one)).toBe(false)
+      expect(leave(one, 'c', 15).ending).toBe('hasard')
+      const both = send(one, second, 'model')
+      expect(isProven(both)).toBe(true)
+      expect(leave(both, 'c', 15).ending).toBe('rentre')
+      expect(leave(both, 'a', 15).ending).toBe('arnaque')
+    }
+  })
+
+  it('answers for the phrase, not for the fact they share', () => {
+    const other: Night = { ...night, right: 'b', lies: ['own', 'alone'], odds: [] }
+    expect(rules.answerTo(crowd, other, 'own', 'model')).toBe('dodge')
+    expect(rules.answerTo(crowd, other, 'told', 'model')).toBe('agree')
+    expect(rules.answerTo(crowd, night, 'alone', 'sign')).toBe('explain')
+    expect(rules.answerTo(crowd, night, 'alone', 'model')).toBe('unrelated')
+  })
+
+  it('stops at two accusations, though the third person was never accused', () => {
+    const spent = send(send(opened(night), 'own', 'model'), 'alone', 'sign')
+    expect(spent).toMatchObject({ proven: ['own'], closed: ['a', 'c'] })
+    expect(send(spent, 'told', 'model')).toBe(spent)
+    expect(canLeave(spent)).toBe(true)
   })
 })
 
@@ -150,23 +212,23 @@ describe('leaving', () => {
   })
 
   it.each([
-    { battery: 15, isProven: true, ending: 'rentre' },
-    { battery: 14.9, isProven: true, ending: 'eteint' },
-    { battery: 15, isProven: false, ending: 'hasard' },
-    { battery: 14.9, isProven: false, ending: 'vu' },
-  ])('goes to the honest one with $battery, proof: $isProven, ending: $ending', ({ battery, isProven, ending }) => {
+    { battery: 15, hasProof: true, ending: 'rentre' },
+    { battery: 14.9, hasProof: true, ending: 'eteint' },
+    { battery: 15, hasProof: false, ending: 'hasard' },
+    { battery: 14.9, hasProof: false, ending: 'vu' },
+  ])('goes to the honest one with $battery, proof: $hasProof, ending: $ending', ({ battery, hasProof, ending }) => {
     for (const night of [A, B]) {
-      const s = { ...g, night, battery, proven: isProven }
-      expect(leave(s, night.truth === 'A' ? 'leo' : 'ines', 15))
+      const s = { ...g, night, battery, proven: hasProof ? night.lies : [] }
+      expect(leave(s, night.right, 15))
         .toMatchObject({ ending, battery: Math.max(0, battery - 15) })
     }
   })
 
   it('gets scammed when going to the liar, whatever the battery and the proof', () => {
     for (const battery of [1, 100]) {
-      for (const isProven of [true, false]) {
-        expect(leave({ ...g, battery, proven: isProven }, 'ines', 15).ending).toBe('arnaque')
-        expect(leave({ ...g, night: B, battery, proven: isProven }, 'leo', 15).ending).toBe('arnaque')
+      for (const hasProof of [true, false]) {
+        expect(leave({ ...g, battery, proven: hasProof ? A.lies : [] }, 'ines', 15).ending).toBe('arnaque')
+        expect(leave({ ...g, night: B, battery, proven: hasProof ? B.lies : [] }, 'leo', 15).ending).toBe('arnaque')
       }
     }
   })

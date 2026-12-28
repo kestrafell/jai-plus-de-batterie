@@ -468,6 +468,45 @@ test('survives damaged stored settings, and keeps the endings of the former vers
   assert.match(await text(page), /Fins vues : 4 sur 5/)
 })
 
+test('the settings and the endings of the former version stay after a new ending', async (page) => {
+  // Once only: the game then writes its own.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bouge-pas')) {
+      localStorage.setItem('bouge-pas', '{"timed":false,"contrast":true,"reducedMotion":true,"sound":false,"endings":["vu","rentre"]}')
+    }
+  })
+  await open(page, LEO_LIES)
+  assert.match(await text(page), /Fins vues : 2 sur 5/)
+  await press(page, 'Jouer')
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  assert.equal(await ending(page), 'Arnaqué')
+  assert.match(await text(page), /Fins vues : 3 sur 5/)
+  await page.reload()
+  assert.match(await text(page), /Fins vues : 3 sur 5/)
+  for (const [name, checked] of [[/Sans limite/, true], [/Contraste/, true], [/Mouvements/, true], [/Sons/, false]]) {
+    assert.equal(await page.getByLabel(name).isChecked(), checked, String(name))
+  }
+})
+
+for (const [endings, seen] of [
+  ['{"bus":["vu","perdu","vu"],"lune":["vu","rentre"]}', 1], ['{"lune":["vu"]}', 0], ['{"bus":"vu"}', 0], ['null', 0], ['"vu"', 0],
+]) test(`unknown nights and endings are ignored: ${endings}`, async (page) => {
+  await page.addInitScript((stored) => localStorage.setItem('bouge-pas', `{"endings":${stored}}`), endings)
+  await open(page)
+  assert.match(await text(page), new RegExp(`Fins vues : ${seen} sur 5`))
+})
+
+for (const [flavour, joke] of [['', /3,9 étoiles/], ['-0', /3,9 étoiles/], ['-1', /4,1 étoiles/], ['-2', /3,8 étoiles/]]) {
+  test(`the night can be asked with its jokes: « ${flavour} »`, async (page) => {
+    await start(page, LEO_LIES + flavour)
+    await press(page, /Ouvrir la carte/)
+    assert.match(await text(page), joke)
+    // The rest of the night is the same.
+    assert.match(await text(page), /Le plus proche de la surface est fermé pour travaux/)
+  })
+}
+
 test('a low reserve disables what costs too much, never leaving', async (page) => {
   await open(page, INES_LIES)
   await page.getByLabel(/Sans limite de temps/).check()
@@ -634,7 +673,7 @@ test('the announcement is true when the reserve is exactly at the threshold', as
   assert.equal((await page.getByRole('status').textContent()).replace(/\s/g, ' '), 'Batterie : il reste 50 sur 100.')
 })
 
-for (const night of ['A-hist', 'B-I1-L3-I2-121212', 'B-L1-L1-I2-121212', 'A-I1-I2-L1-121213', 'a-I1-I2-L1-121212']) test(`an unknown night is ignored: ${night}`, async (page) => {
+for (const night of ['A-hist', 'B-I1-L3-I2-121212', 'B-L1-L1-I2-121212', 'A-I1-I2-L1-121213', 'a-I1-I2-L1-121212', 'A-I1-I2-L1-121212-3']) test(`an unknown night is ignored: ${night}`, async (page) => {
   // The draw is then the only source: 0.99 gives truth B.
   await page.addInitScript(() => { Math.random = () => 0.99 })
   await start(page, `?nuit=${night}`)

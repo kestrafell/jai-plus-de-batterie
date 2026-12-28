@@ -1,21 +1,14 @@
-import { CONFRONT_COST, type Contact, type PointId, type Source } from '../game/rules'
+import type { Contact, Episode } from '../episodes/types'
 import type { View } from '../game/session'
 import { button, cueMore, h, pricedButton, setText } from './dom'
-import { CONTACTS, before, decorBox, type GameActions, type Screen } from './thread'
-
-const SOURCES: Record<Source, string> = {
-  hist: 'L\'historique de Léo',
-  photo: 'La photo d\'Inès',
-  vocal: 'Le vocal de Léo',
-  carte: 'La carte',
-}
+import { before, contactOf, decorBox, type GameActions, type Screen } from './thread'
 
 /** How much of a screen « Relire » moves. */
 const SCREEN_STEP = 0.8
 
 /** One phrase of this person and one fact, sent together. The player's choice stays until the end of the game. */
-export function confrontScreen(who: Contact, actions: GameActions): Screen {
-  const { name } = CONTACTS[who]
+export function confrontScreen(episode: Episode, who: Contact, actions: GameActions): Screen {
+  const { name } = contactOf(episode, who)
   const heading = h('h1', { tabindex: '-1' }, 'Ça ne colle pas')
   const decor = decorBox()
   const phrases = choices(`phrase-${who}`, `Ce ${before('que', name)} t'a dit`, `Rien à lui renvoyer pour l'instant. Pose-lui des questions.`)
@@ -44,7 +37,7 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
       refresh()
       return
     }
-    if (actions.confront(who, phrase as PointId, fact)) actions.go(who)
+    if (actions.confront(who, phrase, fact)) actions.go(who)
   })
   send.element.setAttribute('aria-describedby', low.id)
   const foot = h('div', { class: 'foot' }, low, send.element)
@@ -120,7 +113,7 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
     else send.update({ text: `Envoyer à ${name}`, cost, enabled: enabled && !missing, reason: enabled ? missing : reason })
 
     const walk = options.find(({ action }) => action.kind === 'leave')
-    setText(low, !enabled || !walk || state.battery - CONFRONT_COST >= walk.cost ? ''
+    setText(low, !enabled || !walk || state.battery - cost >= walk.cost ? ''
       : state.battery < walk.cost ? 'Tu n\'as déjà plus de quoi arriver avec un écran allumé.'
         : 'Après ça, tu n\'auras plus de quoi arriver avec un écran allumé.')
     low.hidden = low.textContent === ''
@@ -138,7 +131,7 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
       latest = view
       decor.update(view)
       phrases.add('', view.phrases[who])
-      for (const { id, source, text } of view.facts) facts.add(SOURCES[source], [{ id, text }])
+      for (const { id, source, text } of view.facts) facts.add(episode.sources.find((known) => known.id === source)!.name, [{ id, text }])
       askMore.hidden = view.phrases[who].length === 0
         || !view.options.some(({ action }) => action.kind === 'reply' && action.to === who)
       refresh()

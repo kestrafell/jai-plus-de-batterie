@@ -42,7 +42,7 @@ npm run build && npm run e2e
 ```
 
 - `npm test` vérifie les règles, les textes et l'équilibre du jeu.
-- `npm run check` vérifie les types. Il compile d'abord `story/nuit.ink`, sans quoi `npx tsc -p .` échoue sur une copie neuve.
+- `npm run check` vérifie les types. Il compile d'abord les fichiers de `story/`, sans quoi `npx tsc -p .` échoue sur une copie neuve.
 - `npm run e2e` joue dans Chromium la version construite dans `dist/`. Il demande Playwright et son navigateur, installés à part : ils ne font pas partie des dépendances du projet.
 - `npm run e2e access` ne lance que les tests d'accessibilité et de jeu sans réseau.
 
@@ -51,7 +51,8 @@ Ajouter `?nuit=B-L1-L3-I2-121212` à l'adresse choisit la nuit. Dans l'ordre :
 - qui dit vrai : `A` pour Léo, `B` pour Inès ;
 - la phrase fausse, dite par l'autre : `L1`, `L2` ou `L3` pour Léo, `I1`, `I2` ou `I3` pour Inès ;
 - le détail bizarre du menteur, puis celui de l'autre ;
-- la version de chaque phrase, `1` ou `2`, dans l'ordre L1 L2 L3 I1 I2 I3.
+- la version de chaque phrase, `1` ou `2`, dans l'ordre L1 L2 L3 I1 I2 I3 ;
+- si on veut, les blagues : `-0`, `-1` ou `-2`. Sans cette partie, ce sont les premières.
 
 Une nuit impossible est ignorée : le jeu en tire une au hasard.
 
@@ -64,15 +65,15 @@ Le jeu sans réseau demande une adresse en `https`. Il demande aussi que l'hébe
 
 Pour une mise à jour, déposer d'abord le dossier `assets/`, puis le reste, et `index.html` en dernier. Un joueur qui a déjà le jeu voit la nouvelle version à son prochain chargement avec du réseau. Une partie en cours n'est pas touchée. Si le réseau manque, échoue ou met plus de 3 secondes à répondre, le jeu démarre avec la dernière version gardée en entier sur l'appareil.
 
-Tous les dessins sont dans `src/ui/art.ts`, et ce qu'ils partagent (trait, queue de bulle, case) dans `src/ui/parts.ts`. Pendant la partie, les deux visages ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment.
+Les dessins de la nuit 1 sont dans `src/episodes/bus/art.ts`, et ce qu'ils partagent (trait, queue de bulle, case) dans `src/ui/parts.ts`. Pendant la partie, les deux visages ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment.
 
 Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : `node tools/icons.mjs` (avec Playwright).
 
 ## Changer les textes
 
-Les messages, les choix, les prix et les fins sont dans `story/nuit.ink`, au format [Ink](https://github.com/inkle/ink). Les textes de l'interface (accueil, réglages, noms des écrans, titres des fins) sont dans `src/ui/`.
+Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, au format [Ink](https://github.com/inkle/ink). Sa règle, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts`. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
 
-Dans `story/nuit.ink` :
+Dans `story/bus.ink` :
 
 - Les mots se changent librement. Les étiquettes `#from`, `#do`, `#key`, `#phrase` et `#fact` relient le texte au code : ne pas les modifier.
 - `#cost` est le prix en batterie. Un nouveau prix change l'équilibre du jeu, que `npm test` contrôle.
@@ -80,16 +81,25 @@ Dans `story/nuit.ink` :
 - `#phrase` marque ce qu'on peut accuser, `#fact` ce qu'on peut opposer. L'écran d'accusation recopie ces lignes : elles doivent se comprendre seules.
 - Le fait qui contredit une version d'une phrase est mot pour mot celui qui colle à l'autre version. Sans cela, un fait lu seul donnerait la réponse.
 - Hors des parties `esquive_`, `explique_`, `accord_`, `rapport_` et `fin_`, un texte ne doit jamais trahir qui ment.
-- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/ui/map.ts`). Si leur tournure change, l'adapter.
+- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter.
+- `saveur` choisit une des trois versions des messages d'ambiance, des faits sans rapport et des petites phrases après une question. Elle est tirée sans regarder qui ment. Une version ne donne ni heure, ni lieu, ni personne, ni couleur que le joueur pourrait opposer à autre chose.
 
 ### Ajouter un point
 
 Un point est une phrase et le fait qui la vérifie.
 
-1. Dans `story/nuit.ink` : les variables `v_` et `e_` du point, sa phrase en deux versions avec `#phrase:`, son fait dans une partie `check_` avec `#fact:`, en trois états (`ok`, `odd`, `lie`), puis ses réponses `esquive_` et `explique_`.
-2. Dans `src/game/rules.ts` : le point dans `PointId`, le fait dans `FACTS`, `LYING_FACTS` et, s'il diffère, `ODD_FACTS`.
-3. Dans `src/game/night.ts` : le point dans la liste de sa personne. Le nombre de nuits change, et le code de `?nuit=` a un chiffre de plus.
+1. Dans `story/bus.ink` : les variables `v_` et `e_` du point, sa phrase en deux versions avec `#phrase:`, son fait dans une partie `check_` avec `#fact:`, en trois états (`ok`, `odd`, `lie`), puis ses réponses `esquive_` et `explique_`.
+2. Dans `src/episodes/bus/index.ts` : le point dans `points`, avec le fait qui le contredirait et celui qui serait bizarre, et le fait dans `facts`.
+3. Dans `src/episodes/bus/nights.ts` : le point dans la liste de sa personne. Le nombre de nuits change, et le code de `?nuit=` a un chiffre de plus.
 4. Vérifier que le nouveau fait ne contredit aucune autre phrase, puis lancer les tests.
+
+### Ajouter une nuit
+
+Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fichier Ink. Le moteur et les écrans ne connaissent aucun nom : un test le vérifie.
+
+1. `story/<nuit>.ink`, avec les mêmes noms de parties que `story/bus.ink` : `decor`, un `fil_` et un `stop_` par personne, `fil_actions`, une partie par message, `confronter`, `esquive_` et `explique_` par phrase, `accord_` et `rapport_` par personne, `ecran_eteint` et les cinq `fin_`. Le jeu y écrit `present` (qui est vraiment là), `saveur`, `phrase_citee`, `fait_cite`, et `v_` et `e_` pour chaque phrase.
+2. `src/episodes/<nuit>/` : la description, le tirage et les dessins.
+3. La nuit dans la liste de `src/episodes/index.ts`.
 
 Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`. Certains tests citent des phrases du jeu : si l'une d'elles change, le test est à mettre à jour aussi.
 

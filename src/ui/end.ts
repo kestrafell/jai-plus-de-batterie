@@ -1,52 +1,44 @@
-import { lyingFact, speakerOf, type Ending, type Night } from '../game/rules'
+import type { Episode, PointId } from '../episodes/types'
+import { isProven } from '../game/rules'
 import type { View } from '../game/session'
 import { bubbleTail, fromMarkup } from './parts'
-import { endPanel, liarPanel, portrait } from './art'
 import { button, h } from './dom'
 import { seenEndings } from './entry'
-import { ENDING_TITLES, type Settings } from './settings'
-import { appendLines, CONTACTS } from './thread'
+import type { Settings } from './settings'
+import { appendLines, contactOf } from './thread'
 
-const LIARS: Record<Night['truth'], { name: string; story: string }> = {
-  A: { name: 'Inès mentait.', story: 'C\'était un robot. Léo était bien Léo.' },
-  B: { name: '« Léo » mentait.', story: 'Quelqu\'un avait volé son téléphone. Inès était bien Inès.' },
-}
-
-/** What happened, then what the player earned: the contradiction, the liar, or nothing. */
-export function endScreen(view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
+/** What happened, then what the player earned: the contradictions, who lied, or nothing. */
+export function endScreen(episode: Episode, view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
   const { night } = view.state
-  const ending = view.state.ending as Ending
+  const ending = view.state.ending!
   // A proof tells all, unless the player followed the liar anyway. Without one, only the liar gives themselves away.
-  const showsProof = view.state.proven && ending !== 'arnaque'
+  const showsProof = isProven(view.state) && ending !== 'arnaque'
   const namesLiar = showsProof || ending === 'arnaque'
   const epilogue = h('div', { class: 'epilogue' })
-  appendLines(epilogue, view.epilogue)
+  appendLines(episode, epilogue, view.epilogue)
 
-  const heading = h('h1', { tabindex: '-1' }, ENDING_TITLES[ending])
-  const liar = LIARS[night.truth]
+  const heading = h('h1', { tabindex: '-1' }, episode.endings[ending])
   const element = h('div', { class: `page end ${ending}` },
     heading,
-    fromMarkup(endPanel(ending, night.truth)),
+    fromMarkup(episode.look.endPanel(ending, night.right)),
     epilogue,
-    ...(showsProof ? contradiction(view) : []),
-    ...(namesLiar ? [h('h2', {}, liar.name), fromMarkup(liarPanel(night.truth)), h('p', {}, liar.story)] : []),
+    ...(showsProof ? [h('h2', {}, 'Ce qui ne collait pas'), ...night.lies.map((lie) => contradiction(episode, view, lie))] : []),
+    ...(namesLiar ? episode.look.reveal(night.right).flatMap(({ title, panel, story }) =>
+      [h('h2', {}, title), fromMarkup(panel), h('p', {}, story)]) : []),
     button({ class: 'go' }, onReplay, 'Rejouer'),
     button({ class: 'quiet' }, onHome, 'Accueil et réglages'),
-    h('p', { class: 'hint' }, seenEndings(settings)),
+    h('p', { class: 'hint' }, seenEndings(episode, settings)),
   )
   return { element, focus: () => heading.focus() }
 }
 
 /** The false phrase next to the fact that gave it away. */
-function contradiction({ state: { night }, phrases, facts }: View): HTMLElement[] {
-  const who = speakerOf(night.lie)
-  const phrase = phrases[who].find(({ id }) => id === night.lie)!
-  const fact = facts.find(({ id }) => id === lyingFact(night))!
-  return [
-    h('h2', {}, 'Ce qui ne collait pas'),
-    h('div', { class: 'clash' },
-      h('p', { class: `line bubble first ${who}` }, fromMarkup(portrait(who)), fromMarkup(bubbleTail()),
-        h('b', { class: 'sender' }, CONTACTS[who].name), ' ', h('span', {}, phrase.text)),
-      h('p', { class: 'line recit' }, h('b', { class: 'sender' }, 'Ce que tu as trouvé'), ' ', h('span', {}, fact.text))),
-  ]
+function contradiction(episode: Episode, { phrases, facts }: View, lie: PointId): HTMLElement {
+  const { speaker: who, lyingFact } = episode.points[lie]
+  const phrase = phrases[who].find(({ id }) => id === lie)!
+  const fact = facts.find(({ id }) => id === lyingFact)!
+  return h('div', { class: 'clash' },
+    h('p', { class: `line bubble first ${who}` }, fromMarkup(episode.look.portrait(who)), fromMarkup(bubbleTail()),
+      h('b', { class: 'sender' }, contactOf(episode, who).name), ' ', h('span', {}, phrase.text)),
+    h('p', { class: 'line recit' }, h('b', { class: 'sender' }, 'Ce que tu as trouvé'), ' ', h('span', {}, fact.text)))
 }

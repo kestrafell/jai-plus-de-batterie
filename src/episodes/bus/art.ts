@@ -1,6 +1,6 @@
 /** All the drawings of this night. People stand on (0, 0); heads have their chin there. */
-import type { Contact, Ending, Truth } from '../game/rules'
-import { at, disc, drawing, limb, line, panel, patch, shape, sign, stripes, type Colour } from './parts'
+import type { Contact, Ending } from '../types'
+import { at, disc, drawing, limb, line, panel, patch, shape, sign, stripes, type Colour } from '../../ui/parts'
 
 // ---------- Faces ----------
 
@@ -311,15 +311,15 @@ const longWalk = () =>
   + at(262, 76, shape('paper', 'M-16 0V-22H16V0z') + shape('red', 'M-21 -21L0 -38L21 -21z') + shape('lamp', 'M-5 -15h10v9h-10z'))
   + at(114, 214, player([armDown('left'), armDown('right')], 'flat', 4, { legs: ['M-6 -36L-17 -9', 'M6 -36L16 -7'] }))
 
-const PANELS: Record<Ending, Record<Truth, () => string>> = {
-  rentre: { A: homeWithLeo, B: () => homeWithInes() },
-  eteint: { A: darkStairs, B: phoneOffAtTheBench },
-  hasard: { A: () => homeWithLeo() + wondering(62, 38), B: () => homeWithInes(wondering(50, 38)) },
-  arnaque: { A: fakeRide, B: emptyParking },
-  vu: { A: longWalk, B: longWalk },
+const PANELS: Record<Ending, Record<Contact, () => string>> = {
+  rentre: { leo: homeWithLeo, ines: () => homeWithInes() },
+  eteint: { leo: darkStairs, ines: phoneOffAtTheBench },
+  hasard: { leo: () => homeWithLeo() + wondering(62, 38), ines: () => homeWithInes(wondering(50, 38)) },
+  arnaque: { leo: fakeRide, ines: emptyParking },
+  vu: { leo: longWalk, ines: longWalk },
 }
 
-export const endPanel = (ending: Ending, truth: Truth) => panel('ending', 220, PANELS[ending][truth]())
+export const endPanel = (ending: Ending, right: Contact) => panel('ending', 220, PANELS[ending][right]())
 
 // ---------- The liar, in their disguise ----------
 
@@ -353,8 +353,9 @@ const thief = () => person({
   ],
 })
 
-export const liarPanel = (truth: Truth) => panel('liar', 172, sky(truth === 'A' ? 'sky' : 'pale')
-  + shape('ground', 'M-10 138H340V230H-10z') + at(164, 160, truth === 'A' ? robot() : thief()))
+/** Whoever is not the right one. */
+export const liarPanel = (right: Contact) => panel('liar', 172, sky(right === 'leo' ? 'sky' : 'pale')
+  + shape('ground', 'M-10 138H340V230H-10z') + at(164, 160, right === 'leo' ? robot() : thief()))
 
 // ---------- The campus on a map ----------
 

@@ -1,15 +1,14 @@
-import { Story, type Line, type Option, type Thread } from '../story/story'
+import type { Arrival, Contact, Episode, Night, PointId, Source, SourceInfo, ThreadId } from '../episodes/types'
+import { ACTIONS, Story, type Line, type Option } from '../story/story'
 import * as rules from './rules'
-import type { Contact, Fact, GameState, Night, Phrase, PointId, Source } from './rules'
-
-type MessageThread = Contact | 'nuit' | 'pub'
+import type { Fact, GameState, Phrase } from './rules'
 
 export interface View {
   state: GameState
-  /** '23:47' to '00:12'. */
+  /** The time in the game, such as '23:47'. */
   clock: string
-  threads: Record<MessageThread, Line[]>
-  /** The date, the music and the bracelets, true whoever lies. */
+  threads: Record<ThreadId, Line[]>
+  /** What the locked phone and the place show, true whoever lies. */
   decor: Line[]
   /** What each contact said that can be confronted, in the order heard. */
   phrases: Record<Contact, Phrase[]>
@@ -25,67 +24,41 @@ export interface View {
   epilogue: Line[]
 }
 
-interface Arrival {
-  knot: string
-  thread: MessageThread
-  seconds: number
-  /** Without a time limit; absent for what never comes then. */
-  actions?: number
-}
-
-const ARRIVALS: Arrival[] = [
-  { knot: 'leo_0', thread: 'leo', seconds: 0, actions: 0 },
-  { knot: 'ines_0', thread: 'ines', seconds: 15, actions: 0 },
-  { knot: 'nuit_0', thread: 'nuit', seconds: 37.5, actions: 1 },
-  { knot: 'leo_1', thread: 'leo', seconds: 67.5, actions: 1 },
-  { knot: 'pub_0', thread: 'pub', seconds: 90, actions: 3 },
-  { knot: 'ines_1', thread: 'ines', seconds: 120, actions: 2 },
-  { knot: 'leo_2', thread: 'leo', seconds: 180, actions: 4 },
-  { knot: 'ines_2', thread: 'ines', seconds: 225, actions: 5 },
-  { knot: 'nuit_1', thread: 'nuit', seconds: 270, actions: 6 },
-  { knot: 'leo_3', thread: 'leo', seconds: 315, actions: 7 },
-  { knot: 'ines_3', thread: 'ines', seconds: 337.5, actions: 8 },
-  { knot: 'dernier_appel', thread: 'nuit', seconds: 405 },
-]
-
-/** The message a source is about. Opening the source brings it, if it has not come yet. */
-const BROUGHT_BY: Partial<Record<Source, string>> = { hist: 'leo_1', photo: 'ines_1' }
-
-const START_MINUTE = 23 * 60 + 47
-/** The night lasts 25 minutes in the game. */
-const GAME_SECONDS_PER_SECOND = (25 * 60) / rules.NIGHT_SECONDS
 /** A longer step means the page was asleep. */
 const MAX_STEP = 1
 /** Absorbs the rounding of many small steps. */
 const EPSILON = 1e-6
 
-const NAMES: Record<Contact, string> = { leo: 'Léo', ines: 'Inès' }
 const ECO_REASON = 'Indisponible en Éco'
 
-const isContact = (thread: MessageThread): thread is Contact => thread === 'leo' || thread === 'ines'
+type Offer = View['options'][number] & { thread: Contact | typeof ACTIONS }
 
-type Offer = View['options'][number] & { thread: Thread }
+const byId = <T>(infos: readonly { id: string }[], make: () => T): Record<string, T> =>
+  Object.fromEntries(infos.map(({ id }) => [id, make()]))
 
 /** One game: the clock, the messages that arrive and what the player does. */
 export class Session {
   private state: GameState
   private readonly story: Story
-  private readonly threads: View['threads'] = { leo: [], ines: [], nuit: [], pub: [] }
+  private readonly threads: View['threads']
   private readonly decor: Line[]
-  private readonly phrases: View['phrases'] = { leo: [], ines: [] }
+  private readonly phrases: View['phrases']
   private readonly facts: Fact[] = []
   private map: Line[] = []
   private epilogue: Line[] = []
-  private pending = ARRIVALS
+  private pending: Arrival[]
   /** Notifications received, whose content can be bought. */
   private readonly notified = new Set<string>()
   private actions = 0
   private paused = false
   private readonly listeners = new Set<(view: View) => void>()
 
-  constructor(night: Night, timed: boolean) {
-    this.state = rules.newGame(structuredClone(night), timed)
-    this.story = new Story(night)
+  constructor(readonly episode: Episode, night: Night, timed: boolean) {
+    this.state = rules.newGame(episode, structuredClone(night), timed)
+    this.story = new Story(episode, night)
+    this.threads = byId<Line[]>([...episode.contacts, ...episode.notices], () => [])
+    this.phrases = byId<Phrase[]>(episode.contacts, () => [])
+    this.pending = episode.arrivals
     this.decor = this.story.play('decor')
     this.deliver()
   }
@@ -98,7 +71,7 @@ export class Session {
       decor: this.decor,
       phrases: this.phrases,
       facts: this.facts,
-      confronting: { leo: this.confronting('leo'), ines: this.confronting('ines') },
+      confronting: Object.fromEntries(this.episode.contacts.map(({ id }) => [id, this.confronting(id)])),
       map: this.map,
       options: this.offers().map(({ thread, ...option }) => option),
       epilogue: this.epilogue,
@@ -107,7 +80,7 @@ export class Session {
 
   advance(seconds: number): void {
     if (this.paused || !(seconds > 0)) return
-    const next = rules.tick(this.state, Math.min(seconds, MAX_STEP))
+    const next = rules.tick(this.episode, this.state, Math.min(seconds, MAX_STEP))
     if (next === this.state) return
     this.state = next
     if (next.ending) this.finish()
@@ -122,16 +95,18 @@ export class Session {
     const { action, cost, thread } = offer
     const lines = this.story.choose(thread, key)
     switch (action.kind) {
-      case 'check':
-        this.state = rules.check(this.state, action.id, cost)
-        this.deliver(({ knot }) => knot === BROUGHT_BY[action.id])
+      case 'check': {
+        const { thread: destination, brings } = this.source(action.id)
+        this.state = rules.check(this.episode, this.state, action.id, cost)
+        this.deliver(({ knot }) => knot === brings)
         for (const { fact, text } of lines) if (fact) this.facts.push({ id: fact, source: action.id, text })
-        if (action.id === 'carte') this.map = lines
-        else this.write(action.id === 'photo' ? 'ines' : 'leo', lines)
+        if (destination) this.write(destination, lines)
+        else this.map = lines
         break
+      }
       case 'open':
         this.state = rules.spend(this.state, cost)
-        this.write(ARRIVALS.find((arrival) => arrival.knot === action.id)!.thread, lines)
+        this.write(this.episode.arrivals.find((arrival) => arrival.knot === action.id)!.thread, lines)
         break
       case 'reply':
         this.state = rules.spend(this.state, cost)
@@ -151,16 +126,16 @@ export class Session {
   confront(to: Contact, phraseId: PointId, factId: string): boolean {
     const phrase = this.phrases[to].find(({ id }) => id === phraseId)
     const fact = this.facts.find(({ id }) => id === factId)
-    if (!phrase || !fact || !rules.canConfront(this.state, phraseId, factId)) return false
-    this.state = rules.confront(this.state, phraseId, factId)
-    const answer = rules.answerTo(this.state.night, phraseId, factId)
+    if (!phrase || !fact || !rules.canConfront(this.episode, this.state, phraseId, factId)) return false
+    this.state = rules.confront(this.episode, this.state, phraseId, factId)
+    const answer = rules.answerTo(this.episode, this.state.night, phraseId, factId)
     this.write(to, [...this.story.confront(phrase, fact, answer), ...this.story.play(`stop_${to}`)])
     this.settle()
     return true
   }
 
   toggleEco(): void {
-    const next = rules.toggleEco(this.state)
+    const next = rules.toggleEco(this.episode, this.state)
     if (next === this.state) return
     this.state = next
     this.notify()
@@ -188,24 +163,30 @@ export class Session {
   }
 
   /** A phrase is heard as soon as it is in a thread. */
-  private write(thread: MessageThread, lines: Line[]): void {
+  private write(thread: ThreadId, lines: Line[]): void {
     this.threads[thread].push(...lines)
     for (const { phrase, text } of lines) {
       if (!phrase) continue
       this.state = rules.hear(this.state, phrase)
-      this.phrases[rules.speakerOf(phrase)].push({ id: phrase, text })
+      this.phrases[this.episode.points[phrase].speaker].push({ id: phrase, text })
     }
   }
 
   private confronting(who: Contact): View['confronting'][Contact] {
-    const { state } = this
-    const cost = rules.CONFRONT_COST
+    const { state, episode } = this
+    const cost = episode.prices.confront
     if (state.ending) return { cost, enabled: false }
     if (!state.arrived[who]) return { cost, enabled: false, reason: 'Pas encore de message' }
     if (state.closed.includes(who)) {
-      return { cost, enabled: false, reason: `${NAMES[who]} ne répond plus aux accusations` }
+      const { name } = episode.contacts.find(({ id }) => id === who)!
+      return { cost, enabled: false, reason: `${name} ne répond plus aux accusations` }
     }
+    if (!rules.hasAccusationLeft(episode, state)) return { cost, enabled: false, reason: 'Tu n\'as plus d\'accusation' }
     return { cost, ...availability(rules.canAfford(state, cost)) }
+  }
+
+  private source(id: Source): SourceInfo {
+    return this.episode.sources.find((source) => source.id === id)!
   }
 
   private notify(): void {
@@ -213,8 +194,9 @@ export class Session {
   }
 
   private clock(): string {
-    const passed = Math.floor((this.state.elapsed * GAME_SECONDS_PER_SECOND + EPSILON) / 60)
-    const minute = (START_MINUTE + passed) % (24 * 60)
+    const { start, minutes, seconds } = this.episode.clock
+    const passed = Math.floor(this.state.elapsed * (minutes / seconds) + EPSILON)
+    const minute = (start + passed) % (24 * 60)
     const pad = (n: number) => String(n).padStart(2, '0')
     return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`
   }
@@ -230,11 +212,8 @@ export class Session {
     const due = this.pending.filter(isDue)
     this.pending = this.pending.filter((arrival) => !isDue(arrival))
     for (const { knot, thread } of due) {
-      if (isContact(thread)) {
-        this.state = rules.arrive(this.state, thread)
-      } else {
-        this.notified.add(knot)
-      }
+      if (thread in this.state.arrived) this.state = rules.arrive(this.state, thread)
+      else this.notified.add(knot)
       this.write(thread, this.story.play(knot))
     }
   }
@@ -247,30 +226,31 @@ export class Session {
   }
 
   private offers(): Offer[] {
-    const state = this.state
+    const { state, episode } = this
     if (state.ending) return []
     const offers: Offer[] = []
 
-    for (const thread of ['leo', 'ines'] as const) {
+    for (const { id: thread } of episode.contacts) {
       if (!state.arrived[thread]) continue
       for (const option of this.story.options(thread)) {
         offers.push({ ...option, thread, ...availability(rules.canAfford(state, option.cost)) })
       }
     }
 
-    for (const option of this.story.options('actions')) {
+    for (const option of this.story.options(ACTIONS)) {
       const { action, cost } = option
-      const thread = 'actions'
+      const thread = ACTIONS
       switch (action.kind) {
         case 'check': {
-          if (action.id === 'photo' && !state.arrived.ines) break
-          const reason = rules.blockedByEco(state, action.id) ? ECO_REASON : undefined
-          offers.push({ ...option, thread, ...availability(rules.canCheck(state, action.id, cost), reason) })
+          const { thread: destination } = this.source(action.id)
+          if (destination && !state.arrived[destination]) break
+          const reason = rules.blockedByEco(episode, state, action.id) ? ECO_REASON : undefined
+          offers.push({ ...option, thread, ...availability(rules.canCheck(episode, state, action.id, cost), reason) })
           break
         }
         case 'open':
           if (this.notified.has(action.id)) {
-            const blocked = rules.blockedByEco(state)
+            const blocked = rules.blockedByEco(episode, state)
             const reason = blocked ? ECO_REASON : undefined
             offers.push({ ...option, thread, ...availability(!blocked && rules.canAfford(state, cost), reason) })
           }

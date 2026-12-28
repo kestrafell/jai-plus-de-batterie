@@ -1,11 +1,13 @@
-// Bouge pas : tous les textes de la partie.
+// Bouge pas, nuit 1, Le dernier bus : tous les textes de la partie.
 //
 // Lignes : #from: leo, ines, nuit, pub ou moi (sans étiquette : récit), #caption: sous-titre d'un son.
 // #phrase: une des six phrases qu'on peut confronter. #fact: un fait qu'on peut opposer à une phrase.
 // Le jeu recopie ces lignes telles quelles dans l'écran de confrontation : elles doivent se comprendre seules.
 // Choix : #cost: prix, #do: action, #key: nom unique dans tout le fichier.
 //
-// verite : "A", Léo est Léo. "B", Inès est réelle.
+// present : "leo", Léo est Léo. "ines", Inès est réelle.
+// saveur : 0, 1 ou 2, tirée au hasard. Elle choisit une des trois versions des messages d'ambiance,
+// des faits sans rapport et des petites phrases après une question. Rien d'autre n'en dépend.
 // v_* : la version de chaque phrase, 1 ou 2.
 // e_* : ce que vaut son fait. "ok", il colle. "odd", bizarre mais vrai. "lie", il contredit la phrase.
 //
@@ -17,9 +19,13 @@
 //
 // {nuit_0:texte} ne s'affiche que si le joueur a déjà reçu nuit_0.
 //
-// Hors des fin_*, un texte ne dépend jamais de verite.
+// Hors des fin_*, un texte ne dépend jamais de present.
+//
+// Une version de plus ne donne ni heure, ni lieu, ni personne, ni couleur que le joueur pourrait opposer
+// à autre chose, et se lit aussi vite que les autres. Un même fait garde son étiquette dans ses trois versions.
 
-VAR verite = "A"
+VAR present = "leo"
+VAR saveur = 0
 VAR v_L1 = 1
 VAR v_L2 = 1
 VAR v_L3 = 1
@@ -63,17 +69,34 @@ Je suis en bas du parking, bouge pas. #from:leo
 -> DONE
 
 === leo_1
-Si t'as reçu un vocal, c'est ma poche qui l'a envoyé. #from:leo
+{ saveur:
+- 0: Si t'as reçu un vocal, c'est ma poche qui l'a envoyé. #from:leo
+- 1: Si t'as reçu un vocal, c'est ma poche. Elle s'ennuyait. #from:leo
+- else: Si t'as reçu un vocal, c'est ma poche. Elle est sociable. #from:leo
+}
 C'est {v_L2 == 1:ma sœur|mon frère} qui conduit. #from:leo #phrase:L2
 -> DONE
 
 === leo_2
-Le N4, moi, j'y crois pas. #from:leo
+{ saveur:
+- 0: Le N4, moi, j'y crois pas. #from:leo
+- 1: Le N4, moi, j'appelle ça une religion. #from:leo
+- else: Le N4, c'est le yéti, avec des sièges. #from:leo
+}
 -> DONE
 
 === leo_3
-Dans la voiture, ça compte jusqu'à cent. #from:leo
-Ça en est à soixante. #from:leo
+{ saveur:
+- 0:
+  Dans la voiture, ça compte jusqu'à cent. #from:leo
+  Ça en est à soixante. #from:leo
+- 1:
+  Dans la voiture, ça a mis sa ceinture. #from:leo
+  C'est un message. #from:leo
+- else:
+  Dans la voiture, on demande à quoi tu ressembles. #from:leo
+  J'ai dit : en retard. #from:leo
+}
 -> DONE
 
 
@@ -85,52 +108,117 @@ viens à l'arrêt observatoire, le N4 passe encore #from:ines
 -> DONE
 
 === ines_1
-tu te souviens pas de moi, c'est ça #from:ines
+{ saveur:
+- 0: tu te souviens pas de moi, c'est ça #from:ines
+- 1: mon nom te dit rien, avoue #from:ines
+- else: t'as oublié ma tête. ça arrive, elle bouge #from:ines
+}
 regarde la photo, c'est moi ce soir #from:ines #phrase:I1
 -> DONE
 
 === ines_2
-ton plan c'est le parking ? #from:ines
-aucune bonne nouvelle commence par « rejoins-moi au parking » #from:ines
+{ saveur:
+- 0:
+  ton plan c'est le parking ? #from:ines
+  aucune bonne nouvelle commence par « rejoins-moi au parking » #from:ines
+- 1:
+  tu fais une liste pour et contre, je le sens #from:ines
+  mets « elle écrit bien » dans les pour #from:ines
+- else:
+  t'as le droit d'hésiter #from:ines
+  moi j'ai hésité à t'écrire, et regarde où on en est #from:ines
+}
 -> DONE
 
 === ines_3
-bon je suis à l'arrêt #from:ines
-y a un banc. il est mouillé #from:ines
+{ saveur:
+- 0:
+  bon je suis à l'arrêt #from:ines
+  y a un banc. il est mouillé #from:ines
+- 1:
+  ça y est, je suis à l'arrêt #from:ines
+  y a un banc. il goutte #from:ines
+- else:
+  c'est bon, je suis à l'arrêt #from:ines
+  y a un banc. il a bu avant nous #from:ines
+}
 -> DONE
 
 
 // ---------- Notifications : titre gratuit, contenu payant ----------
 
 === nuit_0
-Nuit+ : le N4 circule normalement. #from:nuit
+{ saveur:
+- 0: Nuit+ : le N4 circule normalement. #from:nuit
+- 1: Nuit+ : aucun problème connu sur le N4. #from:nuit
+- else: Nuit+ : le N4 circule, et il aime ça. #from:nuit
+}
 -> DONE
 
 === nuit_0_ouvert
-Prochain N4 à l'arrêt Observatoire : bientôt. #from:nuit
-« Bientôt » est une estimation. Nuit+ en est certain. #from:nuit
+{ saveur:
+- 0:
+  Prochain N4 à l'arrêt Observatoire : bientôt. #from:nuit
+  « Bientôt » est une estimation. Nuit+ en est certain. #from:nuit
+- 1:
+  Prochain N4 à l'arrêt Observatoire : en route. #from:nuit
+  Par honnêteté, Nuit+ ne précise pas laquelle. #from:nuit
+- else:
+  Prochain N4 à l'arrêt Observatoire : oui. #from:nuit
+  Pour une réponse plus longue, passez à Nuit++. #from:nuit
+}
 -> DONE
 
 === nuit_1
-Nuit+ : le N4 circule toujours. #from:nuit
+{ saveur:
+- 0: Nuit+ : le N4 circule toujours. #from:nuit
+- 1: Nuit+ : le N4 circule, dit le N4. #from:nuit
+- else: Nuit+ : rien de neuf, le N4 circule. #from:nuit
+}
 -> DONE
 
 === nuit_1_ouvert
-Nuit+ a vérifié auprès de Nuit+. Le N4 circule. #from:nuit
-Vous marchez ? Notez votre marche de 4 à 5. #from:nuit
+{ saveur:
+- 0:
+  Nuit+ a vérifié auprès de Nuit+. Le N4 circule. #from:nuit
+  Vous marchez ? Notez votre marche de 4 à 5. #from:nuit
+- 1:
+  Notre source est proche du N4. Elle est dedans. #from:nuit
+  Vous attendez ? Nuit++ attend à votre place. #from:nuit
+- else:
+  Cette information vous est offerte par le N4. #from:nuit
+  Utile ? Répondez « oui » ou « énormément ». #from:nuit
+}
 -> DONE
 
 === pub_0
-Bravo ! Vous gagnez un chargeur. #from:pub
+{ saveur:
+- 0: Bravo ! Vous gagnez un chargeur. #from:pub
+- 1: Bravo ! Vous gagnez une lampe torche. #from:pub
+- else: Bravo ! Vous gagnez une batterie. #from:pub
+}
 -> DONE
 
 === pub_0_ouvert
-Votre chargeur arrive sous 5 à 7 jours ouvrés. #from:pub
-Gardez votre téléphone allumé pour le livreur. #from:pub
+{ saveur:
+- 0:
+  Votre chargeur arrive sous 5 à 7 jours ouvrés. #from:pub
+  Gardez votre téléphone allumé pour le livreur. #from:pub
+- 1:
+  Votre lampe torche est déjà dans votre téléphone. #from:pub
+  Elle marche à la batterie. À vous de voir. #from:pub
+- else:
+  Votre batterie est offerte pour l'achat d'un téléphone. #from:pub
+  Offre valable tant que l'ancien est allumé. #from:pub
+}
 -> DONE
 
 === dernier_appel
-Dernier appel pour le N4. Il part dans deux minutes, ou il est parti. #from:nuit
+{ saveur:
+- 0: Dernier appel pour le N4. Il part dans deux minutes, ou il est parti. #from:nuit
+- 1: Dernier appel pour le N4. Le précédent aussi était le dernier. #from:nuit
+- else: Dernier appel pour le N4. Il a mis son clignotant, c'est dire. #from:nuit
+}
 Si tu dois aller quelque part, c'est maintenant.
 -> DONE
 
@@ -141,14 +229,26 @@ Si tu dois aller quelque part, c'est maintenant.
 * [T'es où exactement ? #cost:4 #do:reply:leo #key:leo_ou]
   T'es où exactement ? #from:moi
   Je suis au niveau -{v_L1}, près du poteau. #from:leo #phrase:L1
-  Y a beaucoup de poteaux. Celui-là, il est près de moi. #from:leo
+  { saveur:
+  - 0: Y a beaucoup de poteaux. Celui-là, il est près de moi. #from:leo
+  - 1: Un poteau, tu verras, ça se reconnaît. C'est droit. #from:leo
+  - else: Je me suis attaché à lui. C'est le seul qui m'écoute. #from:leo
+  }
 * [T'es descendu quand ? #cost:4 #do:reply:leo #key:leo_quand]
   T'es descendu quand ? #from:moi
   J'étais à la salle jusqu'à {v_L3 == 1:23:10|23:35}. Depuis, je suis au parking. #from:leo #phrase:L3
-  J'ai regardé l'heure en arrivant. Y avait que ça à regarder. #from:leo
+  { saveur:
+  - 0: J'ai regardé l'heure en arrivant. Y avait que ça à regarder. #from:leo
+  - 1: J'ai regardé l'heure en arrivant. Elle avait l'air fatiguée. #from:leo
+  - else: J'ai regardé l'heure en arrivant. C'est mon côté notaire. #from:leo
+  }
 * [Attends-moi deux minutes. #cost:4 #do:reply:leo #key:leo_attends]
   Attends-moi deux minutes. #from:moi
-  Deux vraies minutes ou deux minutes de toi ? #from:leo
+  { saveur:
+  - 0: Deux vraies minutes ou deux minutes de toi ? #from:leo
+  - 1: Prends ton temps. Je donne des noms aux poteaux. #from:leo
+  - else: Chef, je t'attends depuis qu'on se connaît. #from:leo
+  }
 + -> DONE
 - -> DONE
 
@@ -164,15 +264,27 @@ Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. #from:le
 * [On s'est parlé où ? #cost:4 #do:reply:ines #key:ines_ou]
   On s'est parlé où ? #from:moi
   on s'est parlé au {v_I2 == 1:vestiaire|photomaton} #from:ines #phrase:I2
-  enfin, tu m'as parlé de ta batterie. longtemps #from:ines
+  { saveur:
+  - 0: enfin, tu m'as parlé de ta batterie. longtemps #from:ines
+  - 1: tu m'as dit « on se perd pas de vue ». et voilà #from:ines
+  - else: tu m'as raconté un film. en entier. je l'avais vu #from:ines
+  }
 * [C'est où, ton arrêt ? #cost:4 #do:reply:ines #key:ines_arret]
   C'est où, ton arrêt ? #from:moi
   l'arrêt est dans la même rue que {v_I3 == 1:le parking|la bibliothèque} #from:ines #phrase:I3
-  tu peux pas le rater. moi je l'ai raté deux fois #from:ines
+  { saveur:
+  - 0: tu peux pas le rater. moi je l'ai raté deux fois #from:ines
+  - 1: c'est facile, tu marches, et à un moment c'est là #from:ines
+  - else: fais confiance à tes pieds. moi j'ai suivi les miens #from:ines
+  }
 * [Comment t'as eu mon numéro ? #cost:4 #do:reply:ines #key:ines_numero]
   Comment t'as eu mon numéro ? #from:moi
   tu me l'as donné #from:ines
-  enfin tu l'as crié, y avait la musique #from:ines
+  { saveur:
+  - 0: enfin tu l'as crié, y avait la musique #from:ines
+  - 1: enfin tu l'as dicté. deux fois, avec les espaces #from:ines
+  - else: enfin tu l'as épelé. des chiffres. épelés #from:ines
+  }
 + -> DONE
 - -> DONE
 
@@ -213,7 +325,11 @@ En septembre, Léo : « Quiz perdu. Chez nous on est trois enfants, et ça suffi
 - else:
   Hier, Léo : « {confirme(e_L2, v_L2) == 1:Hugo|Camille} a bien atterri à Montréal. Retour en janvier. On a déjà reçu une photo de neige. » #fact:famille
 }
-Jeudi, Léo : « Chef, t'as toujours mon chargeur. » Toi : « je te le rends samedi ». #fact:chargeur
+{ saveur:
+- 0: Jeudi, Léo : « Chef, t'as toujours mon chargeur. » Toi : « je te le rends samedi ». #fact:chargeur
+- 1: Jeudi, Léo : « Chef, t'as toujours ma calculatrice. » Toi : « je compte te la rendre ». #fact:chargeur
+- else: Jeudi, Léo : « Chef, t'as fini mes céréales ? » Toi : « non, y en avait encore une ». #fact:chargeur
+}
 { e_I2 == "odd":
   { v_I2 == 1:
     Ce soir, 21:10, toi à Léo : « je vois nulle part où laisser mon ciré ». 22:40 : « trouvé, c'était au sous-sol, après deux portes et un vélo ». #fact:soiree
@@ -231,9 +347,17 @@ Jeudi, Léo : « Chef, t'as toujours mon chargeur. » Toi : « je te le rends sa
 
 === check_photo
 La photo d'Inès s'ouvre par le haut, lentement.
-Au plafond, une guirlande. La moitié des ampoules participe. #fact:guirlande
+{ saveur:
+- 0: Au plafond, une guirlande. La moitié des ampoules participe. #fact:guirlande
+- 1: Au plafond, une boule à facettes. Il lui manque des facettes. #fact:guirlande
+- else: Au plafond, un ballon échappé. Il regarde tout ça de haut. #fact:guirlande
+}
 Selfie : paillettes aux joues, bracelet {confirme(e_I1, v_I1) == 1:vert|orange}, clin d'œil raté. Sur la banderole, « Fête d'hiver 2026 » ; le fichier, lui, {e_I1 == "odd":est daté du 14 juillet 2019|n'a pas de date}. #fact:selfie
-Dans l'autre main, un gobelet marqué « pas à moi ». #fact:gobelet
+{ saveur:
+- 0: Dans l'autre main, un gobelet marqué « pas à moi ». #fact:gobelet
+- 1: Dans l'autre main, une fourchette. Aucune assiette. #fact:gobelet
+- else: Dans l'autre main, une chips, tenue comme un micro. #fact:gobelet
+}
 -> DONE
 
 === check_vocal
@@ -252,7 +376,11 @@ Vocal de Léo. Six secondes, dont deux de poche, et pas un mot de lui. #caption:
     À 23:25, des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » #fact:son #caption:[foule qui chante, enceintes, puis la voix du DJ]
   }
 }
-Sous le vocal, l'appli demande : « Satisfait de ce vocal ? » #fact:avis
+{ saveur:
+- 0: Sous le vocal, l'appli demande : « Satisfait de ce vocal ? » #fact:avis
+- 1: Sous le vocal, l'appli propose : « En faire une sonnerie ? » #fact:avis
+- else: Sous le vocal, l'appli conseille : « Essayez le silence. » #fact:avis
+}
 -> DONE
 
 === check_carte
@@ -264,7 +392,11 @@ Parking : deux niveaux sous la rue. {confirme(e_L1, v_L1) == 1:Le plus profond|L
 - else:
   Léo : son point est sur le parking. Position relevée à 23:46. #fact:position
 }
-Salle des fêtes : 3,9 étoiles. « Bien, mais fort. » #fact:etoiles
+{ saveur:
+- 0: Salle des fêtes : 3,9 étoiles. « Bien, mais fort. » #fact:etoiles
+- 1: Salle des fêtes : 4,1 étoiles. « Sol collant, mais fidèle. » #fact:etoiles
+- else: Salle des fêtes : 3,8 étoiles. « On y danse, parfois exprès. » #fact:etoiles
+}
 { e_I3 == "odd":
   Arrêt Observatoire : {v_I3 == 1:rue des Lilas|rue du Port}. Note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décembre. #fact:arret
 - else:
@@ -364,7 +496,7 @@ je vois pas le rapport entre les deux #from:ines
 // ---------- Fins ----------
 
 === fin_arnaque
-{ verite == "A":
+{ present == "leo":
   À l'arrêt, pas de N4 et pas d'Inès. Une voiture s'arrête, la vitre descend.
   « C'est pour le VTC ? 4,90 € de réservation et on y va. »
   Tu paies. Il y va. Sans toi.
@@ -376,7 +508,7 @@ je vois pas le rapport entre les deux #from:ines
 -> DONE
 
 === fin_rentre
-{ verite == "A":
+{ present == "leo":
   Léo est en bas, près d'un poteau, avec un cornet de frites froides.
   Il t'en tend une. « T'as mis du temps. » Dans la voiture, {v_L2 == 1:sa sœur|son frère} soupire.
 - else:
@@ -394,7 +526,7 @@ Tu y repenseras sous la douche, un mardi.
 -> DONE
 
 === fin_eteint
-{ verite == "A":
+{ present == "leo":
   Ton écran s'éteint dans l'escalier. Tu finis de mémoire : l'escalier, puis le parking.
   La première voiture n'est pas la bonne. La quatrième, si.
   Léo dort déjà à l'arrière. {v_L2 == 1:Sa sœur|Son frère} soupire et démarre.

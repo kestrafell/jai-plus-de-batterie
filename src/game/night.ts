@@ -1,35 +1,24 @@
-import type { Night, PointId, PointState, Truth } from './rules'
+import type { Night, PointId } from '../episodes/types'
 
-const LEO_POINTS = ['L1', 'L2', 'L3'] as const
-const INES_POINTS = ['I1', 'I2', 'I3'] as const
-export const POINTS: readonly PointId[] = [...LEO_POINTS, ...INES_POINTS]
+/** How the fact about a phrase stands: it fits, it is strange but true, or it contradicts the phrase. */
+export type PointState = 'ok' | 'odd' | 'lie'
+
+/** How many versions each joke has. */
+export const FLAVOURS = 3
 
 export function pointState(night: Night, point: PointId): PointState {
-  if (point === night.lie) return 'lie'
-  return point === night.oddLiar || point === night.oddHonest ? 'odd' : 'ok'
+  if (night.lies.includes(point)) return 'lie'
+  return night.odds.includes(point) ? 'odd' : 'ok'
 }
 
-/** Which of its two versions each phrase takes: the 64 combinations. */
-function allVersions(): Night['versions'][] {
-  return Array.from({ length: 2 ** POINTS.length }, (_, bits) =>
-    Object.fromEntries(POINTS.map((point, i) => [point, (bits >> i) & 1 ? 2 : 1])) as Night['versions'])
+/** Which of its two versions each phrase takes: every combination. */
+export function allVersions(points: readonly PointId[]): Night['versions'][] {
+  return Array.from({ length: 2 ** points.length }, (_, bits) =>
+    Object.fromEntries(points.map((point, i) => [point, (bits >> i) & 1 ? 2 : 1])) as Night['versions'])
 }
 
-/** The 2 304 nights: 2 liars, 3 lies, 2 odd details left, 3 for the other contact, 64 versions. */
-export function allNights(): Night[] {
-  const versions = allVersions()
-  return (['A', 'B'] as const).flatMap((truth: Truth) => {
-    const [liar, honest] = truth === 'A' ? [INES_POINTS, LEO_POINTS] : [LEO_POINTS, INES_POINTS]
-    return liar.flatMap((lie) =>
-      liar.filter((point) => point !== lie).flatMap((oddLiar) =>
-        honest.flatMap((oddHonest) =>
-          versions.map((version) => ({ truth, lie, oddLiar, oddHonest, versions: { ...version } })))))
-  })
-}
-
-const NIGHTS = allNights()
-
-/** Calls rng once. Every night is as likely as the others. */
-export function drawNight(rng: () => number): Night {
-  return NIGHTS[Math.floor(rng() * NIGHTS.length)]
+/** One of these nights with one of the flavours, all as likely, for one call of rng. */
+export function drawFrom(nights: readonly Night[], rng: () => number): Night {
+  const drawn = Math.floor(rng() * nights.length * FLAVOURS)
+  return { ...nights[Math.floor(drawn / FLAVOURS)], flavour: drawn % FLAVOURS }
 }

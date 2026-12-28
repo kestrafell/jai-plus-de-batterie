@@ -1,5 +1,5 @@
-import { allNights, drawNight, POINTS } from './game/night'
-import type { Contact, Night, PointId } from './game/rules'
+import { EPISODES } from './episodes'
+import type { Contact, Episode, PointId, ThreadId } from './episodes/types'
 import { Session, type View } from './game/session'
 import { keepForOffline } from './offline'
 import type { Line } from './story/story'
@@ -12,7 +12,7 @@ import { lockScreen } from './ui/lock'
 import { mapScreen } from './ui/map'
 import { applySettings, followThemeColour, loadSettings, saveSettings } from './ui/settings'
 import { playCaptions, playVibration, startSound } from './ui/sound'
-import { parentOf, senderOf, threadScreen, type Screen, type ScreenId, type ThreadId } from './ui/thread'
+import { accusationOf, parentOf, senderOf, threadScreen, type Screen, type ScreenId } from './ui/thread'
 
 const TICK_MS = 250
 /** The reserve is announced when it falls to each of these. */
@@ -40,20 +40,16 @@ const places = trackHistory({
 })
 
 function showEntry(): void {
-  app.replaceChildren(entryScreen(settings, () => places.start(play)))
+  const [episode] = EPISODES
+  app.replaceChildren(entryScreen(episode, settings, () => places.start(() => play(episode))))
   scrollTo(0, 0)
 }
 
-/** « ?nuit=B-L1-L3-I2-121212 » chooses the night, for the tests: who is real, the lie, the odd details, the versions. */
-function forcedNight(): Night | undefined {
-  const asked = new URLSearchParams(location.search).get('nuit')
-  return asked === null ? undefined : allNights().find(({ truth, lie, oddLiar, oddHonest, versions }) =>
-    asked === [truth, lie, oddLiar, oddHonest, POINTS.map((point) => versions[point]).join('')].join('-'))
-}
-
-function play(): void {
+function play(episode: Episode): void {
   startSound(settings.sound)
-  const session = new Session(forcedNight() ?? drawNight(Math.random), settings.timed)
+  // « ?nuit= » chooses the night, for the tests. Each episode has its own codes.
+  const asked = new URLSearchParams(location.search).get('nuit') ?? ''
+  const session = new Session(episode, episode.parseNight(asked) ?? episode.drawNight(Math.random), settings.timed)
   const actions = {
     act(key: string) {
       const before = view
@@ -72,12 +68,10 @@ function play(): void {
     go: (next: ScreenId) => places.open(next),
   }
   const screens: Record<ScreenId, Screen> = {
-    lock: lockScreen(actions),
-    leo: threadScreen('leo', actions),
-    ines: threadScreen('ines', actions),
-    map: mapScreen(actions),
-    'confront-leo': confrontScreen('leo', actions),
-    'confront-ines': confrontScreen('ines', actions),
+    lock: lockScreen(episode, actions),
+    ...Object.fromEntries(episode.contacts.map(({ id }) => [id, threadScreen(episode, id, actions)])),
+    map: mapScreen(episode, actions),
+    ...Object.fromEntries(episode.contacts.map(({ id }) => [accusationOf(id), confrontScreen(episode, id, actions)])),
   }
 
   const clock = h('span', { class: 'clock' })
@@ -97,7 +91,7 @@ function play(): void {
   let acting = false
   let battery = view.state.battery
   /** Lines already handled, then lines already read, per thread. */
-  const handled: Record<ThreadId, number> = { leo: 0, ines: 0, nuit: 0, pub: 0 }
+  const handled: Record<ThreadId, number> = Object.fromEntries(threadIds().map((id) => [id, 0]))
   const read: Record<ThreadId, number> = { ...handled }
 
   // The first message is on screen from the start: nothing to announce.
@@ -141,14 +135,14 @@ function play(): void {
   current = { show, stop }
 
   function threadIds(): ThreadId[] {
-    return Object.keys(view.threads) as ThreadId[]
+    return Object.keys(view.threads)
   }
 
   function render(): void {
     const { state } = view
     for (const id of screens[screen].reads) read[id] = view.threads[id].length
     const unread = Object.fromEntries(threadIds().map((id) =>
-      [id, view.threads[id].slice(read[id]).filter((line) => line.from === id).length])) as Record<ThreadId, number>
+      [id, view.threads[id].slice(read[id]).filter((line) => line.from === id).length]))
     document.documentElement.toggleAttribute('data-eco', state.eco)
     setText(clock, view.clock)
     const left = Math.floor(state.battery)
@@ -172,7 +166,7 @@ function play(): void {
       if (!acting || !(readHere || parentOf(screen) === id)) buzz = true
       captions.push(...lines.flatMap(({ caption }) => caption ?? []))
       if (readHere) continue
-      announcer.append(...lines.map((line) => h('p', {}, [senderOf(line), line.text].filter(Boolean).join(' : '))))
+      announcer.append(...lines.map((line) => h('p', {}, [senderOf(episode, line), line.text].filter(Boolean).join(' : '))))
       // The answer to an accusation: the player is on the way to it.
       if (acting && parentOf(screen) === id) continue
       const message = lines.find(({ from }) => from === id)
@@ -184,10 +178,10 @@ function play(): void {
 
   /** Between the title and the messages, so that no button moves. */
   function showBanner(id: ThreadId, message: Line): void {
-    bannerScreen = id === 'leo' || id === 'ines' ? id : 'lock'
+    bannerScreen = episode.contacts.some((contact) => contact.id === id) ? id : 'lock'
     banner.replaceChildren(
       h('span', { class: 'banner-new' }, 'Nouveau'), ' ',
-      h('b', {}, senderOf(message)), ' ',
+      h('b', {}, senderOf(episode, message)), ' ',
       h('span', { class: 'banner-text' }, message.text))
     placeBanner()
     banner.hidden = false
@@ -223,11 +217,12 @@ function play(): void {
     stop()
     places.end()
     const ending = view.state.ending!
-    if (!settings.endings.includes(ending)) {
-      settings.endings.push(ending)
+    const seen = settings.endings[episode.id]
+    if (!seen.includes(ending)) {
+      seen.push(ending)
       saveSettings(settings)
     }
-    const end = endScreen(view, settings, () => places.start(play), places.leave)
+    const end = endScreen(episode, view, settings, () => places.start(() => play(episode)), places.leave)
     app.replaceChildren(end.element)
     scrollTo(0, 0)
     end.focus()

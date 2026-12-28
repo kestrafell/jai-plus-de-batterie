@@ -1,17 +1,10 @@
-import { streetScene } from './art'
+import type { Episode } from '../episodes/types'
 import { button, h } from './dom'
 import { fromMarkup } from './parts'
-import { applySettings, ENDINGS, saveSettings, type Settings } from './settings'
-
-const RULE = [
-  'Deux personnes te disent où aller. L\'une ment.',
-  'Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit.',
-  'Attention, chacun a aussi un détail bizarre, mais vrai.',
-  'Tu ne peux les accuser qu\'une fois chacun.',
-]
+import { applySettings, saveSettings, type Settings } from './settings'
 
 /** The page before the game. Changes the settings it is given, and saves them. */
-export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement {
+export function entryScreen(episode: Episode, settings: Settings, onPlay: () => void): HTMLElement {
   const toggle = (title: string, detail: string, checked: boolean, set: (checked: boolean) => void) => {
     const box = h('input', { type: 'checkbox' })
     box.checked = checked
@@ -24,11 +17,11 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
   }
 
   return h('div', { class: 'page entry' },
-    fromMarkup(streetScene()),
+    fromMarkup(episode.look.scene()),
     h('h1', { tabindex: '-1' }, 'Bouge pas'),
     h('p', {}, 'Un jeu. Moins de 8 minutes.'),
-    h('p', {}, 'Il est 23:47, la fête est finie. Ton téléphone est à 1 %.'),
-    h('ul', { class: 'rule' }, ...RULE.map((sentence) => h('li', {}, sentence))),
+    ...episode.intro.map((sentence) => h('p', {}, sentence)),
+    h('ul', { class: 'rule' }, ...episode.rule.map((sentence) => h('li', {}, sentence))),
     h('p', { class: 'hint' }, 'Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide. Chaque bouton affiche son prix.'),
     button({ class: 'go' }, onPlay, 'Jouer'),
     h('fieldset', {},
@@ -42,12 +35,12 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
       toggle('Sons', 'Jamais nécessaires. Tout est sous-titré.', settings.sound,
         (checked) => { settings.sound = checked }),
     ),
-    h('p', { class: 'hint' }, seenEndings(settings)),
+    h('p', { class: 'hint' }, seenEndings(episode, settings)),
     // Written by the build: there is no such file in development.
     ...(import.meta.env.PROD ? [h('p', { class: 'hint' }, h('a', { href: 'licences.txt' }, 'Licences'))] : []),
   )
 }
 
-export function seenEndings({ endings }: Settings): string {
-  return `Fins vues : ${endings.length} sur ${ENDINGS.length}`
+export function seenEndings({ id, endings }: Episode, settings: Settings): string {
+  return `Fins vues : ${settings.endings[id].length} sur ${Object.keys(endings).length}`
 }

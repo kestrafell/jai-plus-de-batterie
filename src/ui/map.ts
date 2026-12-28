@@ -1,40 +1,24 @@
-import type { Fact } from '../game/rules'
-import { campusMap, type Plan } from './art'
+import type { Episode } from '../episodes/types'
 import { button, h } from './dom'
 import { fromMarkup } from './parts'
-import { appendLines, type GameActions, type Screen } from './thread'
+import { appendLines, before, type GameActions, type Screen } from './thread'
 
-/** What the map check said, in the words of the story: the drawing knows nothing more than the player. */
-export function readPlan(facts: Fact[]): Plan {
-  const read = (id: string, words: RegExp): RegExpExecArray => {
-    const found = words.exec(facts.find((fact) => fact.id === id)?.text ?? '')
-    if (!found) throw new Error(`The map cannot read the fact "${id}"`)
-    return found
-  }
-  const street = (name: string) => (name === 'du Port' ? 'port' : 'lilas')
-  const [, closed] = read('niveau', /(profond|surface) est fermé/)
-  const [, place, time] = read('position', /sur (le parking|la salle).* (\d\d:\d\d)/)
-  const [, where, moved] = read('arret', /: rue (du Port|des Lilas)\..*?(?:déplacé rue (du Port|des Lilas)|$)/)
-  return {
-    closedLevel: closed === 'profond' ? 2 : 1,
-    leo: { at: place === 'le parking' ? 'parking' : 'salle', time },
-    stop: { street: street(where), movedTo: moved ? street(moved) : null },
-  }
-}
-
-/** The campus after « Ouvrir la carte »: a drawing, then the same in writing. */
-export function mapScreen(actions: GameActions): Screen {
-  const heading = h('h1', { tabindex: '-1' }, 'Carte')
+/** The map once it is bought: a drawing, then the same in writing. */
+export function mapScreen(episode: Episode, actions: GameActions): Screen {
+  const { map: look } = episode.look
+  const names = episode.contacts.map(({ name }) => before('de', name))
+  const someone = [names.slice(0, -1).join(', '), names.at(-1)].join(' ou ')
+  const heading = h('h1', { tabindex: '-1' }, look.title)
   const drawing = h('div', { class: 'plan', 'aria-hidden': 'true' })
-  const you = h('p', { class: 'you' }, 'Toi : à la sortie de la salle des fêtes.')
-  const log = h('div', { role: 'log', 'aria-label': 'Ce que montre la carte' })
+  const you = h('p', { class: 'you' }, look.you)
+  const log = h('div', { role: 'log', 'aria-label': look.log })
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
-    h('p', { class: 'no-leave' }, 'Pour partir, ouvre la conversation de Léo ou d\'Inès.'))
+    h('p', { class: 'no-leave' }, `Pour partir, ouvre la conversation ${someone}.`))
 
   return {
     element: h('section', { class: 'screen map' },
       h('header', { class: 'top' }, button({ class: 'back' }, () => actions.go('lock'), 'Retour'), heading),
-      h('div', { class: 'scroller', tabindex: '0', role: 'region', 'aria-label': 'Plan du campus' }, drawing, you, log),
+      h('div', { class: 'scroller', tabindex: '0', role: 'region', 'aria-label': look.region }, drawing, you, log),
       dock),
     dock,
     reads: [],
@@ -43,8 +27,8 @@ export function mapScreen(actions: GameActions): Screen {
     },
     update({ map, facts }) {
       if (map.length === 0 || drawing.hasChildNodes()) return
-      drawing.append(fromMarkup(campusMap(readPlan(facts))))
-      appendLines(log, map)
+      drawing.append(fromMarkup(look.draw(facts)))
+      appendLines(episode, log, map)
     },
   }
 }

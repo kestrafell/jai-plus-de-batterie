@@ -1,24 +1,5 @@
+import type { Contact, Ending, Episode, Night, PointId, Source } from '../episodes/types'
 import { pointState } from './night'
-
-/** A: Léo is real. B: Inès is real. */
-export type Truth = 'A' | 'B'
-export type Contact = 'leo' | 'ines'
-/** What a contact says that can be confronted: L for Léo, I for Inès. */
-export type PointId = 'L1' | 'L2' | 'L3' | 'I1' | 'I2' | 'I3'
-export type Source = 'hist' | 'photo' | 'vocal' | 'carte'
-/** How the fact about a phrase stands: it fits, it is strange but true, or it contradicts the phrase. */
-export type PointState = 'ok' | 'odd' | 'lie'
-export type Ending = 'rentre' | 'eteint' | 'hasard' | 'arnaque' | 'vu'
-
-export interface Night {
-  truth: Truth
-  /** The only false phrase, said by the liar. */
-  lie: PointId
-  oddLiar: PointId
-  oddHonest: PointId
-  /** The wording of each phrase, drawn without looking at the liar. */
-  versions: Record<PointId, 1 | 2>
-}
 
 /** In the contact's words. */
 export interface Phrase {
@@ -44,117 +25,82 @@ export interface GameState {
   /** Opened so far. */
   sources: Source[]
   heard: PointId[]
-  /** The lie was confronted with the fact that contradicts it. */
-  proven: boolean
+  /** The lies confronted with the fact that contradicts them. */
+  proven: PointId[]
   /** Who was already accused tonight. They still write, answer questions and wait. */
   closed: Contact[]
   arrived: Record<Contact, boolean>
   ending: Ending | null
 }
 
-/** The only prices that do not come from Ink. */
-export const ECO_EXIT_COST = 4
-export const CONFRONT_COST = 12
-
-const TIMED_BATTERY = 100
-const UNTIMED_BATTERY = 82
 const DRAIN_PER_SECOND = 0.1
 const ECO_DRAIN_PER_SECOND = 0.05
-/** 00:12: seven and a half real minutes after 23:47. */
-export const NIGHT_SECONDS = 450
 
-interface FactInfo {
-  source: Source
-  /** The phrases it is about: together, they fit or they clash. Empty for the facts of no use. */
-  about: PointId[]
-}
-
-/** Every fact of the story, by its #fact tag. */
-export const FACTS: Record<string, FactInfo> = {
-  quiz: { source: 'hist', about: ['L2'] },
-  famille: { source: 'hist', about: ['L2'] },
-  chargeur: { source: 'hist', about: [] },
-  soiree: { source: 'hist', about: ['I2'] },
-  guirlande: { source: 'photo', about: [] },
-  selfie: { source: 'photo', about: ['I1'] },
-  gobelet: { source: 'photo', about: [] },
-  son: { source: 'vocal', about: ['L3'] },
-  avis: { source: 'vocal', about: [] },
-  rues: { source: 'carte', about: ['I3'] },
-  niveau: { source: 'carte', about: ['L1'] },
-  position: { source: 'carte', about: ['L1', 'L3'] },
-  etoiles: { source: 'carte', about: [] },
-  arret: { source: 'carte', about: ['I3'] },
-}
-
-/** For each point, the fact that would contradict its phrase. */
-const LYING_FACTS: Record<PointId, string> = {
-  L1: 'niveau', L2: 'famille', L3: 'son', I1: 'selfie', I2: 'soiree', I3: 'arret',
-}
-/** For each point, the fact that would be strange but true. */
-const ODD_FACTS: Record<PointId, string> = { ...LYING_FACTS, L1: 'position' }
-
-export function newGame(night: Night, timed: boolean): GameState {
+export function newGame(episode: Episode, night: Night, timed: boolean): GameState {
   return {
     night,
     timed,
-    battery: timed ? TIMED_BATTERY : UNTIMED_BATTERY,
+    battery: timed ? episode.batteries.timed : episode.batteries.untimed,
     elapsed: 0,
     eco: false,
     sources: [],
     heard: [],
-    proven: false,
+    proven: [],
     closed: [],
-    arrived: { leo: false, ines: false },
+    arrived: Object.fromEntries(episode.contacts.map(({ id }) => [id, false])),
     ending: null,
   }
 }
 
-export const speakerOf = (point: PointId): Contact => (point.startsWith('L') ? 'leo' : 'ines')
-
-/** The fact that contradicts tonight's lie. */
-export const lyingFact = (night: Night): string => LYING_FACTS[night.lie]
+/** Every lie of the night was found. */
+export const isProven = ({ night, proven }: GameState): boolean => night.lies.every((lie) => proven.includes(lie))
 
 /** What a contact answers to one of their phrases, faced with a fact. */
-export function answerTo(night: Night, phrase: PointId, factId: string): Answer {
+export function answerTo({ points, facts }: Episode, night: Night, phrase: PointId, factId: string): Answer {
+  const { lyingFact, oddFact } = points[phrase]
   const state = pointState(night, phrase)
-  if (state === 'lie' && factId === LYING_FACTS[phrase]) return 'dodge'
-  if (state === 'odd' && factId === ODD_FACTS[phrase]) return 'explain'
-  return Object.hasOwn(FACTS, factId) && FACTS[factId].about.includes(phrase) ? 'agree' : 'unrelated'
+  if (state === 'lie' && factId === lyingFact) return 'dodge'
+  if (state === 'odd' && factId === oddFact) return 'explain'
+  return Object.hasOwn(facts, factId) && facts[factId].about.includes(phrase) ? 'agree' : 'unrelated'
 }
 
 export function canAfford(s: GameState, cost: number): boolean {
   return cost < s.battery
 }
 
-/** With a time limit, Éco shows text only: no photo, sound, map or notice. */
-export function blockedByEco(s: GameState, source?: Source): boolean {
-  return s.timed && s.eco && source !== 'hist'
+/** With a time limit, Éco shows text only: no picture, sound, map or notice. */
+export function blockedByEco(episode: Episode, s: GameState, source?: Source): boolean {
+  return s.timed && s.eco && !episode.sources.some(({ id, textOnly }) => id === source && textOnly)
 }
 
-export function canCheck(s: GameState, source: Source, cost: number): boolean {
-  return !s.ending && !s.sources.includes(source) && canAfford(s, cost) && !blockedByEco(s, source)
+export function canCheck(episode: Episode, s: GameState, source: Source, cost: number): boolean {
+  return !s.ending && !s.sources.includes(source) && canAfford(s, cost) && !blockedByEco(episode, s, source)
 }
 
-/** Sending needs a phrase heard, a fact found, and someone not accused yet. */
-export function canConfront(s: GameState, phrase: PointId, factId: string): boolean {
+export const hasAccusationLeft = (episode: Episode, s: GameState): boolean => s.closed.length < episode.accusations
+
+/** Sending needs a phrase heard, a fact found, an accusation left, and someone not accused yet. */
+export function canConfront(episode: Episode, s: GameState, phrase: PointId, factId: string): boolean {
+  const { points, facts, prices } = episode
   return !s.ending
-    && !s.closed.includes(speakerOf(phrase))
+    && hasAccusationLeft(episode, s)
     && s.heard.includes(phrase)
-    && Object.hasOwn(FACTS, factId) && s.sources.includes(FACTS[factId].source)
-    && canAfford(s, CONFRONT_COST)
+    && !s.closed.includes(points[phrase].speaker)
+    && Object.hasOwn(facts, factId) && s.sources.includes(facts[factId].source)
+    && canAfford(s, prices.confront)
 }
 
+/** Once everyone has written. */
 export function canLeave(s: GameState): boolean {
-  return !s.ending && s.arrived.leo && s.arrived.ines
+  return !s.ending && Object.values(s.arrived).every(Boolean)
 }
 
-export function tick(s: GameState, seconds: number): GameState {
+export function tick(episode: Episode, s: GameState, seconds: number): GameState {
   if (s.ending || !s.timed) return s
   const drain = s.eco ? ECO_DRAIN_PER_SECOND : DRAIN_PER_SECOND
   const battery = Math.max(0, s.battery - drain * seconds)
   const elapsed = s.elapsed + seconds
-  const over = battery === 0 || elapsed >= NIGHT_SECONDS
+  const over = battery === 0 || elapsed >= episode.clock.seconds
   return { ...s, battery, elapsed, ending: over ? 'vu' : null }
 }
 
@@ -173,37 +119,37 @@ export function spend(s: GameState, cost: number): GameState {
   return { ...s, battery: s.battery - cost }
 }
 
-export function check(s: GameState, source: Source, cost: number): GameState {
-  if (!canCheck(s, source, cost)) return s
+export function check(episode: Episode, s: GameState, source: Source, cost: number): GameState {
+  if (!canCheck(episode, s, source, cost)) return s
   return { ...spend(s, cost), sources: [...s.sources, source] }
 }
 
 /** One accusation per person, whatever it brings. */
-export function confront(s: GameState, phrase: PointId, factId: string): GameState {
-  if (!canConfront(s, phrase, factId)) return s
+export function confront(episode: Episode, s: GameState, phrase: PointId, factId: string): GameState {
+  if (!canConfront(episode, s, phrase, factId)) return s
+  const isDodged = answerTo(episode, s.night, phrase, factId) === 'dodge'
   return {
-    ...spend(s, CONFRONT_COST),
-    proven: s.proven || answerTo(s.night, phrase, factId) === 'dodge',
-    closed: [...s.closed, speakerOf(phrase)],
+    ...spend(s, episode.prices.confront),
+    proven: isDodged ? [...s.proven, phrase] : s.proven,
+    closed: [...s.closed, episode.points[phrase].speaker],
   }
 }
 
-export function toggleEco(s: GameState): GameState {
+export function toggleEco({ prices }: Episode, s: GameState): GameState {
   if (s.ending) return s
   // Without a time limit, eco is only a display style.
   if (!s.eco || !s.timed) return { ...s, eco: !s.eco }
-  if (!canAfford(s, ECO_EXIT_COST)) return s
-  return { ...spend(s, ECO_EXIT_COST), eco: false }
+  if (!canAfford(s, prices.ecoExit)) return s
+  return { ...spend(s, prices.ecoExit), eco: false }
 }
 
 /** Always allowed below the price: the battery then dies on the way. */
 export function leave(s: GameState, to: Contact, cost: number): GameState {
   if (!canLeave(s)) return s
-  const honest: Contact = s.night.truth === 'A' ? 'leo' : 'ines'
   const lit = s.battery >= cost
   let ending: Ending
-  if (to !== honest) ending = 'arnaque'
-  else if (s.proven) ending = lit ? 'rentre' : 'eteint'
+  if (to !== s.night.right) ending = 'arnaque'
+  else if (isProven(s)) ending = lit ? 'rentre' : 'eteint'
   else ending = lit ? 'hasard' : 'vu'
   return { ...s, battery: Math.max(0, s.battery - cost), ending }
 }

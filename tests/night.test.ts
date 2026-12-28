@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { allNights, drawNight, pointState, POINTS } from '../src/game/night'
-import { FACTS, answerTo, lyingFact, speakerOf, type Answer, type Night } from '../src/game/rules'
+import { bus } from '../src/episodes/bus'
+import type { Night } from '../src/episodes/types'
+import { FLAVOURS, pointState } from '../src/game/night'
+import * as rules from '../src/game/rules'
+import type { Answer } from '../src/game/rules'
 
-const NIGHTS = allNights()
-const liarOf = (night: Night) => (night.truth === 'A' ? 'ines' : 'leo')
-const key = ({ truth, lie, oddLiar, oddHonest, versions }: Night) =>
-  [truth, lie, oddLiar, oddHonest, ...POINTS.map((point) => versions[point])].join('-')
+const { drawNight, facts: FACTS } = bus
+const NIGHTS = bus.allNights()
+const POINTS = Object.keys(bus.points)
+const answerTo = (night: Night, point: string, fact: string) => rules.answerTo(bus, night, point, fact)
+const speakerOf = (point: string) => bus.points[point].speaker
+const liarOf = (night: Night) => (night.right === 'leo' ? 'ines' : 'leo')
+const key = ({ right, lies, odds, versions }: Night) =>
+  [right, ...lies, ...odds, ...POINTS.map((point) => versions[point])].join('-')
 
 describe('the nights', () => {
   it('are 2 304, all different', () => {
@@ -16,10 +23,12 @@ describe('the nights', () => {
   it('give the liar a lie and an odd detail, and the other one an odd detail', () => {
     for (const night of NIGHTS) {
       const liar = liarOf(night)
-      expect(speakerOf(night.lie)).toBe(liar)
-      expect(speakerOf(night.oddLiar)).toBe(liar)
-      expect(night.oddLiar).not.toBe(night.lie)
-      expect(speakerOf(night.oddHonest)).not.toBe(liar)
+      const { lies: [lie], odds: [oddLiar, oddHonest] } = night
+      expect(night.lies).toHaveLength(1)
+      expect(speakerOf(lie)).toBe(liar)
+      expect(speakerOf(oddLiar)).toBe(liar)
+      expect(oddLiar).not.toBe(lie)
+      expect(speakerOf(oddHonest)).not.toBe(liar)
       expect(POINTS.map((point) => pointState(night, point)).sort()).toEqual(['lie', 'odd', 'odd', 'ok', 'ok', 'ok'].sort())
     }
   })
@@ -38,6 +47,40 @@ describe('the nights', () => {
   })
 })
 
+describe('the jokes', () => {
+  it('are drawn in the same call, as often each with every night', () => {
+    const drawn = new Map<string, number[]>()
+    const total = NIGHTS.length * FLAVOURS
+    for (let i = 0; i < total; i++) {
+      const night = drawNight(() => (i + 0.5) / total)
+      drawn.set(key(night), [...drawn.get(key(night)) ?? [], night.flavour])
+    }
+    expect(drawn.size).toBe(NIGHTS.length)
+    for (const [night, flavours] of drawn) expect(flavours, night).toEqual([0, 1, 2])
+  })
+})
+
+describe('the code of a night', () => {
+  it('gives who is real, the lie, the odd details and the versions', () => {
+    expect(bus.parseNight('B-L1-L3-I2-121212')).toEqual({
+      right: 'ines', lies: ['L1'], odds: ['L3', 'I2'], versions: { L1: 1, L2: 2, L3: 1, I1: 2, I2: 1, I3: 2 }, flavour: 0,
+    })
+  })
+
+  it('may end with the jokes', () => {
+    for (const flavour of [0, 1, 2]) {
+      expect(bus.parseNight(`A-I3-I1-L2-212121-${flavour}`)).toEqual({ ...bus.parseNight('A-I3-I1-L2-212121'), flavour })
+    }
+  })
+
+  it.each([
+    '', 'A-hist', 'A-L1-L3-I2-121212', 'B-L1-L1-I2-121212', 'B-L1-L3-I2-121213', 'b-L1-L3-I2-121212', 'B-L1-L3-I2-12121',
+    'B-L1-L3-I2-121212-3', 'B-L1-L3-I2-121212-', 'B-L1-L3-I2-121212-1-1', 'B-L1-L3-I2-121212-01', ' B-L1-L3-I2-121212',
+  ])('is ignored when it means nothing: « %s »', (code) => {
+    expect(bus.parseNight(code)).toBeUndefined()
+  })
+})
+
 describe('answers', () => {
   it('one pair dodges and two explain, on every night', () => {
     for (const night of NIGHTS) {
@@ -49,23 +92,23 @@ describe('answers', () => {
       expect(count.explain).toBe(2)
       // Ten pairs on the same subject, less the three above.
       expect(count.agree).toBe(7)
-      expect(answerTo(night, night.lie, lyingFact(night))).toBe('dodge')
+      expect(answerTo(night, night.lies[0], bus.points[night.lies[0]].lyingFact)).toBe('dodge')
     }
   })
 
   const versions = { L1: 1, L2: 1, L3: 1, I1: 1, I2: 1, I3: 1 } as const
 
   it('separates the two facts of Léo\'s place', () => {
-    const lie: Night = { truth: 'B', lie: 'L1', oddLiar: 'L2', oddHonest: 'I1', versions }
+    const lie: Night = { right: 'ines', lies: ['L1'], odds: ['L2', 'I1'], versions, flavour: 0 }
     expect(answerTo(lie, 'L1', 'niveau')).toBe('dodge')
     expect(answerTo(lie, 'L1', 'position')).toBe('agree')
-    const odd: Night = { truth: 'B', lie: 'L2', oddLiar: 'L1', oddHonest: 'I1', versions }
+    const odd: Night = { right: 'ines', lies: ['L2'], odds: ['L1', 'I1'], versions, flavour: 0 }
     expect(answerTo(odd, 'L1', 'niveau')).toBe('agree')
     expect(answerTo(odd, 'L1', 'position')).toBe('explain')
   })
 
   it('never names the liar by answering differently to the lying fact elsewhere', () => {
-    const night: Night = { truth: 'A', lie: 'I3', oddLiar: 'I1', oddHonest: 'L3', versions }
+    const night: Night = { right: 'leo', lies: ['I3'], odds: ['I1', 'L3'], versions, flavour: 0 }
     expect(answerTo(night, 'I3', 'arret')).toBe('dodge')
     expect(answerTo(night, 'I1', 'arret')).toBe('unrelated')
     expect(answerTo(night, 'I2', 'arret')).toBe('unrelated')

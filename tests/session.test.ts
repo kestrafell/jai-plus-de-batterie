@@ -1,20 +1,23 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CONFRONT_COST, type Contact, type Night, type PointId } from '../src/game/rules'
+import { bus } from '../src/episodes/bus'
+import type { Contact, Night, PointId } from '../src/episodes/types'
 import { Session, type View } from '../src/game/session'
 import { Story } from '../src/story/story'
 
+const CONFRONT_COST = bus.prices.confront
+
 /** Inès lies about where they met, her photo is odd. Léo's position is odd. */
 const NIGHT: Night = {
-  truth: 'A', lie: 'I2', oddLiar: 'I1', oddHonest: 'L1', versions: { L1: 1, L2: 2, L3: 1, I1: 2, I2: 1, I3: 2 },
+  right: 'leo', lies: ['I2'], odds: ['I1', 'L1'], versions: { L1: 1, L2: 2, L3: 1, I1: 2, I2: 1, I3: 2 }, flavour: 0,
 }
 
-const session = (timed = true, night = NIGHT) => new Session(night, timed)
+const session = (timed = true, night = NIGHT) => new Session(bus, night, timed)
 
 function run(s: Session, seconds: number) {
   for (let i = 0; i < seconds; i++) s.advance(1)
 }
 
-const texts = (knot: string, night = NIGHT) => new Story(night).play(knot).map((line) => line.text)
+const texts = (knot: string, night = NIGHT) => new Story(bus, night).play(knot).map((line) => line.text)
 const said = (view: View, thread: keyof View['threads']) => view.threads[thread].map((line) => line.text)
 const keys = (s: Session) => s.view().options.map((option) => option.key)
 const option = (s: Session, key: string) => s.view().options.find((o) => o.key === key)
@@ -314,7 +317,7 @@ describe.each([true, false])('a source brings the message it is about, timed: %s
 
 describe('phrases and facts', () => {
   it('shows the decor from the start', () => {
-    expect(session().view().decor).toEqual(new Story(NIGHT).play('decor'))
+    expect(session().view().decor).toEqual(new Story(bus, NIGHT).play('decor'))
   })
 
   it('hears two phrases with their message, the four others with their question', () => {
@@ -374,7 +377,7 @@ describe('confronting', () => {
     const before = s.view()
     expect(s.confront('ines', 'I2', 'soiree')).toBe(true)
     const view = s.view()
-    expect(view.state).toMatchObject({ proven: true, battery: before.state.battery - CONFRONT_COST, closed: ['ines'] })
+    expect(view.state).toMatchObject({ proven: ['I2'], battery: before.state.battery - CONFRONT_COST, closed: ['ines'] })
     const added = view.threads.ines.slice(before.threads.ines.length).filter(({ text }) => !texts('ines_1').includes(text))
     expect(added.map(({ from }) => from)).toEqual(['moi', 'moi', 'ines', 'ines'])
     expect(added[0].text).toContain(before.phrases.ines[0].text)
@@ -407,7 +410,7 @@ describe('confronting', () => {
     s.act('photo')
     expect(s.confront('ines', 'I1', 'selfie')).toBe(true)
     expect(said(s.view(), 'ines').slice(-2)).toEqual([...texts('explique_I1'), ...texts('stop_ines')])
-    expect(s.view().state).toMatchObject({ proven: false, closed: ['ines'] })
+    expect(s.view().state).toMatchObject({ proven: [], closed: ['ines'] })
   })
 
   it.each([
@@ -418,7 +421,7 @@ describe('confronting', () => {
     s.confront('leo', 'L2', fact)
     expect(said(s.view(), 'leo').slice(-2)).toEqual([texts(knot)[0], ...texts('stop_leo')])
     const before = s.view()
-    expect(before.state).toMatchObject({ proven: false, closed: ['leo'], ending: null })
+    expect(before.state).toMatchObject({ proven: [], closed: ['leo'], ending: null })
     expect(before.confronting).toEqual({
       leo: { cost: CONFRONT_COST, enabled: false, reason: 'Léo ne répond plus aux accusations' },
       ines: { cost: CONFRONT_COST, enabled: true },
@@ -443,6 +446,18 @@ describe('confronting', () => {
       leo: { cost: CONFRONT_COST, enabled: true },
       ines: { cost: CONFRONT_COST, enabled: false, reason: 'Pas encore de message' },
     })
+  })
+
+  it('says when no accusation is left at all', () => {
+    const s = new Session({ ...bus, accusations: 1 }, NIGHT, false)
+    s.act('hist')
+    expect(s.confront('leo', 'L2', 'chargeur')).toBe(true)
+    s.act('ines_ou')
+    expect(s.view().confronting).toMatchObject({
+      leo: { enabled: false, reason: 'Léo ne répond plus aux accusations' },
+      ines: { enabled: false, reason: 'Tu n\'as plus d\'accusation' },
+    })
+    expect(s.confront('ines', 'I2', 'soiree')).toBe(false)
   })
 
   it('refuses once the night is over', () => {
@@ -492,11 +507,11 @@ describe.each([true, false])('endings, timed: %s', (timed) => {
     }
     expect(s.view().state.battery < 15).toBe(dark)
     s.act(`partir_${to}`)
-    const walk = new Story(NIGHT).choose('actions', `partir_${to}`).map((line) => line.text)
+    const walk = new Story(bus, NIGHT).choose('actions', `partir_${to}`).map((line) => line.text)
     const stopped = ending === 'vu' ? texts('ecran_eteint') : []
     const view = s.view()
-    expect(view.state).toMatchObject({ ending, proven: proof })
-    const end = new Story(NIGHT)
+    expect(view.state).toMatchObject({ ending, proven: proof ? ['I2'] : [] })
+    const end = new Story(bus, NIGHT)
     end.play('nuit_0')
     expect(view.epilogue.map((line) => line.text))
       .toEqual([...walk, ...stopped, ...end.play(`fin_${ending}`).map((line) => line.text)])
@@ -530,7 +545,9 @@ describe('subscribers', () => {
     const before = structuredClone(s.view())
     const view = s.view()
     view.state.battery = 0
-    view.state.night.truth = 'B'
+    view.state.night.right = 'ines'
+    view.state.night.lies.push('L1')
+    view.state.proven.push('L1')
     view.state.sources.push('hist')
     view.state.heard.push('L1')
     view.decor.length = 0

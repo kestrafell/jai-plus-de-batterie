@@ -2,16 +2,18 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import type { Ending, Truth } from '../src/game/rules'
-import { allNights } from '../src/game/night'
+import { bus } from '../src/episodes/bus'
+import { campusMap, endPanel, liarPanel, portrait, streetScene, type Plan } from '../src/episodes/bus/art'
+import { readPlan } from '../src/episodes/bus/map'
+import type { Ending, Night } from '../src/episodes/types'
 import { Story } from '../src/story/story'
-import { campusMap, endPanel, liarPanel, portrait, streetScene, type Plan } from '../src/ui/art'
-import { readPlan } from '../src/ui/map'
 import { soundsOf } from '../src/ui/sound'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string) => readFileSync(root + path, 'utf8')
-const UI = readdirSync(`${root}src/ui`).map((name) => `src/ui/${name}`)
+/** Everything that may write on the screen, or did once. */
+const UI = ['ui', 'episodes', 'game', 'story'].flatMap((folder) => readdirSync(`${root}src/${folder}`, { recursive: true })
+  .map((name) => `src/${folder}/${name}`)).filter((path) => /\.(ts|css)$/.test(path))
 
 const FONT = 'node_modules/@fontsource/patrick-hand/'
 
@@ -69,7 +71,7 @@ describe('the font', () => {
     const drawn = charactersOf(readFileSync(`${root}${FONT}files/patrick-hand-latin-400-normal.woff2`))
     const served = servedBy(read(`${FONT}latin.css`))
     // Whole files, comments included: more than what is shown, never less.
-    const written = ['story/nuit.ink', 'src/main.ts', 'index.html', ...UI].map(read).join('') + '«»éèêàçïœŒ€’\u00a0'
+    const written = ['story/bus.ink', 'src/main.ts', 'index.html', ...UI].map(read).join('') + '«»éèêàçïœŒ€’\u00a0'
     const missing = [...new Set(written)].filter((character) => {
       const code = character.codePointAt(0)!
       return character !== '\n' && !(drawn.has(code) && served(code))
@@ -85,12 +87,12 @@ const PLANS: Plan[] = ([1, 2] as const).flatMap((closedLevel) =>
       ([null, street === 'port' ? 'lilas' : 'port'] as const).map((movedTo) => ({ closedLevel, leo, stop: { street, movedTo } })))))
 
 describe('the map', () => {
-  const factsOf = (night: ReturnType<typeof allNights>[number]) =>
-    new Story(night).play('check_carte').flatMap(({ fact, text }) => (fact ? [{ id: fact, source: 'carte' as const, text }] : []))
+  const factsOf = (night: Night) =>
+    new Story(bus, night).play('check_carte').flatMap(({ fact, text }) => (fact ? [{ id: fact, source: 'carte' as const, text }] : []))
 
   it('draws what the facts say, on every night that changes them', () => {
     const seen = new Map<string, number>()
-    for (const night of allNights()) {
+    for (const night of bus.allNights()) {
       // L2, L3, I1 and I2 change nothing on the map.
       const { versions: v } = night
       if (v.L2 + v.L3 + v.I1 + v.I2 !== 4) continue
@@ -121,7 +123,7 @@ describe('the map', () => {
 
 describe('the voice message', () => {
   it('has a caption of its own for each version, and sounds in the same order', () => {
-    const captions = [...read('story/nuit.ink').matchAll(/#fact:son #caption:(.*)$/gm)].map(([, caption]) => caption)
+    const captions = [...read('story/bus.ink').matchAll(/#fact:son #caption:(.*)$/gm)].map(([, caption]) => caption)
     expect(captions).toHaveLength(4)
     expect(new Set(captions).size).toBe(4)
     const sounds = captions.map((caption) => soundsOf(caption))
@@ -145,18 +147,18 @@ describe('the drawings', () => {
   })
 
   it('has one panel per ending, and per truth where the text differs', () => {
-    const both = (ending: Ending) => (['A', 'B'] as Truth[]).map((truth) => endPanel(ending, truth))
+    const both = (ending: Ending) => bus.contacts.map(({ id }) => endPanel(ending, id))
     const panels = [...both('rentre'), ...both('eteint'), ...both('hasard'), ...both('arnaque'), ...both('vu')]
     expect(new Set(panels).size).toBe(9)
-    expect(endPanel('vu', 'A')).toBe(endPanel('vu', 'B'))
-    expect(liarPanel('A')).not.toBe(liarPanel('B'))
+    expect(endPanel('vu', 'leo')).toBe(endPanel('vu', 'ines'))
+    expect(liarPanel('leo')).not.toBe(liarPanel('ines'))
   })
 
   it('is made of plain lines and flat colours, hidden from screen readers', () => {
     const endings: Ending[] = ['rentre', 'eteint', 'hasard', 'arnaque', 'vu']
     const all = [
-      portrait('leo'), portrait('ines'), streetScene(), ...PLANS.map(campusMap), liarPanel('A'), liarPanel('B'),
-      ...endings.flatMap((ending) => [endPanel(ending, 'A'), endPanel(ending, 'B')]),
+      portrait('leo'), portrait('ines'), streetScene(), ...PLANS.map(campusMap), liarPanel('leo'), liarPanel('ines'),
+      ...endings.flatMap((ending) => [endPanel(ending, 'leo'), endPanel(ending, 'ines')]),
     ].join('')
     expect(all).not.toMatch(/undefined|NaN|gradient|filter|<image|https?:/i)
     // Signs are drawings inside a drawing, which hides them too.

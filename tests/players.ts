@@ -1,21 +1,44 @@
-/** The simulated players of the balance tests, on the real Session. */
-import { allNights } from '../src/game/night'
-import {
-  CONFRONT_COST, FACTS, answerTo, speakerOf,
-  type Contact, type Night, type PointId, type Source,
-} from '../src/game/rules'
+/** The simulated players of the balance tests, on the real Session. They can play any episode. */
+import type { Contact, Episode, Night, PointId, Source } from '../src/episodes/types'
+import { answerTo, isProven } from '../src/game/rules'
 import { Session, type View } from '../src/game/session'
+import { Story } from '../src/story/story'
 
 export const MODES = [{ timed: true }, { timed: false }]
-export const NIGHTS = allNights()
-export const SOURCES: Source[] = ['hist', 'photo', 'vocal', 'carte']
-/** The question that brings each phrase. The two others come by themselves. */
-export const QUESTIONS: Partial<Record<PointId, string>> = { L1: 'leo_ou', L3: 'leo_quand', I2: 'ines_ou', I3: 'ines_arret' }
 
-/** They come with time, or with their source. */
-const LATE: PointId[] = ['L2', 'I1']
+interface Questions {
+  /** The question that brings each phrase. The other phrases come by themselves. */
+  byPoint: Partial<Record<PointId, string>>
+  /** To whom each question is. */
+  to: Record<string, Contact>
+  /** When the last phrase that comes by itself has come. */
+  lastSeconds: number
+}
 
-const honest = (night: Night): Contact => (night.truth === 'A' ? 'leo' : 'ines')
+/** Read from the story once: thousands of games ask for them. */
+const asked = new Map<Episode, Questions>()
+
+export function questionsOf(episode: Episode): Questions {
+  const questions = asked.get(episode) ?? readQuestions(episode)
+  asked.set(episode, questions)
+  return questions
+}
+
+function readQuestions(episode: Episode): Questions {
+  const story = new Story(episode, episode.allNights()[0])
+  const byPoint: Questions['byPoint'] = {}
+  const to: Questions['to'] = {}
+  for (const { id } of episode.contacts) {
+    for (const { key, text } of story.options(id)) {
+      const phrases = story.choose(id, key).flatMap(({ phrase }) => phrase ?? [])
+      for (const phrase of phrases) byPoint[phrase] = key
+      // « Attends-moi » asks nothing.
+      if (text.endsWith('?')) to[key] = id
+    }
+  }
+  const late = episode.arrivals.filter(({ knot }) => story.play(knot).some(({ phrase }) => phrase))
+  return { byPoint, to, lastSeconds: Math.max(0, ...late.map(({ seconds }) => seconds)) }
+}
 
 /** Mulberry32: the same games at each run. */
 function seeded(seed: number): () => number {
@@ -47,7 +70,7 @@ export const randomTaps = (leaves: boolean): Player => (session, _night, rng) =>
     const taken: (() => void)[] = view.options
       .filter(({ enabled, action }) => enabled && (leaves || action.kind !== 'leave'))
       .map(({ key }) => () => session.act(key))
-    for (const to of ['leo', 'ines'] as const) {
+    for (const { id: to } of session.episode.contacts) {
       if (view.confronting[to].enabled && view.phrases[to].length > 0 && view.facts.length > 0) {
         taken.push(() => void session.confront(to, pick(rng, view.phrases[to]).id, pick(rng, view.facts).id))
       }
@@ -58,13 +81,14 @@ export const randomTaps = (leaves: boolean): Player => (session, _night, rng) =>
   }
 }
 
-/** What a player does with the pairs in front of them. Tells whether they are now sure of the lie. */
-type Judge = (session: Session, night: Night, rng: () => number, read: (thinking: number) => void) => boolean
+/**
+ * What a player does with the pairs in front of them. Adds to `unmasked` whoever they caught lying,
+ * and stops once only one person is left.
+ */
+type Judge = (session: Session, night: Night, rng: () => number, read: (thinking: number) => void, unmasked: Contact[]) => void
 
-/** The price of the departure, kept when opening a source. A question only keeps enough for a pair. */
-const KEPT = Math.max(15, CONFRONT_COST)
-/** Real questions, in the words of the player: nothing says yet which ones will matter. */
-const ASKED = [...Object.values(QUESTIONS), 'ines_numero']
+/** Each of the others lies: the last one left is there. */
+const isSure = ({ episode }: Session, unmasked: Contact[]) => unmasked.length === episode.contacts.length - 1
 
 interface Step { source: Source; questions: string[] }
 
@@ -72,36 +96,41 @@ interface Method {
   /** Characters read per second. */
   reading: number
   makeJudge: () => Judge
-  steps: (rng: () => number) => Step[]
-  /** Battery kept when opening a source. */
-  kept: number
+  steps: (episode: Episode, rng: () => number) => Step[]
+  /** Keeps enough for the departure when opening a source. A question only keeps enough for a pair. */
+  keepsDeparture: boolean
   /** Knows which source and question are about whom, and which phrases come late. */
   planned: boolean
 }
 
 /** Sources in any order, and two questions after each. */
-function improvised(rng: () => number): Step[] {
-  const questions = shuffled(rng, ASKED)
-  return shuffled(rng, SOURCES).map((source) => ({ source, questions: questions.splice(0, 2) }))
+function improvised(episode: Episode, rng: () => number): Step[] {
+  // Real questions, in the words of the player: nothing says yet which ones will matter.
+  const questions = shuffled(rng, Object.keys(questionsOf(episode).to))
+  return shuffled(rng, episode.sources).map(({ id }) => ({ source: id, questions: questions.splice(0, 2) }))
 }
 
-const speakersOf = (source: Source): Contact[] =>
-  Object.values(FACTS).filter((fact) => fact.source === source).flatMap(({ about }) => about.map(speakerOf))
+const pointsOf = ({ facts }: Episode, source: Source): PointId[] =>
+  Object.values(facts).filter((fact) => fact.source === source).flatMap(({ about }) => about)
 
 /** Sources in this order, each with the questions it can answer. */
-export const planOf = (order: Source[]) => (): Step[] => order.map((source) => ({
-  source,
-  questions: Object.keys(QUESTIONS).flatMap((point) =>
-    Object.values(FACTS).some((fact) => fact.source === source && fact.about.includes(point as PointId))
-      ? QUESTIONS[point as PointId]! : []),
-}))
+export const planOf = (order: Source[]) => (episode: Episode): Step[] => order.map((source) => {
+  const { byPoint } = questionsOf(episode)
+  const useful = pointsOf(episode, source)
+  return { source, questions: Object.keys(episode.points).flatMap((point) => (useful.includes(point) && byPoint[point]) || []) }
+})
 
 /**
  * Reads everything, opens sources, asks, then judges what is on screen.
- * Sure of the lie, leaves for the other one. Otherwise, leaves for one of the two.
+ * Leaves for someone they have not caught lying: the right one when they caught all the others.
  */
-const player = ({ reading, makeJudge, steps, kept, planned }: Method): Player => (session, night, rng) => {
+const player = ({ reading, makeJudge, steps, keepsDeparture, planned }: Method): Player => (session, night, rng) => {
+  const { episode } = session
+  const { confront } = episode.prices
+  const { to: askedTo, lastSeconds } = questionsOf(episode)
+  const speakerOf = (point: PointId) => episode.points[point].speaker
   const judge = makeJudge()
+  const unmasked: Contact[] = []
   const view = () => session.view()
   let known = 0
   const read = (thinking: number) => {
@@ -122,23 +151,24 @@ const player = ({ reading, makeJudge, steps, kept, planned }: Method): Player =>
   const useless = (who: Contact[]) => planned && who.every((contact) => view().state.closed.includes(contact))
 
   read(15)
-  let sure = false
-  for (const { source, questions } of steps(rng)) {
-    if (useless(speakersOf(source))) continue
-    buy(source, kept)
-    for (const question of questions) {
-      if (!useless([question.startsWith('leo') ? 'leo' : 'ines'])) buy(question, CONFRONT_COST)
-    }
-    sure = judge(session, night, rng, read)
-    if (sure) break
+  const departure = Math.max(0, ...view().options.filter(({ action }) => action.kind === 'leave').map(({ cost }) => cost))
+  for (const { source, questions } of steps(episode, rng)) {
+    if (useless(pointsOf(episode, source).map(speakerOf))) continue
+    buy(source, keepsDeparture ? Math.max(departure, confront) : confront)
+    for (const question of questions) if (!useless([askedTo[question]])) buy(question, confront)
+    judge(session, night, rng, read, unmasked)
+    if (isSure(session, unmasked)) break
   }
-  if (!sure) {
+  if (!isSure(session, unmasked)) {
     // For a phrase that comes late, unless its source has already brought it.
-    if (planned) while (timeLeft(session, 121) && !LATE.every((point) => view().state.heard.includes(point))) wait(session, 1)
+    const late = Object.keys(episode.points).filter((point) => !questionsOf(episode).byPoint[point])
+    if (planned) while (timeLeft(session, lastSeconds + 1) && !late.every((point) => view().state.heard.includes(point))) wait(session, 1)
     else wait(session, 20)
-    sure = judge(session, night, rng, read)
+    judge(session, night, rng, read, unmasked)
   }
-  session.act(`partir_${sure ? honest(night) : pick(rng, ['leo', 'ines'])}`)
+  const left = pick(rng, episode.contacts.filter(({ id }) => !unmasked.includes(id))).id
+  const leave = view().options.find(({ action }) => action.kind === 'leave' && action.to === left)
+  if (leave) session.act(leave.key)
 }
 
 function timeLeft(session: Session, until: number): boolean {
@@ -148,7 +178,7 @@ function timeLeft(session: Session, until: number): boolean {
 
 /** Every pair on screen, the oldest first. */
 function pairsOf({ phrases, facts }: View): [PointId, string][] {
-  return [...phrases.leo, ...phrases.ines].flatMap(({ id }) => facts.map((fact): [PointId, string] => [id, fact.id]))
+  return Object.values(phrases).flat().flatMap(({ id }) => facts.map((fact): [PointId, string] => [id, fact.id]))
 }
 
 interface Skill {
@@ -164,84 +194,71 @@ const SLIP = 0.05
 /** Sends what seems to clash. The test knows the answer, the player only suspects it. */
 const attentive = ({ notices, fooled }: Skill) => (): Judge => {
   const judged = new Set<string>()
-  return (session, night, rng, read) => {
+  return (session, night, rng, read, unmasked) => {
+    const { episode } = session
     const send = ([phrase, fact]: [PointId, string]) => {
+      const { speaker } = episode.points[phrase]
       wait(session, 10)
-      const sent = session.confront(speakerOf(phrase), phrase, fact)
+      const sent = session.confront(speaker, phrase, fact)
       read(5)
-      return sent && answerTo(night, phrase, fact) === 'dodge' && rng() >= SLIP
+      if (sent && answerTo(episode, night, phrase, fact) === 'dodge' && rng() >= SLIP) unmasked.push(speaker)
     }
     const pairs = pairsOf(session.view())
-    if (pairs.length > 0 && rng() < SLIP && send(pick(rng, pairs))) return true
+    if (pairs.length > 0 && rng() < SLIP) send(pick(rng, pairs))
     for (const pair of pairs) {
+      if (isSure(session, unmasked)) return
       const key = pair.join('+')
-      if (judged.has(key) || session.view().state.closed.includes(speakerOf(pair[0]))) continue
+      if (judged.has(key) || session.view().state.closed.includes(episode.points[pair[0]].speaker)) continue
       judged.add(key)
-      const answer = answerTo(night, ...pair)
+      const answer = answerTo(episode, night, ...pair)
       const seems = answer === 'dodge' ? notices : answer === 'explain' ? fooled : 0
-      if (rng() < seems && send(pair)) return true
+      if (rng() < seems) send(pair)
     }
-    return false
   }
 }
 
-/** Facts that only link two others. */
-const LINKS = ['quiz', 'rues']
-
-/** Never judges: sends every pair on the same subject, and always recognises the dodge. */
-const matching = (ignored: (phrase: PointId, fact: string) => boolean) => (): Judge => (session, night, _rng, read) => {
-  for (const [phrase, fact] of pairsOf(session.view())) {
-    if (!FACTS[fact].about.includes(phrase)) continue
-    if (ignored(phrase, fact)) continue
-    if (!session.confront(speakerOf(phrase), phrase, fact)) continue
-    read(3)
-    if (answerTo(night, phrase, fact) === 'dodge') return true
+/** Never judges: sends every pair on the same subject, but for those it ignores, and always recognises the dodge. */
+export const matching = (ignores: (phrase: PointId, fact: string) => boolean = () => false) => (): Judge =>
+  (session, night, _rng, read, unmasked) => {
+    const { episode } = session
+    for (const [phrase, fact] of pairsOf(session.view())) {
+      if (isSure(session, unmasked)) return
+      const { speaker } = episode.points[phrase]
+      if (!episode.facts[fact].about.includes(phrase) || ignores(phrase, fact)) continue
+      if (!session.confront(speaker, phrase, fact)) continue
+      read(3)
+      if (answerTo(episode, night, phrase, fact) === 'dodge') unmasked.push(speaker)
+    }
   }
-  return false
-}
 
-const improviser = (reading: number, makeJudge: () => Judge) =>
-  player({ reading, makeJudge, steps: improvised, kept: KEPT, planned: false })
+export const improviser = (reading: number, makeJudge: () => Judge) =>
+  player({ reading, makeJudge, steps: improvised, keepsDeparture: true, planned: false })
 
 export const careful = (notices: number) => improviser(15, attentive({ notices, fooled: 0.2 }))
 export const average = improviser(10, attentive({ notices: 0.5, fooled: 0.3 }))
 /** Careful, and knows by now which question goes with which source. */
 export const carefulPlanner = (order: Source[]) =>
-  player({ reading: 15, makeJudge: attentive({ notices: 0.85, fooled: 0.2 }), steps: planOf(order), kept: KEPT, planned: true })
+  player({ reading: 15, makeJudge: attentive({ notices: 0.85, fooled: 0.2 }), steps: planOf(order), keepsDeparture: true, planned: true })
 
-const sevenPairs = matching((phrase, fact) => LINKS.includes(fact) || (phrase === 'L3' && fact === 'position'))
 /** Never judges either, but plays in the best order and only keeps enough to send a pair. */
-export const matchingPlanner = (order: Source[]) =>
-  player({ reading: 15, makeJudge: sevenPairs, steps: planOf(order), kept: CONFRONT_COST, planned: true })
-
-/** Three readings of « the same subject », from the widest to the one that already knows how the game is made, then a plan. */
-export const MATCHERS = {
-  'every pair the game itself calls related': improviser(15, matching(() => false)),
-  'all but the facts that only link two others': improviser(15, matching((_phrase, fact) => LINKS.includes(fact))),
-  'only the seven pairs that can hold a lie or an odd detail': improviser(15, sevenPairs),
-  'the same seven pairs, sources in the best order': matchingPlanner(['hist', 'photo', 'vocal', 'carte']),
-}
+export const matchingPlanner = (order: Source[], ignores?: (phrase: PointId, fact: string) => boolean) =>
+  player({ reading: 15, makeJudge: matching(ignores), steps: planOf(order), keepsDeparture: false, planned: true })
 
 /** One night in `step`, which shares no factor with the way nights are listed. Same draws at each run. */
-export function play(simulated: Player, timed: boolean, step: number) {
+export function play(episode: Episode, simulated: Player, timed: boolean, step: number) {
+  const nights = episode.allNights()
   let proven = 0
   let home = 0
   let both = 0
   let games = 0
-  for (let i = 0; i < NIGHTS.length; i += step) {
-    const session = new Session(NIGHTS[i], timed)
-    simulated(session, NIGHTS[i], seeded(i + 1))
+  for (let i = 0; i < nights.length; i += step) {
+    const session = new Session(episode, nights[i], timed)
+    simulated(session, nights[i], seeded(i + 1))
     const { state } = session.view()
     games++
-    if (state.proven) proven++
+    if (isProven(state)) proven++
     if (['rentre', 'eteint', 'hasard'].includes(state.ending ?? '')) home++
     if (['rentre', 'eteint'].includes(state.ending ?? '')) both++
   }
   return { proven: proven / games, home: home / games, both: both / games }
 }
-
-/**
- * Share of the nights where trying every pair, without judging, may bring home with a proof.
- * One guess among the liar's three phrases gives a third. The limit was chosen with the measures known.
- */
-export const MATCHER_LIMIT = 0.36

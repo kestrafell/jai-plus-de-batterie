@@ -1,22 +1,14 @@
-import type { Ending } from '../game/rules'
+import { EPISODES } from '../episodes'
+import type { Ending, EpisodeId } from '../episodes/types'
 
 export interface Settings {
   timed: boolean
   contrast: boolean
   reducedMotion: boolean
   sound: boolean
-  /** Endings already seen, each once. */
-  endings: Ending[]
+  /** Endings already seen in each night, each once. */
+  endings: Record<EpisodeId, Ending[]>
 }
-
-export const ENDING_TITLES: Record<Ending, string> = {
-  arnaque: 'Arnaqué',
-  rentre: 'Rentré',
-  eteint: 'Rentré, éteint',
-  hasard: 'Rentré, sans savoir',
-  vu: 'Vu',
-}
-export const ENDINGS = Object.keys(ENDING_TITLES) as Ending[]
 
 const STORAGE_KEY = 'bouge-pas'
 
@@ -25,14 +17,23 @@ export function loadSettings(): Settings {
   const stored = readStorage()
   const flag = (name: string, fallback: boolean) =>
     typeof stored[name] === 'boolean' ? stored[name] : fallback
-  const seen = Array.isArray(stored.endings) ? stored.endings : []
   return {
     timed: flag('timed', true),
     contrast: flag('contrast', matchMedia('(prefers-contrast: more)').matches),
     reducedMotion: flag('reducedMotion', matchMedia('(prefers-reduced-motion: reduce)').matches),
     sound: flag('sound', true),
-    endings: ENDINGS.filter((ending) => seen.includes(ending)),
+    endings: readEndings(stored.endings),
   }
+}
+
+/** Unknown nights and endings are left out. */
+function readEndings(stored: unknown): Settings['endings'] {
+  // Before there were several nights, this was the list of the first one.
+  const seen = Array.isArray(stored) ? { [EPISODES[0].id]: stored } : Object(stored) as Record<string, unknown>
+  return Object.fromEntries(EPISODES.map(({ id, endings }) => {
+    const list = Object.hasOwn(seen, id) ? seen[id] : []
+    return [id, (Object.keys(endings) as Ending[]).filter((ending) => Array.isArray(list) && list.includes(ending))]
+  }))
 }
 
 export function saveSettings(settings: Settings): void {
