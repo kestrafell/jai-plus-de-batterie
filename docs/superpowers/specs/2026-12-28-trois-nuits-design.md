@@ -1,6 +1,6 @@
 # Trois nuits : document de conception
 
-28 décembre 2026. Statut : à valider. Remplace le brouillon du même nom, écrit avant la nouvelle nuit 1.
+28 décembre 2026. Statut : validé le 28 décembre 2026. Remplace le brouillon du même nom, écrit avant la nouvelle nuit 1.
 `2026-12-28-nuit-1-confronter-design.md` fait référence pour tout ce qui n'est pas dit ici.
 
 ## 1. Intention
@@ -26,7 +26,7 @@ Dimanche 18 juillet 2027, 02:10. Le dernier concert est fini, ton groupe s'est p
 - **Karim**, le covoiturage, au parking nord ;
 - **Info Festival**, un compte, devant une navette à la porte sud.
 
-**Règle affichée :** « Trois personnes disent t'attendre. Une seule est vraiment là. Les deux autres se trahissent, chacune par une phrase fausse. Attention, chacun parle aussi des autres, et un témoin peut se tromper. »
+**Règle affichée :** « Trois personnes disent t'attendre. Une seule est vraiment là. Les deux autres se trahissent, chacune par une phrase fausse. Attention, chacun parle aussi des autres, et un témoin peut se tromper. Un détail bizarre peut être vrai. Tu as deux accusations en tout. »
 
 Ne pas être là n'est pas toujours une arnaque. Zoé s'est peut-être endormie chez des inconnus, Karim est parti sans oser le dire, le compte vend une navette à 4,90 €. Aucun fait ne confirme jamais que quelqu'un est présent.
 
@@ -49,13 +49,13 @@ Les faits du téléphone sont toujours vrais. Les témoins, non.
 - **Deux phrases qui se contredisent** montrent gratuitement que l'un des deux a tort, mais pas lequel. Il faut un fait pour trancher.
 - **Deux phrases qui s'accordent** sont bon signe, pas une preuve : elles peuvent être fausses ensemble.
 - **Démasquer quelqu'un innocente ses autres phrases**, puisqu'il n'en a qu'une fausse. Son témoignage devient alors solide. C'est la clé de la nuit.
-- **On renvoie une phrase et un fait**, comme avant. La phrase d'un témoin ne compte pas comme fait : l'écran le dit et ne prend rien.
+- **On renvoie une phrase et un fait**, comme avant. La phrase d'un témoin ne compte pas comme fait : l'écran la rappelle à titre d'indice, mais on ne peut pas l'envoyer.
 - **Deux accusations pour toute la nuit**, une par personne au plus. La preuve complète demande de démasquer les deux absents.
-- Chacun garde un détail bizarre, mais vrai. Il ne porte jamais sur un sujet partagé, sinon il brouillerait les deux récits.
+- Une phrase personnelle vraie est bizarre une fois sur deux. Un sujet partagé ne l'est jamais, sinon il brouillerait les deux récits. La règle affichée le dit : « Un détail bizarre peut être vrai. »
 
 **Exemple.** Zoé t'annonce une place tout au fond, Karim parle de deux sièges : l'un des deux a tort. L'appli décrit un petit coupé. Zoé s'est trompée, donc elle n'est pas aux tentes. Mais comme c'est sa seule phrase fausse, tout le reste de ce qu'elle dit est vrai. Il te reste à départager Karim et le compte.
 
-**Tirage :** qui est là (3), la phrase fausse de chaque absent (9), les versions des trois sujets et des trois phrases personnelles (64) : **1 728 nuits**, avant les détails bizarres et les messages variés. Un programme vérifie que la place d'un détail bizarre n'indique jamais qui est absent.
+**Tirage :** qui est là (3), la phrase fausse de chaque absent (9), les versions des trois sujets et des trois phrases personnelles (64), soit 1 728 cas aussi probables les uns que les autres. Avec les détails bizarres, cela fait **9 600 nuits**.
 
 **Vérifié par le calcul :** les disputes entre témoins, sans aucun fait, ne désignent la bonne personne que dans 41 % des cas. Au hasard, ce serait 33 %.
 
