@@ -5,10 +5,11 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "ink": "node tools/compile-ink.mjs",
+    "dev": "npm run ink && vite",
+    "build": "npm run ink && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "npm run ink && vitest run"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
