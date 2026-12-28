@@ -57,7 +57,7 @@ Chacune s'utilise une fois par partie et accuse l'un des deux contacts. **Sur le
 
 | Vérification | Coût | En Éco | Risque d'erreur | Pointe vers A | Pointe vers B |
 |---|---|---|---|---|---|
-| Relire l'historique de Léo | 3 | oui | 40 % | Ce soir comme d'habitude, il t'appelle « chef » | Pas un seul « chef » ce soir |
+| Relire l'historique de Léo | 3 | oui | 40 % | À 23:31 et 23:40, il te cherchait et t'appelait « chef », comme chaque fois | À 23:31 et 23:40, il te cherchait sans écrire « chef », pour la première fois |
 | Ouvrir la photo d'Inès | 8 | non | 20 % | Le logo d'un VTC dans un coin | Le bracelet de la fête, à la bonne couleur |
 | Écouter le vocal de Léo | 10 | non | 20 % | Écho de parking, son rire habituel | Le même klaxon que dans un vieux vocal |
 | Ouvrir la carte | 15 | non | 10 % | Le point de Léo bouge dans le parking | Le point de Léo n'a pas bougé depuis trois heures |
