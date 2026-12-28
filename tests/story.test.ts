@@ -22,7 +22,7 @@ const NIGHT = NIGHTS[0]
 /** Everything the player can read before the end, outside the four sources and the answers. */
 const FREE = [
   'decor', 'leo_0', 'leo_1', 'leo_2', 'leo_3', 'ines_0', 'ines_1', 'ines_2', 'ines_3',
-  'nuit_0', 'nuit_1', 'pub_0', 'dernier_appel', 'averti_leo', 'averti_ines', 'parti_leo', 'parti_ines',
+  'nuit_0', 'nuit_1', 'pub_0', 'dernier_appel', 'stop_leo', 'stop_ines',
 ]
 const ANSWERS = [
   ...POINTS.flatMap((point) => [`esquive_${point}`, `explique_${point}`]),

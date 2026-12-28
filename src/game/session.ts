@@ -56,6 +56,7 @@ const MAX_STEP = 1
 /** Absorbs the rounding of many small steps. */
 const EPSILON = 1e-6
 
+const NAMES: Record<Contact, string> = { leo: 'Léo', ines: 'Inès' }
 const ECO_REASON = 'Indisponible en Éco'
 
 const isContact = (thread: MessageThread): thread is Contact => thread === 'leo' || thread === 'ines'
@@ -141,21 +142,16 @@ export class Session {
 
   /**
    * Sends a contact one of their phrases and a fact. Tells whether it was sent:
-   * a pair already sent, not heard or not found is refused and free.
+   * a pair already sent, not heard, not found or for someone closed is refused and free.
    */
   confront(to: Contact, phraseId: PointId, factId: string): boolean {
     const phrase = this.phrases[to].find(({ id }) => id === phraseId)
     const fact = this.facts.find(({ id }) => id === factId)
     if (!phrase || !fact || !rules.canConfront(this.state, phraseId, factId)) return false
-    const patience = this.state.patience[to]
     this.state = rules.confront(this.state, phraseId, factId)
     const answer = rules.answerTo(this.state.night, phraseId, factId)
     this.write(to, this.story.confront(phrase, fact, answer))
-    const left = this.state.patience[to]
-    if (left < patience) {
-      const reaction = left === 0 ? 'parti' : 'averti'
-      this.write(to, this.story.play(`${reaction}_${to}`))
-    }
+    if (this.state.closed.includes(to)) this.write(to, this.story.play(`stop_${to}`))
     this.settle()
     return true
   }
@@ -201,9 +197,10 @@ export class Session {
   private confronting(who: Contact): View['confronting'][Contact] {
     const { state } = this
     const cost = rules.CONFRONT_COST
-    if (!state.ending && !state.arrived[who]) return { cost, enabled: false, reason: 'Pas encore de message' }
-    if (state.ending || state.patience[who] === 0) {
-      return { cost, enabled: false, reason: 'Personne ne te répondra' }
+    if (state.ending) return { cost, enabled: false }
+    if (!state.arrived[who]) return { cost, enabled: false, reason: 'Pas encore de message' }
+    if (state.closed.includes(who)) {
+      return { cost, enabled: false, reason: `${NAMES[who]} ne répond plus aux accusations` }
     }
     return { cost, ...availability(rules.canAfford(state, cost)) }
   }
@@ -219,7 +216,7 @@ export class Session {
     return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`
   }
 
-  /** Plays what is due, in table order. A contact who is gone writes no more. */
+  /** Plays what is due, in table order. */
   private deliver(): void {
     const { timed, elapsed } = this.state
     const isDue = ({ seconds, actions }: Arrival) => timed
@@ -229,7 +226,6 @@ export class Session {
     this.pending = this.pending.filter((arrival) => !isDue(arrival))
     for (const { knot, thread } of due) {
       if (isContact(thread)) {
-        if (this.state.patience[thread] === 0) continue
         this.state = rules.arrive(this.state, thread)
       } else {
         this.notified.add(knot)
@@ -248,11 +244,10 @@ export class Session {
   private offers(): Offer[] {
     const state = this.state
     if (state.ending) return []
-    const writing = (who: Contact) => state.arrived[who] && state.patience[who] > 0
     const offers: Offer[] = []
 
     for (const thread of ['leo', 'ines'] as const) {
-      if (!writing(thread)) continue
+      if (!state.arrived[thread]) continue
       for (const option of this.story.options(thread)) {
         offers.push({ ...option, thread, ...availability(rules.canAfford(state, option.cost)) })
       }
@@ -277,7 +272,7 @@ export class Session {
           break
         case 'leave':
           // Never disabled for battery: it may die on the way.
-          if (rules.canLeave(state, action.to)) {
+          if (rules.canLeave(state)) {
             const warning = state.battery < cost ? { warning: 'Ton téléphone s\'éteindra en route.' } : {}
             offers.push({ ...option, thread, enabled: true, ...warning })
           }

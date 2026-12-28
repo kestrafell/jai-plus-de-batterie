@@ -105,22 +105,22 @@ describe('eco mode', () => {
 
 describe('confronting', () => {
   it('proves the lie with the fact that contradicts it', () => {
-    expect(proven).toMatchObject({ proven: true, battery: 82 - CONFRONT_COST, sent: ['I2+soiree'], patience: { leo: 2, ines: 2 } })
+    expect(proven).toMatchObject({ proven: true, battery: 82 - CONFRONT_COST, sent: ['I2+soiree'], closed: [] })
   })
 
   const all = (['photo', 'vocal'] as const).reduce((s, id) => check(s, id, 12), hear(hear(withHistory, 'I1'), 'L3'))
 
   it('costs battery only for an odd detail, which the contact can explain', () => {
     expect(confront(all, 'I1', 'selfie')).toMatchObject({
-      proven: false, battery: all.battery - CONFRONT_COST, patience: { leo: 2, ines: 2 },
+      proven: false, battery: all.battery - CONFRONT_COST, closed: [],
     })
   })
 
-  it('costs patience too when the phrase was true, or the fact is about something else', () => {
-    for (const [phrase, fact, patience] of [
-      ['L3', 'son', { leo: 1, ines: 2 }], ['L2', 'quiz', { leo: 1, ines: 2 }], ['I1', 'soiree', { leo: 2, ines: 1 }],
+  it('closes the person to accusations when the phrase was true, or the fact is about something else', () => {
+    for (const [phrase, fact, who] of [
+      ['L3', 'son', 'leo'], ['L2', 'quiz', 'leo'], ['I1', 'soiree', 'ines'],
     ] as const) {
-      expect(confront(all, phrase, fact)).toMatchObject({ proven: false, battery: all.battery - CONFRONT_COST, patience })
+      expect(confront(all, phrase, fact)).toMatchObject({ proven: false, battery: all.battery - CONFRONT_COST, closed: [who] })
     }
   })
 
@@ -132,31 +132,29 @@ describe('confronting', () => {
   })
 
   it('keeps the proof after a mistake', () => {
-    expect(confront(proven, 'I2', 'quiz')).toMatchObject({ proven: true, patience: { leo: 2, ines: 1 } })
+    expect(confront(proven, 'I2', 'quiz')).toMatchObject({ proven: true, closed: ['ines'] })
   })
 
-  const wrong = (s: GameState, phrase: 'L2' | 'I2', ...facts: string[]) => facts.reduce((acc, id) => confront(acc, phrase, id), s)
-  const noLeo = wrong(withHistory, 'L2', 'famille', 'chargeur')
-
-  it('removes a contact, and their destination, after two false accusations', () => {
-    expect(wrong(withHistory, 'L2', 'quiz').patience.leo).toBe(1)
-    expect(noLeo).toMatchObject({ patience: { leo: 0, ines: 2 }, battery: 82 - 2 * CONFRONT_COST, ending: null })
-    expect(canLeave(noLeo, 'leo')).toBe(false)
-    expect(canLeave(noLeo, 'ines')).toBe(true)
-    expect(confront(noLeo, 'L2', 'quiz')).toBe(noLeo)
+  it('refuses for free any other pair to a closed person, and leaves the other one open', () => {
+    const closed = confront(withHistory, 'L2', 'chargeur')
+    expect(canConfront(closed, 'L2', 'famille')).toBe(false)
+    expect(confront(closed, 'L2', 'famille')).toBe(closed)
+    expect(confront(closed, 'I2', 'soiree')).toMatchObject({ proven: true, closed: ['leo'] })
   })
 
-  it.each([true, false])('ends the night when both are gone, timed: %s', (timed) => {
-    const start = check(timed ? g : free, 'hist', 18)
-    expect(wrong(wrong(start, 'L2', 'quiz', 'chargeur'), 'I2', 'quiz', 'chargeur').ending).toBe('vu')
+  it('never takes a destination away, nor ends the night', () => {
+    const both = confront(confront(withHistory, 'L2', 'chargeur'), 'I2', 'chargeur')
+    expect(both).toMatchObject({ closed: ['leo', 'ines'], ending: null })
+    expect(canLeave(both)).toBe(true)
+    expect(canCheck(both, 'photo', 12)).toBe(true)
   })
 })
 
 describe('leaving', () => {
   it('waits for both contacts', () => {
-    expect(canLeave(newGame(A, true), 'leo')).toBe(false)
-    expect(canLeave(arrive(newGame(A, true), 'leo'), 'leo')).toBe(false)
-    expect(canLeave(g, 'leo')).toBe(true)
+    expect(canLeave(newGame(A, true))).toBe(false)
+    expect(canLeave(arrive(newGame(A, true), 'leo'))).toBe(false)
+    expect(canLeave(g)).toBe(true)
   })
 
   it.each([
@@ -191,6 +189,6 @@ describe('leaving', () => {
     expect(confront(over, 'I2', 'soiree')).toBe(over)
     expect(toggleEco(over)).toBe(over)
     expect(leave(over, 'ines', 15)).toBe(over)
-    expect(canLeave(over, 'leo')).toBe(false)
+    expect(canLeave(over)).toBe(false)
   })
 })

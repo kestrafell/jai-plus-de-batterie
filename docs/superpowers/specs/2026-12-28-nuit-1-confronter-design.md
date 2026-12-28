@@ -10,7 +10,7 @@ Premier retour de joueur : « Le jeu est joli mais se résout en un rien de temp
 
 **Limites**
 - Aucun indice ne conclut. Le jeu ne dit jamais « ceci accuse Léo ».
-- Un mensonge se démontre avec deux éléments lus à l'écran, sans connaissance extérieure.
+- Un mensonge se démontre avec ce qui est à l'écran, sans connaissance extérieure : une phrase, un fait, et l'élément qui les relie (section 3).
 - Un détail bizarre n'est pas une preuve : il peut avoir une explication.
 
 **Échec si** toucher au hasard ou tout acheter suffit, ou si un joueur attentif juge une solution injuste.
@@ -21,7 +21,7 @@ Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les ph
 
 1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si tu poses la question.
 2. **Vérifier.** Quatre sources donnent des faits, sans commentaire.
-3. **Confronter.** Tu choisis une phrase et un fait, puis tu les envoies à la personne. Sa réponse compte.
+3. **Confronter.** Tu choisis une phrase et un fait, puis tu les envoies à la personne. Sa réponse compte. Une fausse accusation, et elle ne répond plus aux suivantes.
 4. **Partir.**
 
 L'écran verrouillé donne la date et le décor : « Samedi 19 décembre. La musique s'est arrêtée à 23:30. Bracelet échangé à l'entrée : vert ce soir, orange hier. »
@@ -47,7 +47,7 @@ Les faits, pour la version 1. La version 2 est le miroir : le fait qui contredit
 |---|---|---|---|
 | L1 | « Le plus profond est fermé pour travaux, pas l'autre. » Le point de Léo est au parking, 23:46 | Pareil, mais le point est sur la salle. « Position relevée à 23:02. » | « Le plus proche de la surface est fermé pour travaux, pas l'autre. » |
 | L2 | Hier : « Hugo a bien atterri à Montréal. Retour en janvier. » | Octobre : « Camille a bien atterri à Montréal. » Mardi : « Camille est rentrée. La voiture a déjà une rayure. » | Hier : « Camille a bien atterri à Montréal. Retour en janvier. » |
-| L3 | Des pas qui résonnent, un moteur, « Reprenez votre ticket. » | Une portière, de la musique, « Vous écoutez Radio Campus ! » | Des dizaines de voix chantent tout près. « Encore une ! » |
+| L3 | Des pas qui résonnent, un moteur, « Reprenez votre ticket. » | Une portière, de la musique, « Vous écoutez Radio Campus ! » | Des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » |
 | I1 | Paillettes, bracelet vert, clin d'œil raté. « Sur la banderole, « Fête d'hiver 2026 » ; le fichier, lui, n'a pas de date. » | Pareil, mais « le fichier, lui, est daté du 14 juillet 2019 » | Paillettes, bracelet orange, clin d'œil raté. Fichier sans date |
 | I2 | Toi, 22:40 : « j'ai demandé au bar où est la cabine à portraits, avec le rideau. ça existe plus cette année, ils ont mis un babyfoot à la place » | Toi, 21:10 : « je vois nulle part où laisser mon ciré ». 22:40 : « trouvé, c'était au sous-sol, après deux portes et un vélo » | Toi, 22:40 : « j'ai demandé au bar où laisser mon ciré. ça existe plus cette année, ils ont mis un babyfoot à la place » |
 | I3 | L'arrêt est rue du Port | L'arrêt est rue des Lilas. « Déplacé rue du Port jusqu'au 31 décembre. » | L'arrêt est rue des Lilas |
@@ -69,13 +69,15 @@ Un bouton « Ça ne colle pas » dans chaque conversation ouvre deux listes : le
 | Ce que tu envoies | Réponse | Effet |
 |---|---|---|
 | Le mensonge | Il esquive, en nommant le fait. « Les travaux, les travaux. Tu viens pour moi ou pour le chantier ? Descends. » | **Tu as ta preuve** |
-| Un détail bizarre | Il l'explique avec ce que tu avais sous les yeux. « Regarde l'heure : 23:02. J'étais encore à la salle. Le parking, c'est du béton, chef, le GPS passe pas au travers. » | Batterie perdue |
-| Un fait qui colle | Il le prend mal. « Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? » | Batterie et 1 patience perdues |
-| Rien à voir | « Je vois pas le rapport entre les deux. » | Batterie et 1 patience perdues |
+| Un détail bizarre | Il l'explique avec ce que tu avais sous les yeux. « Regarde l'heure : 23:02. J'étais encore à la salle. Sous le béton, chef, la position se met à jour quand elle veut. » | Batterie perdue |
+| Un fait qui colle | Il le prend mal. « Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? » | Batterie perdue, et **plus d'accusation possible** avec cette personne |
+| Rien à voir | « Je vois pas le rapport entre les deux. » | Batterie perdue, et **plus d'accusation possible** avec cette personne |
 
 Le fait du mensonge, envoyé avec une autre phrase, est sans rapport comme les autres : une réponse à part désignerait le menteur.
 
-À 1 patience, le contact prévient. À 0 patience sur 2, le contact n'écrit plus et sa destination disparaît, comme aujourd'hui.
+**Une seule fausse accusation par personne.** Après un fait qui colle ou sans rapport, le contact ajoute une ligne, la même qu'il mente ou non : ce soir, il ne répond plus aux accusations, mais l'invitation tient toujours. Il continue d'écrire, de répondre aux questions et d'attendre. L'autre contact reste ouvert. Aucune destination ne disparaît. Un détail bizarre ne ferme rien, une paire refusée non plus.
+
+L'écran de confrontation dit cette règle avant l'envoi. Une fois la personne fermée, son bouton indique « Léo ne répond plus aux accusations » (ou « Inès… »).
 
 Opposer Léo à Inès n'est pas possible : l'un des deux ment, tu le sais déjà.
 
@@ -99,7 +101,7 @@ L'horloge avance de 3,3 secondes par seconde réelle, au lieu de 5.
 
 Tout acheter, poser les quatre questions, confronter une fois et partir coûte 105, sans compter le temps. **On ne peut donc plus tout faire.** La nuit s'arrête après 7 min 30, soit 00:12.
 
-En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82 : c'est la plus petite avec laquelle un joueur attentif trouve la preuve au moins une fois sur deux, comme avec la limite.
+En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82 . Un joueur attentif y trouve la preuve une fois sur deux, comme avec la limite ; à 75, il tombe vers 42 %.
 
 L'appel à Léo disparaît : les questions prennent sa place.
 
@@ -121,23 +123,27 @@ Les 2 304 nuits jouées une fois par profil sur le vrai jeu, avec une confrontat
 
 | Joueur | Preuve, avec limite de temps | Preuve, sans limite | Rentre, avec | Rentre, sans |
 |---|---|---|---|---|
-| Attentif, voit 85 % des contradictions | 52 % | 52 % | 54 % | 68 % |
-| Attentif, en voit 70 % | 43 % | 42 % | 48 % | 62 % |
-| Attentif, en voit 50 % | 32 % | 31 % | 41 % | 56 % |
-| Moyen, lit plus lentement, en voit 50 % | 23 % | 29 % | 28 % | 54 % |
-| Au hasard | 1 % | moins de 1 % | 41 % | 40 % |
+| Attentif, voit 85 % des contradictions | 50 % | 50 % | 53 % | 68 % |
+| Le même, qui sait quelle question va avec quelle source | 54 % | 63 % | 66 % | 74 % |
+| Attentif, en voit 70 % | 42 % | 41 % | 47 % | 62 % |
+| Attentif, en voit 50 % | 31 % | 30 % | 40 % | 56 % |
+| Moyen, lit plus lentement, en voit 50 % | 22 % | 28 % | 27 % | 54 % |
+| Au hasard | 1 % | moins de 1 % | 42 % | 42 % |
 
-L'attentif et le moyen ouvrent les sources au hasard, posent deux questions après chacune, envoient parfois une paire quelconque et ratent parfois une esquive (5 % chacun).
+L'attentif et le moyen ouvrent les sources au hasard, posent deux questions après chacune, envoient parfois une paire quelconque et ratent parfois une esquive (5 % chacun). La ligne avec un plan donne le meilleur ordre de sources trouvé pour chaque mode.
 
 **Essayer ne doit pas remplacer réfléchir.** Un joueur qui envoie sans juger toutes les paires d'un même sujet doit rarement prouver le mensonge et rentrer.
 
 | Ce qu'il envoie | Avec limite | Sans limite | Maximum accepté |
 |---|---|---|---|
-| Toutes les paires que le jeu dit liées | 18 % | 21 % | 25 % |
-| Sans les faits qui ne servent que de lien | 28 % | 29 % | 33 % |
-| Seulement les sept paires qui peuvent mentir ou surprendre | 31 % | 32 % | 33 % |
+| Toutes les paires que le jeu dit liées | 15 % | 16 % | 25 % |
+| Sans les faits qui ne servent que de lien | 31 % | 31 % | 33 % |
+| Seulement les sept paires qui peuvent mentir ou surprendre | **34 %** | **34 %** | 33 % |
+| Les mêmes sept paires, sources ouvertes dans le meilleur ordre | **47 %** | **47 %** | 33 % |
 
-L'objectif fixé avant les mesures était de 25 % partout. **Il n'est pas atteint sur les deux dernières lignes**, et leur maximum a été relevé à 33 % après coup. Aucun prix entre 10 et 20 ne tenait 25 % partout en laissant l'attentif à une nuit sur deux. Faire partir un contact dès la première fausse accusation y arrivait, mais l'avertissement est une règle d'équité, et il reste.
+**L'objectif n'est pas atteint sur les deux dernières lignes.** Les tests n'y vérifient qu'un plafond de 50 %. La raison est dans la règle : le menteur a un mensonge, un détail bizarre et une phrase vraie. Envoyées à l'aveugle, les paires tombent sur le mensonge avant la phrase vraie une fois sur deux, et le détail bizarre ne ferme rien.
+
+Le prix et la réserve n'y changent rien. Aux prix de 10, 12 et 14, avec 75, 82 ou 90 de réserve (une nuit sur sept), ce joueur reste entre 46 et 48 %, sauf à 14 et 75 (36 %), où l'attentif tombe à 41 %. Mesuré aussi, sans être retenu : si le détail bizarre fermait comme une fausse accusation, ce joueur tomberait à 33,3 % dans les deux modes, et l'attentif à 49 %.
 
 ## 8. Approches
 

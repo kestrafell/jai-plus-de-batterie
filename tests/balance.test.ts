@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { CONFRONT_COST } from '../src/game/rules'
 import { Session } from '../src/game/session'
-import { MODES, NIGHTS, QUESTIONS, SOURCES, average, careful, play, randomTaps, wait } from './players'
+import {
+  MATCHERS, MODES, NIGHTS, QUESTIONS, SOURCES, average, careful, carefulPlanner, play, randomTaps, wait,
+} from './players'
 
 describe.each(MODES)('simulated players, timed: $timed', ({ timed }) => {
   it.each([true, false])('random taps almost never prove the lie, leaving allowed: %s', (leaves) => {
@@ -12,6 +14,11 @@ describe.each(MODES)('simulated players, timed: $timed', ({ timed }) => {
     const { proven } = play(careful(0.85), timed, 5)
     expect(proven).toBeGreaterThan(0.5)
     expect(proven).toBeLessThan(0.8)
+  })
+
+  it('with a plan, judging proves it more often than trying everything', () => {
+    const judging = play(carefulPlanner(['photo', 'vocal', 'hist', 'carte']), timed, 11).proven
+    expect(judging).toBeGreaterThan(play(MATCHERS['the same seven pairs, sources in the best order'], timed, 11).proven)
   })
 
   it('an average player proves it sometimes', () => {

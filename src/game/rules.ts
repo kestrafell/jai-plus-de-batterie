@@ -48,7 +48,8 @@ export interface GameState {
   sent: string[]
   /** The lie was confronted with the fact that contradicts it. */
   proven: boolean
-  patience: Record<Contact, number>
+  /** Who answers no more accusations tonight. They still write, answer questions and wait. */
+  closed: Contact[]
   arrived: Record<Contact, boolean>
   ending: Ending | null
 }
@@ -63,7 +64,6 @@ const DRAIN_PER_SECOND = 0.1
 const ECO_DRAIN_PER_SECOND = 0.05
 /** 00:12: seven and a half real minutes after 23:47. */
 export const NIGHT_SECONDS = 450
-const PATIENCE = 2
 
 interface FactInfo {
   source: Source
@@ -108,7 +108,7 @@ export function newGame(night: Night, timed: boolean): GameState {
     heard: [],
     sent: [],
     proven: false,
-    patience: { leo: PATIENCE, ines: PATIENCE },
+    closed: [],
     arrived: { leo: false, ines: false },
     ending: null,
   }
@@ -145,15 +145,15 @@ export function canCheck(s: GameState, source: Source, cost: number): boolean {
 /** Sending needs a phrase heard and a fact found, never sent together before. */
 export function canConfront(s: GameState, phrase: PointId, factId: string): boolean {
   return !s.ending
-    && s.patience[speakerOf(phrase)] > 0
+    && !s.closed.includes(speakerOf(phrase))
     && s.heard.includes(phrase)
     && Object.hasOwn(FACTS, factId) && s.sources.includes(FACTS[factId].source)
     && !s.sent.includes(pairKey(phrase, factId))
     && canAfford(s, CONFRONT_COST)
 }
 
-export function canLeave(s: GameState, to: Contact): boolean {
-  return !s.ending && s.arrived.leo && s.arrived.ines && s.patience[to] > 0
+export function canLeave(s: GameState): boolean {
+  return !s.ending && s.arrived.leo && s.arrived.ines
 }
 
 export function tick(s: GameState, seconds: number): GameState {
@@ -185,19 +185,16 @@ export function check(s: GameState, source: Source, cost: number): GameState {
   return { ...spend(s, cost), sources: [...s.sources, source] }
 }
 
-/** Accusing someone who told the truth costs patience, unless the detail is odd enough to ask. */
+/** A false accusation closes the person to all others. Asking about an odd detail is not one. */
 export function confront(s: GameState, phrase: PointId, factId: string): GameState {
   if (!canConfront(s, phrase, factId)) return s
   const answer = answerTo(s.night, phrase, factId)
-  const who = speakerOf(phrase)
-  const patience = answer === 'agree' || answer === 'unrelated' ? { ...s.patience, [who]: s.patience[who] - 1 } : s.patience
-  const alone = patience.leo === 0 && patience.ines === 0
+  const isFalse = answer === 'agree' || answer === 'unrelated'
   return {
     ...spend(s, CONFRONT_COST),
     sent: [...s.sent, pairKey(phrase, factId)],
     proven: s.proven || answer === 'dodge',
-    patience,
-    ending: alone ? 'vu' : null,
+    closed: isFalse ? [...s.closed, speakerOf(phrase)] : s.closed,
   }
 }
 
@@ -211,7 +208,7 @@ export function toggleEco(s: GameState): GameState {
 
 /** Always allowed below the price: the battery then dies on the way. */
 export function leave(s: GameState, to: Contact, cost: number): GameState {
-  if (!canLeave(s, to)) return s
+  if (!canLeave(s)) return s
   const honest: Contact = s.night.truth === 'A' ? 'leo' : 'ines'
   const lit = s.battery >= cost
   let ending: Ending

@@ -151,13 +151,8 @@ Si tu dois aller quelque part, c'est maintenant.
 + -> DONE
 - -> DONE
 
-=== averti_leo
-Tu recommences, je coupe mon téléphone. #from:leo
--> DONE
-
-=== parti_leo
-OK. Débrouille-toi. Bonne nuit. #from:leo
-Léo n'écrira plus. Tu peux oublier le parking.
+=== stop_leo
+Stop. Ce soir, je réponds plus à aucune accusation. Mais je bouge pas, tu peux toujours descendre. #from:leo
 -> DONE
 
 
@@ -179,13 +174,8 @@ Léo n'écrira plus. Tu peux oublier le parking.
 + -> DONE
 - -> DONE
 
-=== averti_ines
-ok. encore une comme ça et j'arrête de t'écrire #from:ines
--> DONE
-
-=== parti_ines
-bon. bonne nuit, et bon courage #from:ines
-Inès n'écrira plus. Tu peux oublier l'arrêt Observatoire.
+=== stop_ines
+stop, ce soir je réponds plus aux accusations. mais si tu veux venir à l'arrêt, ça tient toujours #from:ines
 -> DONE
 
 
@@ -257,7 +247,7 @@ Vocal de Léo, enregistré à 23:25. Six secondes, dont deux de poche, et pas un
   { confirme(e_L3, v_L3) == 1:
     Des pas qui résonnent, un moteur qui cale, puis une machine très polie : « Reprenez votre ticket. » #fact:son #caption:[pas qui résonnent, moteur, puis une voix de machine]
   - else:
-    Des dizaines de voix chantent, la moins juste tout près du téléphone. Quelqu'un hurle : « Encore une ! » #fact:son #caption:[foule qui chante, tout près, puis un cri]
+    Des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » #fact:son #caption:[foule qui chante, enceintes, puis la voix du DJ]
   }
 }
 Sous le vocal, l'appli demande : « Satisfait de ce vocal ? » #fact:avis
@@ -321,7 +311,7 @@ Les travaux, les travaux. Tu viens pour moi ou pour le chantier ? Descends. #fro
 // Le détail bizarre : la personne l'explique avec ce que le joueur a sous les yeux.
 
 === explique_L1
-Regarde l'heure : 23:02. J'étais encore à la salle. Le parking, c'est du béton, chef, le GPS passe pas au travers. #from:leo
+Regarde l'heure : 23:02. J'étais encore à la salle. Sous le béton, chef, la position se met à jour quand elle veut. #from:leo
 -> DONE
 
 === explique_L2
@@ -348,7 +338,7 @@ mon téléphone se croit en juillet 2019. la banderole dit fête d'hiver 2026, c
 lis la note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décembre. on est le 19 #from:ines
 -> DONE
 
-// Le fait va avec la phrase : la personne disait vrai, et le prend mal. averti_* ou parti_* suit toujours.
+// Le fait va avec la phrase : la personne disait vrai, et le prend mal. stop_* suit toujours.
 
 === accord_leo
 { cycle:
@@ -364,7 +354,7 @@ lis la note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décem
 }
 -> DONE
 
-// Rien à voir. averti_* ou parti_* suit toujours.
+// Rien à voir. stop_* suit toujours.
 
 === rapport_leo
 { cycle:
