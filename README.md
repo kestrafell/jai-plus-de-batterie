@@ -2,9 +2,16 @@
 
 Un jeu narratif pour téléphone, en français. Une partie dure moins de 8 minutes.
 
-Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller. L'une ment. Tout coûte de la batterie, et il n'y en a pas assez pour tout faire.
+Ton téléphone est à 1 %. On te dit où aller, et quelqu'un ment. Tout coûte de la batterie, et il n'y en a pas assez pour tout faire.
+
+- **Nuit 1, Le dernier bus.** Il est 23:47, la fête est finie. Deux personnes te disent où aller. L'une ment.
+- **Nuit 2, Le festival.** Il est 02:10, le dernier concert est fini. Trois personnes disent t'attendre. Une seule est vraiment là.
+
+La nuit 2 s'ouvre dès qu'on a vu une fin de la nuit 1, bonne ou mauvaise. Le réglage « Ouvrir toutes les nuits » l'ouvre tout de suite.
 
 ## Les règles
+
+### Nuit 1
 
 1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si on pose la question.
 2. **Vérifier.** L'historique, la photo, le vocal et la carte donnent des faits, sans commentaire.
@@ -12,6 +19,27 @@ Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te 
 4. **Partir.** Il y a cinq fins. La fin montre ce qui ne collait pas quand la preuve est faite, sauf si on a rejoint le menteur.
 
 Le jeu ne dit jamais qu'une preuve est trouvée. Il y a 2 304 nuits, tirées avec la même chance.
+
+### Nuit 2 : ce qui change
+
+- **Trois conversations.** Une personne attend vraiment. Chacune des deux autres a dit une phrase fausse, et une seule.
+- **Des témoins.** Chacun parle aussi de ce que propose un autre. Deux phrases qui se contredisent montrent que l'un des deux a tort, sans dire lequel. Deux phrases qui s'accordent ne prouvent rien : elles peuvent être fausses ensemble.
+- **Deux accusations en tout**, une par personne au plus. La preuve complète demande les deux phrases fausses. L'écran d'accusation rappelle sous la phrase choisie ce que les autres en disent. Cela se lit, mais ne s'envoie pas.
+- **La fin** montre chaque contradiction trouvée. Elle dit ce que faisaient les deux absents si les deux ont été démasqués. Sinon, elle ne parle que de celui qu'on est allé rejoindre.
+
+Il y a 9 600 nuits. Qui est là, les phrases fausses et ce qui est vrai ont toutes la même chance. Un détail bizarre arrive aussi souvent chez chacun.
+
+Mesuré avec des joueurs simulés, sur le vrai jeu :
+
+| Joueur | Preuve complète, avec limite de temps | Preuve complète, sans limite | Rentre, avec limite | Rentre, sans limite |
+|---|---|---|---|---|
+| Attentif, voit 85 % des contradictions | 47,5 % | 36,1 % | 60,9 % | 63,9 % |
+| Le même, qui ouvre d'abord ce que les témoins se disputent | 52,4 % | 51,1 % | 70,8 % | 71,0 % |
+| Moyen, lit plus lentement, en voit 50 % | 11,6 % | 12,3 % | 33,0 % | 49,8 % |
+
+Comparer les témoins sans juger aucun fait donne les deux phrases fausses dans 26 % des nuits au mieux (7 cas sur 27).
+
+### Pour toutes les nuits
 
 Le jeu tourne dans le navigateur. Il n'a ni compte, ni serveur, ni collecte de données. Après une première visite, il fonctionne sans réseau.
 
@@ -56,7 +84,7 @@ Ajouter `?nuit=B-L1-L3-I2-121212` à l'adresse choisit la nuit. Dans l'ordre :
 
 Une nuit impossible est ignorée : le jeu en tire une au hasard.
 
-La nuit 2, Le festival, est en construction : ses dessins manquent, et la page d'accueil ne la propose pas encore. `?nuit=festival-Z-VK-TF-PZ.PK-121212` l'ouvre. Dans l'ordre :
+Pour la nuit 2 : `?nuit=festival-Z-VK-TF-PZ.PK-121212`, qui l'ouvre même si elle est fermée. Dans l'ordre :
 
 - qui est là : `Z` pour Zoé, `K` pour Karim, `F` pour Info Festival ;
 - les phrases fausses des deux autres, dans l'ordre Zoé, Karim, Info Festival. La première lettre dit le sujet (`T` les tentes, `V` la voiture, `N` la navette, `P` une phrase sur soi), la seconde qui parle ;
@@ -73,13 +101,13 @@ Le jeu sans réseau demande une adresse en `https`. Il demande aussi que l'hébe
 
 Pour une mise à jour, déposer d'abord le dossier `assets/`, puis le reste, et `index.html` en dernier. Un joueur qui a déjà le jeu voit la nouvelle version à son prochain chargement avec du réseau. Une partie en cours n'est pas touchée. Si le réseau manque, échoue ou met plus de 3 secondes à répondre, le jeu démarre avec la dernière version gardée en entier sur l'appareil.
 
-Les dessins de la nuit 1 sont dans `src/episodes/bus/art.ts`, et ce qu'ils partagent (trait, queue de bulle, case) dans `src/ui/parts.ts`. Pendant la partie, les deux visages ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment.
+Les dessins de chaque nuit sont dans `src/episodes/<nuit>/art.ts`, et ce qu'ils partagent (trait, personnages, lune, panneaux, case) dans `src/ui/parts.ts`. Pendant la partie, tous les visages d'une nuit ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment, ni régler un indice à la place du joueur.
 
 Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : `node tools/icons.mjs` (avec Playwright).
 
 ## Changer les textes
 
-Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, au format [Ink](https://github.com/inkle/ink). Sa règle, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts`. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
+Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, ceux de la nuit 2 dans `story/festival.ink`, au format [Ink](https://github.com/inkle/ink). La règle de la nuit 1, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts` ; pour la nuit 2, dans `src/episodes/festival/index.ts`. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
 
 Dans `story/bus.ink` :
 
@@ -89,7 +117,7 @@ Dans `story/bus.ink` :
 - `#phrase` marque ce qu'on peut accuser, `#fact` ce qu'on peut opposer. L'écran d'accusation recopie ces lignes : elles doivent se comprendre seules.
 - Le fait qui contredit une version d'une phrase est mot pour mot celui qui colle à l'autre version. Sans cela, un fait lu seul donnerait la réponse.
 - Hors des parties `esquive_`, `explique_`, `accord_`, `rapport_` et `fin_`, un texte ne doit jamais trahir qui ment.
-- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter.
+- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter. Celle de la nuit 2 lit `camping` et `manege` (`src/episodes/festival/map.ts`).
 - `saveur` choisit une des trois versions des messages d'ambiance, des faits sans rapport et des petites phrases après une question. Elle est tirée sans regarder qui ment. Une version ne donne ni heure, ni lieu, ni personne, ni couleur que le joueur pourrait opposer à autre chose.
 
 ### Ajouter un point
@@ -107,7 +135,9 @@ Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fich
 
 1. `story/<nuit>.ink`, avec les mêmes noms de parties que `story/bus.ink` : `decor`, un `fil_` et un `stop_` par personne, `fil_actions`, une partie par message, `confronter`, `esquive_` et `explique_` par phrase, `accord_` et `rapport_` par personne, `ecran_eteint` et les cinq `fin_`. Le jeu y écrit `present` (qui est vraiment là), `saveur`, `phrase_citee`, `fait_cite`, `v_` et `e_` pour chaque phrase, puis juste avant la fin `parti` (où le joueur est allé) et `trouves` (combien de mensonges il a prouvés).
 2. `src/episodes/<nuit>/` : la description, le tirage et les dessins. `allNights` donne chaque nuit une fois, avec son poids dans le tirage.
-3. La nuit dans la liste de `src/episodes/index.ts`, et ses lieux dans la liste de `tests/episodes.test.ts`.
+3. Dans `look`, les dessins : `cover` (la couverture sur l'accueil, de la même forme que les autres), `scene` (une version haute et une version basse), `portrait`, `map`, `endPanel` (une case par fin, selon qui était là et où le joueur est allé) et `reveal` (ce que faisait chaque absent, avec son identifiant dans `who`). Sans dessin, la nuit doit se jouer aussi bien : tout ce que dit une image est écrit à côté.
+4. `accusations` dans la description. S'il y en a moins que de personnes, les écrans disent combien il en reste. Les témoignages viennent seuls : ce sont les phrases d'autres personnes liées au même fait dans `facts`.
+5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`.
 
 Les identifiants `lock`, `map`, `actions`, `moi` et `recit` sont réservés. Un identifiant qui est aussi un mot courant du code, comme `plan` ou `app`, est à ajouter à `ORDINARY` dans `tests/episodes.test.ts` : le test ne le cherche alors que là où le code s'en sert pour reconnaître quelqu'un ou quelque chose.
 
