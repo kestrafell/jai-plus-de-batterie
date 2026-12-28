@@ -1,6 +1,6 @@
 import { Story, type Line, type Option, type Thread } from '../story/story'
 import * as rules from './rules'
-import type { Contact, Fact, GameState, Night, Phrase, PointId } from './rules'
+import type { Contact, Fact, GameState, Night, Phrase, PointId, Source } from './rules'
 
 type MessageThread = Contact | 'nuit' | 'pub'
 
@@ -47,6 +47,9 @@ const ARRIVALS: Arrival[] = [
   { knot: 'ines_3', thread: 'ines', seconds: 337.5, actions: 8 },
   { knot: 'dernier_appel', thread: 'nuit', seconds: 405 },
 ]
+
+/** The message a source is about. Opening the source brings it, if it has not come yet. */
+const BROUGHT_BY: Partial<Record<Source, string>> = { hist: 'leo_1', photo: 'ines_1' }
 
 const START_MINUTE = 23 * 60 + 47
 /** The night lasts 25 minutes in the game. */
@@ -121,6 +124,7 @@ export class Session {
     switch (action.kind) {
       case 'check':
         this.state = rules.check(this.state, action.id, cost)
+        this.deliver(({ knot }) => knot === BROUGHT_BY[action.id])
         for (const { fact, text } of lines) if (fact) this.facts.push({ id: fact, source: action.id, text })
         if (action.id === 'carte') this.map = lines
         else this.write(action.id === 'photo' ? 'ines' : 'leo', lines)
@@ -215,12 +219,14 @@ export class Session {
     return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`
   }
 
-  /** Plays what is due, in table order. */
-  private deliver(): void {
-    const { timed, elapsed } = this.state
-    const isDue = ({ seconds, actions }: Arrival) => timed
-      ? seconds <= elapsed + EPSILON
+  private isDue({ seconds, actions }: Arrival): boolean {
+    return this.state.timed
+      ? seconds <= this.state.elapsed + EPSILON
       : actions !== undefined && actions <= this.actions
+  }
+
+  /** Plays what is due, in table order, once each. */
+  private deliver(isDue = (arrival: Arrival) => this.isDue(arrival)): void {
     const due = this.pending.filter(isDue)
     this.pending = this.pending.filter((arrival) => !isDue(arrival))
     for (const { knot, thread } of due) {

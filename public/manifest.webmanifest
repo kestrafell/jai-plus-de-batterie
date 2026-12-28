@@ -1,7 +1,7 @@
 {
   "name": "Bouge pas",
   "short_name": "Bouge pas",
-  "description": "Un jeu. Environ 7 minutes. Deux personnes te disent où aller. L'une ment.",
+  "description": "Un jeu. Moins de 8 minutes. Deux personnes te disent où aller. L'une ment.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

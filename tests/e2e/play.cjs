@@ -11,7 +11,7 @@ const test = (name, run) => tests.push({ name, run })
 test('entry page says what it is and gives the rule', async (page) => {
   await open(page)
   const shown = await text(page)
-  assert.match(shown, /Un jeu\. Environ 7 minutes\./)
+  assert.match(shown, /Un jeu\. Moins de 8 minutes\./)
   assert.deepEqual((await page.getByRole('listitem').allInnerTexts()).map((words) => words.replace(/\s/g, ' ').trim()), [
     'Deux personnes te disent où aller. L\'une ment.',
     'Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit.',
@@ -187,12 +187,14 @@ for (const delay of [450, 600]) test(`a second tap ${delay} ms after sending doe
   await accuseButton(page).waitFor()
   const leave = button(page, /Aller au parking/)
   const place = await leave.boundingBox()
+  assert.equal(await leave.getAttribute('aria-disabled'), 'true')
   assert.ok(place.y < y + height / 2 && place.y + place.height > y + height / 2, 'the departure is no longer under the finger')
   await page.clock.runFor(delay)
   await tap()
   assert.equal(await ending(page), 'Léo')
   await page.clock.runFor(1000)
   assert.deepEqual(await leave.boundingBox(), place)
+  assert.equal(await leave.getAttribute('aria-disabled'), 'false')
   await tap()
   assert.equal(await ending(page), 'Arnaqué')
 })
@@ -220,6 +222,60 @@ test('the accusation says what to do when there is nothing to choose', async (pa
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Ça ne colle pas')
 })
 
+test('the accusation sends back to the questions as long as one is left, whoever lies', async (page) => {
+  await open(page)
+  for (const night of [LEO_LIES, INES_LIES]) {
+    await page.goto(BASE_URL + night)
+    await button(page, 'Jouer').click()
+    await wait(page, 16)
+    for (const [who, source, hint, questions] of [
+      [/^Léo/, /historique de Léo/, 'Pose-lui d\'autres questions, il t\'en dira plus.', [/T'es où/, /descendu quand/, /deux minutes/]],
+      [/^Inès/, /photo d'Inès/, 'Pose-lui d\'autres questions, elle t\'en dira plus.', [/parlé où/, /ton arrêt/, /mon numéro/]],
+    ]) {
+      await press(page, who)
+      // Brings a first phrase.
+      await press(page, source)
+      for (let asked = 0; ; asked++) {
+        await press(page, /^Ça ne colle pas/)
+        const told = page.locator('.confront:visible .ask-more')
+        assert.equal(await told.isVisible(), asked < questions.length)
+        if (asked < questions.length) {
+          assert.equal(await told.innerText(), hint)
+          const last = await page.locator('.confront:visible .choices').first().locator('.choice').last().boundingBox()
+          assert.ok((await told.boundingBox()).y >= last.y + last.height)
+        }
+        await press(page, 'Retour')
+        if (asked === questions.length) break
+        await ask(page, questions[asked])
+      }
+      await press(page, 'Retour')
+    }
+  }
+})
+
+test('« de », « que » and the like fit both names', async (page) => {
+  await start(page, LEO_LIES)
+  const wrong = []
+  const look = async (where) => {
+    const words = await page.evaluate(() => [document.body.textContent,
+      ...[...document.querySelectorAll('[aria-label]')].map((element) => element.getAttribute('aria-label'))].join('\n'))
+    wrong.push(...(words.match(/\b(?:de|que|le|la|je|ne|se|te|me|si|jusque|lorsque) Inès|\b(?:d|qu|l|j|n|s|t|m)['’]Léo/gi) ?? []).map((found) => `${where}: ${found}`))
+  }
+  // Hidden screens are read too.
+  await look('start')
+  await wait(page, 16)
+  await buyAll(page)
+  await look('bought')
+  await press(page, /^Inès/)
+  await press(page, /^Ça ne colle pas/)
+  await look('accusation')
+  assert.match(await text(page), /Ce qu'Inès t'a dit/)
+  await press(page, 'Retour')
+  await wait(page, 440)
+  await look('end')
+  assert.deepEqual([...new Set(wrong)], [])
+})
+
 test('the choices, the focus and the place stay while messages come', async (page) => {
   await start(page, LEO_LIES)
   // Past the first notice, before Léo names his driver at 67.
@@ -227,7 +283,6 @@ test('the choices, the focus and the place stay while messages come', async (pag
   await press(page, /Ouvrir la carte/)
   await press(page, 'Retour')
   await press(page, /^Léo/)
-  await press(page, /historique de Léo/)
   await ask(page, /T'es où exactement/)
   await press(page, /^Ça ne colle pas/)
   await choice(page, /au niveau -1/).click()

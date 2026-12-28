@@ -26,7 +26,7 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
   return h('div', { class: 'page entry' },
     fromMarkup(streetScene()),
     h('h1', { tabindex: '-1' }, 'Bouge pas'),
-    h('p', {}, 'Un jeu. Environ 7 minutes.'),
+    h('p', {}, 'Un jeu. Moins de 8 minutes.'),
     h('p', {}, 'Il est 23:47, la fête est finie. Ton téléphone est à 1 %.'),
     h('ul', { class: 'rule' }, ...RULE.map((sentence) => h('li', {}, sentence))),
     h('p', { class: 'hint' }, 'Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide. Chaque bouton affiche son prix.'),

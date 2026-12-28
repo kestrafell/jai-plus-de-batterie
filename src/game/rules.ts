@@ -78,7 +78,6 @@ export const FACTS: Record<string, FactInfo> = {
   guirlande: { source: 'photo', about: [] },
   selfie: { source: 'photo', about: ['I1'] },
   gobelet: { source: 'photo', about: [] },
-  duree: { source: 'vocal', about: ['L3'] },
   son: { source: 'vocal', about: ['L3'] },
   avis: { source: 'vocal', about: [] },
   rues: { source: 'carte', about: ['I3'] },

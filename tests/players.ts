@@ -12,6 +12,9 @@ export const SOURCES: Source[] = ['hist', 'photo', 'vocal', 'carte']
 /** The question that brings each phrase. The two others come by themselves. */
 export const QUESTIONS: Partial<Record<PointId, string>> = { L1: 'leo_ou', L3: 'leo_quand', I2: 'ines_ou', I3: 'ines_arret' }
 
+/** They come with time, or with their source. */
+const LATE: PointId[] = ['L2', 'I1']
+
 const honest = (night: Night): Contact => (night.truth === 'A' ? 'leo' : 'ines')
 
 /** Mulberry32: the same games at each run. */
@@ -130,8 +133,8 @@ const player = ({ reading, makeJudge, steps, kept, planned }: Method): Player =>
     if (sure) break
   }
   if (!sure) {
-    // For a phrase that comes late.
-    if (planned) while (timeLeft(session, 121)) wait(session, 1)
+    // For a phrase that comes late, unless its source has already brought it.
+    if (planned) while (timeLeft(session, 121) && !LATE.every((point) => view().state.heard.includes(point))) wait(session, 1)
     else wait(session, 20)
     sure = judge(session, night, rng, read)
   }
@@ -183,7 +186,7 @@ const attentive = ({ notices, fooled }: Skill) => (): Judge => {
 }
 
 /** Facts that only link two others. */
-const LINKS = ['quiz', 'duree', 'rues']
+const LINKS = ['quiz', 'rues']
 
 /** Never judges: sends every pair on the same subject, and always recognises the dodge. */
 const matching = (ignored: (phrase: PointId, fact: string) => boolean) => (): Judge => (session, night, _rng, read) => {

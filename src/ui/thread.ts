@@ -91,11 +91,15 @@ export function decorBox() {
   }
 }
 
+/** The word before a name: « de Léo », « d'Inès ». */
+export const before = (word: 'de' | 'que', name: string): string =>
+  /^[AEIOUYÉÈI]/.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`
+
 /** The conversation with Léo or Inès, and all that can be done about it. */
 export function threadScreen(who: Contact, actions: GameActions): Screen {
   const { name, detail } = CONTACTS[who]
   const heading = h('h1', { tabindex: '-1' }, name)
-  const log = h('div', { class: 'scroller log', role: 'log', tabindex: '0', 'aria-label': `Messages de ${name}` })
+  const log = h('div', { class: 'scroller log', role: 'log', tabindex: '0', 'aria-label': `Messages ${before('de', name)}` })
 
   const checks = h('div', { class: 'offers' })
   const replies = h('div', { class: 'offers' })
@@ -121,12 +125,23 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
     // A refused reply stays in sight, with its reason.
     if (act(key)) replyBox.open = false
   })
-  /** When the player came back from the accusation. */
-  let returned = -Infinity
   const updateLeave = offerList(leave, 'leave', (key) => {
-    // The departure is where « Envoyer » was: one tap too many must not end the night.
-    if (performance.now() - returned >= SAFE_RETURN_MS) act(key)
+    if (!resting) act(key)
   })
+  let departures: Offer[] = []
+  /** Just back from the accusation. The departure is where « Envoyer » was: one tap too many must not end the night. */
+  let resting = false
+  let rest = 0
+  const showLeave = () => updateLeave(departures.map((offer) => ({ ...offer, enabled: offer.enabled && !resting })))
+  const restLeave = () => {
+    clearTimeout(rest)
+    resting = true
+    showLeave()
+    rest = window.setTimeout(() => {
+      resting = false
+      showLeave()
+    }, SAFE_RETURN_MS)
+  }
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
     checks, replyBox, accuse.element, leave, noLeave)
 
@@ -195,7 +210,7 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
     reads: [who],
     focus(from) {
       const back = parentOf(from) === who
-      if (back) returned = performance.now()
+      if (back) restLeave()
       // After an accusation, the button is of no more use: the reading starts again from the top.
       if (back && accuse.element.getAttribute('aria-disabled') !== 'true') accuse.element.focus()
       else heading.focus()
@@ -211,8 +226,8 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
         action.kind === 'reply' && action.to === who)
       updateReplies(answers)
       replyBox.hidden = answers.length === 0
-      const departures = options.filter(({ action }) => action.kind === 'leave' && action.to === who)
-      updateLeave(departures)
+      departures = options.filter(({ action }) => action.kind === 'leave' && action.to === who)
+      showLeave()
       noLeave.hidden = departures.length > 0
       const { enabled, reason } = confronting[who]
       // Opening it is free: the price is on the button that sends.

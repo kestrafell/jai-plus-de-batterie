@@ -263,10 +263,12 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
   assert.match(await check('accusation, nothing chosen'), /Samedi 19 décembre.*Choisis une phrase et un fait/)
   await choice(page, /au niveau -1/).click()
   await choice(page, /deux niveaux/).click()
-  // Sending would leave too little to arrive. Inès writes at 120.
+  // Sending would leave too little to arrive.
   assert.ok(await reserve(page) < 27)
-  await wait(page, 30)
-  assert.match(await check('accusation, ready, low reserve'), /Nouveau.*quoi arriver avec un écran allumé/)
+  assert.match(await check('accusation, ready, low reserve'), /quoi arriver avec un écran allumé/)
+  // Inès writes at 225.
+  while (!await button(page, /^Nouveau/).isVisible()) await wait(page, 5)
+  assert.match(await check('accusation, with a banner'), /Nouveau/)
   await press(page, 'Retour')
   await page.locator('summary:visible').click()
   while (await reserve(page) >= 12 || !await button(page, /^Nouveau/).isVisible()) await wait(page, 5)
@@ -407,7 +409,7 @@ const buildNext = () => (next ??= (async () => {
     plugins: [{
       name: 'next-version',
       enforce: 'pre',
-      transform: (code, id) => (id.endsWith('/src/ui/entry.ts') ? code.replace('Un jeu. Environ', 'Version deux. Environ')
+      transform: (code, id) => (id.endsWith('/src/ui/entry.ts') ? code.replace('Un jeu. Moins', 'Version deux. Moins')
         : id.endsWith('/src/ui/thread.ts') ? code.replace("'Répondre'", "'Répondre deux'")
           : id.endsWith('/src/ui/style.css') ? `${code}\n:root { --build: 2; }` : undefined),
     }],

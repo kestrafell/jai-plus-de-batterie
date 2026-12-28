@@ -47,8 +47,8 @@ describe('answers', () => {
       }
       expect(count.dodge).toBe(1)
       expect(count.explain).toBe(2)
-      // Eleven pairs on the same subject, less the three above.
-      expect(count.agree).toBe(8)
+      // Ten pairs on the same subject, less the three above.
+      expect(count.agree).toBe(7)
       expect(answerTo(night, night.lie, lyingFact(night))).toBe('dodge')
     }
   })
@@ -79,7 +79,7 @@ describe('answers', () => {
 
   it('agrees with a phrase about the same thing that is not contradicted', () => {
     for (const night of NIGHTS) {
-      for (const [point, fact] of [['L2', 'quiz'], ['L3', 'duree'], ['L3', 'position'], ['I3', 'rues']] as const) {
+      for (const [point, fact] of [['L2', 'quiz'], ['L3', 'position'], ['I3', 'rues']] as const) {
         expect(answerTo(night, point, fact)).toBe('agree')
       }
     }

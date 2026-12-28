@@ -19,7 +19,7 @@ Premier retour de joueur : « Le jeu est joli mais se résout en un rien de temp
 
 Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. Tu ne peux les accuser qu'une fois chacun. »
 
-1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si tu poses la question.
+1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si tu poses la question. Ouvrir la photo fait venir tout de suite le message d'Inès qui en parle, ouvrir l'historique celui de Léo sur la voiture, s'ils ne sont pas déjà arrivés.
 2. **Vérifier.** Quatre sources donnent des faits, sans commentaire.
 3. **Confronter.** Tu choisis une phrase et un fait, puis tu les envoies à la personne. Sa réponse compte. Une seule accusation par personne et par nuit.
 4. **Partir.**
@@ -30,13 +30,13 @@ L'écran verrouillé donne la date et le décor : « Samedi 19 décembre. La mus
 
 Chaque phrase a deux versions, tirées à pile ou face **sans tenir compte du menteur**. Le fait est ensuite choisi pour coller ou non. Connaître une phrase ou un fait par cœur n'apprend donc rien : seule leur rencontre compte.
 
-**Aucun mensonge ne se trouve en rapprochant deux mots.** La phrase et le fait parlent de la même chose avec d'autres mots. Le lien est un troisième élément, toujours à l'écran : le décor, ou un autre fait de la même source.
+**Aucun mensonge ne se trouve en rapprochant deux mots.** La phrase et le fait parlent de la même chose avec d'autres mots. Le lien est un troisième élément, toujours à l'écran : le décor, ou un autre fait de la même source. Deux points s'en passent. Pour I2, il faut savoir à quoi sert l'endroit. Pour L3, le fait donne l'heure et un bruit, et le bruit dit où était Léo.
 
 | | Phrase (version 1 / version 2) | Comment l'obtenir | Source du fait | Ce qui fait le lien |
 |---|---|---|---|---|
 | L1 | Léo : « Je suis au niveau -1 / -2, près du poteau. » | « T'es où exactement ? » | Carte | « Deux niveaux sous la rue » |
 | L2 | Léo : « C'est ma sœur / mon frère qui conduit. » | Gratuite | Historique | Septembre : « Chez nous on est trois enfants […] ma sœur Camille […] mon frère Hugo » |
-| L3 | Léo : « J'étais à la salle jusqu'à 23:10 / 23:35. Depuis, je suis au parking. » | « T'es descendu quand ? » | Vocal | « Vocal de Léo, enregistré à 23:25 » |
+| L3 | Léo : « J'étais à la salle jusqu'à 23:10 / 23:35. Depuis, je suis au parking. » | « T'es descendu quand ? » | Vocal | Ce qu'on entend à 23:25 : on chante, il est à la salle ; une machine rend un ticket, il est au parking |
 | I1 | Inès : « regarde la photo, c'est moi ce soir » (la couleur du soir change : vert / orange) | Gratuite | Photo | Le bracelet du décor |
 | I2 | Inès : « on s'est parlé au vestiaire / au photomaton » | « On s'est parlé où ? » | Historique | À quoi sert chaque endroit |
 | I3 | Inès : « l'arrêt est dans la même rue que le parking / la bibliothèque » | « C'est où, ton arrêt ? » | Carte | « Rue du Port : le parking. Rue des Lilas, à l'autre bout du campus : la bibliothèque. » |
@@ -47,12 +47,12 @@ Les faits, pour la version 1. La version 2 est le miroir : le fait qui contredit
 |---|---|---|---|
 | L1 | « Le plus profond est fermé pour travaux, pas l'autre. » Le point de Léo est au parking, 23:46 | Pareil, mais le point est sur la salle. « Position relevée à 23:02. » | « Le plus proche de la surface est fermé pour travaux, pas l'autre. » |
 | L2 | Hier : « Hugo a bien atterri à Montréal. Retour en janvier. » | Octobre : « Camille a bien atterri à Montréal. » Mardi : « Camille est rentrée. La voiture a déjà une rayure. » | Hier : « Camille a bien atterri à Montréal. Retour en janvier. » |
-| L3 | Des pas qui résonnent, un moteur, « Reprenez votre ticket. » | Une portière, de la musique, « Vous écoutez Radio Campus ! » | Des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » |
+| L3 | À 23:25, des pas qui résonnent, un moteur, « Reprenez votre ticket. » | À 23:25, une portière, de la musique, « Vous écoutez Radio Campus ! » | À 23:25, des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » |
 | I1 | Paillettes, bracelet vert, clin d'œil raté. « Sur la banderole, « Fête d'hiver 2026 » ; le fichier, lui, n'a pas de date. » | Pareil, mais « le fichier, lui, est daté du 14 juillet 2019 » | Paillettes, bracelet orange, clin d'œil raté. Fichier sans date |
 | I2 | Toi, 22:40 : « j'ai demandé au bar où est la cabine à portraits, avec le rideau. ça existe plus cette année, ils ont mis un babyfoot à la place » | Toi, 21:10 : « je vois nulle part où laisser mon ciré ». 22:40 : « trouvé, c'était au sous-sol, après deux portes et un vélo » | Toi, 22:40 : « j'ai demandé au bar où laisser mon ciré. ça existe plus cette année, ils ont mis un babyfoot à la place » |
 | I3 | L'arrêt est rue du Port | L'arrêt est rue des Lilas. « Déplacé rue du Port jusqu'au 31 décembre. » | L'arrêt est rue des Lilas |
 
-Pour L3 en version 2 (23:35), les voix de la salle collent, le ticket est le mensonge, et le cas bizarre est un écho suivi d'un sèche-mains : il était aux toilettes. Le vocal n'a jamais de paroles de Léo, car un voleur ne pourrait pas l'imiter. Léo dit que sa poche l'a envoyé.
+Pour L3 en version 2 (23:35), les voix de la salle collent, le ticket est le mensonge, et le cas bizarre est un écho suivi d'un sèche-mains : il était aux toilettes. Le vocal n'a jamais de paroles de Léo, car un voleur ne pourrait pas l'imiter. Léo dit que sa poche l'a envoyé. La ligne qui l'annonce ne donne pas d'heure : la seule est dans le fait.
 
 I2 ne s'appuie que sur les messages du joueur : une phrase de Léo pouvait passer pour un mensonge de Léo. I3 parle de rue et non de « derrière » : l'arrière d'un parking peut donner sur une autre rue.
 
@@ -70,14 +70,16 @@ Un bouton « Ça ne colle pas » dans chaque conversation ouvre deux listes : le
 |---|---|---|
 | Le mensonge | Il esquive, en nommant le fait. « Les travaux, les travaux. Tu viens pour moi ou pour le chantier ? Descends. » | **Tu as ta preuve** |
 | Un détail bizarre | Il l'explique avec ce que tu avais sous les yeux. « Regarde l'heure : 23:02. J'étais encore à la salle. Sous le béton, chef, la position se met à jour quand elle veut. » | Batterie perdue |
-| Un fait qui colle | Il le prend mal. « Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? » | Batterie perdue |
+| Un fait qui colle | Il le prend mal. « Ça dit pas le contraire. Et tu me traites de menteur ? » | Batterie perdue |
 | Rien à voir | « Je vois pas le rapport entre les deux. » | Batterie perdue |
+
+La réponse à un fait qui colle doit rester vraie pour toute paire du même sujet, même quand la phrase est fausse pour une autre raison. Elle dit donc seulement que le fait ne contredit pas la phrase.
 
 Le fait du mensonge, envoyé avec une autre phrase, est sans rapport comme les autres : une réponse à part désignerait le menteur.
 
 **Une seule accusation par personne et par nuit**, quelle que soit la réponse. Le contact ajoute toujours la même ligne, après l'esquive comme après le reste, qu'il mente ou non. Léo : « Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. » Il continue d'écrire, de répondre aux questions et d'attendre. L'autre contact reste ouvert. Aucune destination ne disparaît. Une paire refusée (phrase pas entendue, fait pas trouvé, batterie trop basse) est gratuite et ne compte pas.
 
-L'écran de confrontation dit cette règle avant l'envoi. Ensuite, le bouton de cette personne indique « Léo ne répond plus aux accusations » (ou « Inès… »).
+L'écran de confrontation dit cette règle avant l'envoi. Sous les phrases, tant qu'il reste une question à poser : « Pose-lui d'autres questions, il t'en dira plus. » (« elle » pour Inès), que la personne mente ou non. On n'envoie rien avant d'avoir eu la fin de l'aperçu sous les yeux : sinon le bouton dit « Relire avant d'envoyer » et fait défiler. Ensuite, le bouton de cette personne indique « Léo ne répond plus aux accusations » (ou « Inès… »).
 
 Opposer Léo à Inès n'est pas possible : l'un des deux ment, tu le sais déjà.
 
@@ -111,7 +113,7 @@ L'appel à Léo disparaît : les questions prennent sa place.
 |---|---|---|
 | **Rentré** | Bonne personne, avec preuve | Les deux éléments côte à côte, et qui mentait |
 | **Rentré, éteint** | Pareil, avec moins de 15 de batterie | Pareil |
-| **Rentré, sans savoir** (nouvelle) | Bonne personne, sans preuve, avec au moins 15 de batterie | « Tu ne sauras jamais ce qui clochait. » Le mensonge n'est pas dévoilé |
+| **Rentré, sans savoir** (nouvelle) | Bonne personne, sans preuve, avec au moins 15 de batterie | « Tu n'as rien pu prouver. » Le mensonge n'est pas dévoilé |
 | **Arnaqué** | Vers le menteur | Qui mentait, sans dire où était la contradiction |
 | **Vu** | Tout le reste | Avec preuve : les deux éléments côte à côte, et qui mentait. Sans preuve : rien |
 
@@ -123,12 +125,12 @@ Les 2 304 nuits jouées une fois par profil sur le vrai jeu, avec une confrontat
 
 | Joueur | Preuve, avec limite de temps | Preuve, sans limite | Rentre, avec | Rentre, sans |
 |---|---|---|---|---|
-| Attentif, voit 85 % des contradictions | 49 % | 49 % | 49 % | 67 % |
-| Le même, qui sait quelle question va avec quelle source | 52 % | 61 % | 63 % | 73 % |
-| Attentif, en voit 70 % | 41 % | 40 % | 44 % | 62 % |
-| Attentif, en voit 50 % | 30 % | 29 % | 38 % | 56 % |
-| Moyen, lit plus lentement, en voit 50 % | 21 % | 27 % | 27 % | 54 % |
-| Au hasard | 1 % | moins de 1 % | 42 % | 42 % |
+| Attentif, voit 85 % des contradictions | 49 % | 49 % | 50 % | 68 % |
+| Le même, qui sait quelle question va avec quelle source | 52 % | 61 % | 65 % | 75 % |
+| Attentif, en voit 70 % | 40 % | 41 % | 45 % | 63 % |
+| Attentif, en voit 50 % | 28 % | 29 % | 37 % | 57 % |
+| Moyen, lit plus lentement, en voit 50 % | 20 % | 28 % | 27 % | 54 % |
+| Au hasard | 2 % | moins de 1 % | 42 % | 41 % |
 
 L'attentif et le moyen ouvrent les sources au hasard, posent deux questions après chacune, envoient parfois une paire quelconque et ratent parfois une esquive (5 % chacun). La ligne avec un plan donne le meilleur ordre de sources trouvé pour chaque mode.
 
@@ -136,7 +138,7 @@ L'attentif et le moyen ouvrent les sources au hasard, posent deux questions apr�
 
 | Ce qu'il envoie | Avec limite | Sans limite | Maximum accepté |
 |---|---|---|---|
-| Toutes les paires que le jeu dit liées | 15 % | 16 % | 36 % |
+| Toutes les paires que le jeu dit liées | 20 % | 20 % | 36 % |
 | Sans les faits qui ne servent que de lien | 31 % | 31 % | 36 % |
 | Seulement les sept paires qui peuvent mentir ou surprendre | 33 % | 33 % | 36 % |
 | Les mêmes sept paires, sources ouvertes dans le meilleur ordre | 33 % | 33 % | 36 % |

@@ -1,7 +1,7 @@
 import { CONFRONT_COST, type Contact, type PointId, type Source } from '../game/rules'
 import type { View } from '../game/session'
 import { button, cueMore, h, pricedButton, setText } from './dom'
-import { CONTACTS, decorBox, type GameActions, type Screen } from './thread'
+import { CONTACTS, before, decorBox, type GameActions, type Screen } from './thread'
 
 const SOURCES: Record<Source, string> = {
   hist: 'L\'historique de Léo',
@@ -10,30 +10,37 @@ const SOURCES: Record<Source, string> = {
   carte: 'La carte',
 }
 
+/** How much of a screen « Relire » moves. */
+const SCREEN_STEP = 0.8
+
 /** One phrase of this person and one fact, sent together. The player's choice stays until the end of the game. */
 export function confrontScreen(who: Contact, actions: GameActions): Screen {
   const { name } = CONTACTS[who]
   const heading = h('h1', { tabindex: '-1' }, 'Ça ne colle pas')
   const decor = decorBox()
-  const phrases = choices(`phrase-${who}`, `Ce que ${name} t'a dit`, `Rien à lui renvoyer pour l'instant. Pose-lui des questions.`)
+  const phrases = choices(`phrase-${who}`, `Ce ${before('que', name)} t'a dit`, `Rien à lui renvoyer pour l'instant. Pose-lui des questions.`)
+  // The same whoever lies: it only counts the questions left.
+  const askMore = h('p', { class: 'ask-more', hidden: '' },
+    `Pose-lui d'autres questions, ${who === 'leo' ? 'il' : 'elle'} t'en dira plus.`)
   const facts = choices(`fait-${who}`, 'Ce que tu as trouvé', 'Rien trouvé pour l\'instant. Vérifie quelque chose.')
   const list = h('div', { class: 'scroller', role: 'region', tabindex: '0', 'aria-label': 'Phrases et faits' },
     h('p', { class: 'once' }, `Tu n'as droit qu'à une accusation avec ${name}.`),
-    decor.element, phrases.element, facts.element)
+    decor.element, phrases.element, askMore, facts.element)
 
-  const phrasePart = previewPart('Phrase', `touche une phrase ${who === 'leo' ? 'de Léo' : 'd\'Inès'}.`)
+  const phrasePart = previewPart('Phrase', `touche une phrase ${before('de', name)}.`)
   const factPart = previewPart('Fait', 'touche ce qui la contredit.')
   const preview = h('div', { class: 'preview', role: 'group', 'aria-label': 'Ce que tu vas envoyer' },
     phrasePart.element, factPart.element)
   const previewFrame = h('div', { class: 'preview-frame' }, preview)
   cueMore(preview, previewFrame)
+  preview.addEventListener('scroll', () => refresh())
   const low = h('p', { class: 'low', id: `reste-${who}` })
   const send = pricedButton('send', () => {
     const phrase = phrases.chosen()
     const fact = facts.chosen()
     if (!phrase || !fact) return
     if (!read) {
-      hold.scroller().scrollTop += preview.getBoundingClientRect().top - 8
+      readOn()
       refresh()
       return
     }
@@ -47,11 +54,11 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
     h('header', { class: 'top' },
       button({ class: 'back' }, () => actions.go(who), 'Retour'),
       heading,
-      h('span', { class: 'detail' }, `${who === 'leo' ? 'Avec Léo' : 'Avec Inès'}`)),
+      h('span', { class: 'detail' }, `Avec ${name}`)),
     list, dock)
 
   let latest: View | null = null
-  /** The pair now chosen, and whether its preview has been in view: nothing is sent before. */
+  /** The pair now chosen, and whether the end of its preview has been in view: nothing is sent before. */
   let pair = ''
   let read = false
   const hold = holdStill(element, list, () => [facts.element, phrases.element], refresh)
@@ -63,20 +70,30 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
     group.addEventListener('focusin', (event) => reveal((event.target as Element).closest<HTMLElement>('.choice')!))
   }
 
-  /** Beside the button, always. At the end of the lists, once the player or the button has scrolled there. */
-  function isPreviewInView(): boolean {
-    if (dock.getClientRects().length > 0) return true
-    const { top, bottom, height } = preview.getBoundingClientRect()
-    const end = foot.getBoundingClientRect().top
-    const shown = Math.min(bottom, end) - Math.max(top, 0)
-    // Whole, or filling the screen when it is taller.
-    return height > 0 && (shown >= height - 12 || shown >= 0.9 * end)
+  /** The preview scrolls in its own box beside the button, or with the lists when it comes after them. */
+  const isBeside = () => dock.getClientRects().length > 0
+
+  function isEndInView(): boolean {
+    if (preview.getClientRects().length === 0) return false
+    const hidden = isBeside()
+      ? preview.scrollHeight - preview.scrollTop - preview.clientHeight
+      : preview.getBoundingClientRect().bottom - foot.getBoundingClientRect().top
+    return hidden <= 4
+  }
+
+  /** To the start of the preview, then one screen at a time. */
+  function readOn(): void {
+    const box = isBeside() ? preview : hold.scroller()
+    const height = isBeside() ? preview.clientHeight : foot.getBoundingClientRect().top
+    const ahead = isBeside() ? 0 : preview.getBoundingClientRect().top - 8
+    // The last line seen stays in view.
+    box.scrollTop += ahead > 4 ? ahead : height * SCREEN_STEP
   }
 
   /** The bottom of the screen may cover a choice that was just made. */
   function reveal(choice: HTMLElement): void {
     // The dock has no box of its own when the text is very large.
-    const cover = dock.getClientRects().length > 0 ? dock : foot
+    const cover = isBeside() ? dock : foot
     const { top, bottom } = choice.getBoundingClientRect()
     const covered = bottom + 8 - cover.getBoundingClientRect().top
     const room = top - 8 - hold.scroller().getBoundingClientRect().top
@@ -98,7 +115,7 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
       pair = `${phrase} ${fact}`
       read = false
     }
-    read ||= !missing && isPreviewInView()
+    read ||= !missing && isEndInView()
     if (enabled && !missing && !read) send.update({ text: 'Relire avant d\'envoyer', cost: 0, enabled })
     else send.update({ text: `Envoyer à ${name}`, cost, enabled: enabled && !missing, reason: enabled ? missing : reason })
 
@@ -122,6 +139,8 @@ export function confrontScreen(who: Contact, actions: GameActions): Screen {
       decor.update(view)
       phrases.add('', view.phrases[who])
       for (const { id, source, text } of view.facts) facts.add(SOURCES[source], [{ id, text }])
+      askMore.hidden = view.phrases[who].length === 0
+        || !view.options.some(({ action }) => action.kind === 'reply' && action.to === who)
       refresh()
       hold.check()
     },

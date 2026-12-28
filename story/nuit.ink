@@ -12,7 +12,8 @@
 // Le fait qui contredit une version est mot pour mot celui qui colle à l'autre.
 // Lu seul, il n'apprend donc rien. Garder cette règle en changeant un texte.
 // La phrase et le fait ne partagent jamais le mot qui les relie. Le lien est un autre élément à l'écran :
-// le décor pour la photo, #fact:quiz pour les prénoms, #fact:duree pour l'heure, #fact:rues pour l'arrêt.
+// le décor pour la photo, #fact:quiz pour les prénoms, #fact:rues pour l'arrêt.
+// Pour le vocal, le fait donne l'heure et un bruit, et le bruit dit où est Léo.
 //
 // {nuit_0:texte} ne s'affiche que si le joueur a déjà reçu nuit_0.
 //
@@ -237,18 +238,18 @@ Dans l'autre main, un gobelet marqué « pas à moi ». #fact:gobelet
 
 === check_vocal
 Tu colles le téléphone à ton oreille.
-Vocal de Léo, enregistré à 23:25. Six secondes, dont deux de poche, et pas un mot de lui. #fact:duree #caption:[tissu qui frotte]
+Vocal de Léo. Six secondes, dont deux de poche, et pas un mot de lui. #caption:[tissu qui frotte]
 { e_L3 == "odd":
   { v_L3 == 1:
-    Une portière claque, la musique monte d'un coup, puis une voix ravie : « Vous écoutez Radio Campus ! » #fact:son #caption:[portière, musique, puis une voix de radio]
+    À 23:25, une portière claque, la musique monte d'un coup, puis une voix ravie : « Vous écoutez Radio Campus ! » #fact:son #caption:[portière, musique, puis une voix de radio]
   - else:
-    Des pas qui résonnent, une porte qui grince, puis un sèche-mains qui donne tout ce qu'il a. #fact:son #caption:[pas qui résonnent, porte, puis sèche-mains]
+    À 23:25, des pas qui résonnent, une porte qui grince, puis un sèche-mains qui donne tout ce qu'il a. #fact:son #caption:[pas qui résonnent, porte, puis sèche-mains]
   }
 - else:
   { confirme(e_L3, v_L3) == 1:
-    Des pas qui résonnent, un moteur qui cale, puis une machine très polie : « Reprenez votre ticket. » #fact:son #caption:[pas qui résonnent, moteur, puis une voix de machine]
+    À 23:25, des pas qui résonnent, un moteur qui cale, puis une machine très polie : « Reprenez votre ticket. » #fact:son #caption:[pas qui résonnent, moteur, puis une voix de machine]
   - else:
-    Des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » #fact:son #caption:[foule qui chante, enceintes, puis la voix du DJ]
+    À 23:25, des dizaines de voix chantent par-dessus les enceintes, puis le DJ demande : « Encore une ? » #fact:son #caption:[foule qui chante, enceintes, puis la voix du DJ]
   }
 }
 Sous le vocal, l'appli demande : « Satisfait de ce vocal ? » #fact:avis
@@ -339,14 +340,14 @@ mon téléphone se croit en juillet 2019. la banderole dit fête d'hiver 2026, c
 lis la note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décembre. on est le 19 #from:ines
 -> DONE
 
-// Le fait va avec la phrase : la personne disait vrai, et le prend mal.
+// Le fait parle du même sujet sans contredire la phrase. Rien de plus : la phrase peut être fausse pour une autre raison.
 
 === accord_leo
-Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? #from:leo
+Ça dit pas le contraire. Et tu me traites de menteur ? #from:leo
 -> DONE
 
 === accord_ines
-ça colle avec ce que je t'ai dit. et tu m'accuses quand même #from:ines
+ça dit pas le contraire. et tu m'accuses quand même #from:ines
 -> DONE
 
 // Rien à voir.
@@ -388,7 +389,7 @@ Tu rentres. Ton téléphone affiche encore 1 %.
 // Sans preuve : la même scène partout, et rien sur le mensonge.
 === fin_hasard
 On t'attendait bien là. Tu rentres, et ton téléphone affiche encore 1 %.
-Tu ne sauras jamais ce qui clochait.
+Tu n'as rien pu prouver.
 Tu y repenseras sous la douche, un mardi.
 -> DONE
 

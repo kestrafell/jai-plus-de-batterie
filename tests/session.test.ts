@@ -287,6 +287,31 @@ describe('without a time limit', () => {
   })
 })
 
+describe.each([true, false])('a source brings the message it is about, timed: %s', (timed) => {
+  it.each([['hist', 'leo', 'leo_1', 'L2'], ['photo', 'ines', 'ines_1', 'I1']] as const)('%s', (key, who, knot, point) => {
+    const s = session(timed)
+    run(s, 15)
+    expect(count(s, who, knot)).toBe(0)
+    const before = said(s.view(), who).length
+    s.act(key)
+    // The message first, then what the player asked for.
+    expect(said(s.view(), who).slice(before)).toEqual([...texts(knot), ...texts(`check_${key}`)])
+    expect(s.view().phrases[who].map(({ id }) => id)).toEqual([point])
+    if (timed) run(s, 200)
+    else for (const next of ['leo_ou', 'ines_ou', 'leo_attends', 'ines_numero']) s.act(next)
+    expect(count(s, who, knot)).toBe(1)
+  })
+
+  it('but never twice', () => {
+    const s = session(timed)
+    run(s, 15)
+    if (timed) run(s, 110)
+    else for (const next of ['leo_ou', 'ines_ou']) s.act(next)
+    for (const key of ['hist', 'photo']) s.act(key)
+    expect([count(s, 'leo', 'leo_1'), count(s, 'ines', 'ines_1')]).toEqual([1, 1])
+  })
+})
+
 describe('phrases and facts', () => {
   it('shows the decor from the start', () => {
     expect(session().view().decor).toEqual(new Story(NIGHT).play('decor'))

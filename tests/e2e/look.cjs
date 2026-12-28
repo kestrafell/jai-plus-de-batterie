@@ -201,7 +201,7 @@ for (const who of ['Léo', 'Inès']) test(`with the answers open, the departure 
   await settle(page)
   const check = async (moment) => {
     assert.equal(await hidden(button(page, /^Aller/)), 0, `${moment}: the departure`)
-    const lines = page.getByRole('log', { name: `Messages de ${who}` }).locator('.line')
+    const lines = page.getByRole('log', { name: `Messages ${who === 'Léo' ? 'de Léo' : 'd\'Inès'}` }).locator('.line')
     for (const last of [-1, -2]) assert.equal(await hidden(lines.nth(last), '.log'), 0, `${moment}: message ${last}`)
   }
   await check('open')
@@ -336,15 +336,15 @@ for (const height of [740, 640]) {
     await page.waitForTimeout(300)
     const before = await reading(page)
     assert.equal(before.atEnd, false)
-    // Up to 72 s: Léo writes at 67.
-    await wait(page, 30)
+    // Léo writes at 180: the history has already brought his message of 67.
+    await wait(page, 145)
     const after = await reading(page)
     assert.ok(after.starts.length > before.starts.length)
     assert.deepEqual(after.starts.slice(0, before.starts.length), before.starts)
-    // At the end of the conversation, the next message comes into view. Léo writes at 180.
+    // At the end of the conversation, the next message comes into view. Léo writes at 315.
     await page.locator('.log:visible').evaluate((log) => { log.scrollTop = log.scrollHeight })
     await page.waitForTimeout(100)
-    await wait(page, 115)
+    await wait(page, 135)
     const end = await reading(page)
     assert.ok(end.starts.length > after.starts.length)
     assert.ok(end.atEnd)
@@ -400,7 +400,7 @@ test('each ending has its own panel, and tells what it should', async (page) => 
     const liar = night === INES_LIES ? /Inès mentait/ : /« Léo » mentait/
     if (title === 'Rentré, sans savoir') {
       assert.doesNotMatch(shown, /mentait|robot|volé/)
-      assert.match(shown, /Tu ne sauras jamais ce qui clochait/)
+      assert.match(shown, /Tu n'as rien pu prouver/)
     } else assert.match(shown, liar)
     assert.equal(/Ce qui ne collait pas/.test(shown), Boolean(how), title)
     assert.equal(await page.locator('.panel > svg').count(), title === 'Rentré, sans savoir' ? 1 : 2, 'the ending, then the liar')
@@ -427,7 +427,8 @@ for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { 
     assert.equal(await hidden(send), 0, 'send, at first')
     const cards = page.locator('.choice:visible')
     const count = await cards.count()
-    assert.equal(count, 1 + 4 + 3 + 5)
+    // Two phrases, one of them brought by the history, then the facts.
+    assert.equal(count, 2 + 4 + 2 + 5)
     for (let i = 0; i < count; i++) {
       const card = cards.nth(i)
       const { width, height } = await card.boundingBox()
@@ -442,7 +443,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { 
     }
     // By its shape too, not only by its colour.
     const looks = (card) => card.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element.querySelector('input'), '::before').content])
-    assert.notDeepEqual(await looks(cards.nth(1)), await looks(cards.last()))
+    assert.notDeepEqual(await looks(cards.first()), await looks(cards.last()))
   })
 }
 
@@ -458,23 +459,27 @@ for (const [size, zoom] of [[{ width: 320, height: 568 }, '200%'], [{ width: 390
     await ask(page, /T'es où exactement/)
     await press(page, /^Ça ne colle pas/)
     const preview = page.getByRole('group', { name: 'Ce que tu vas envoyer' })
-    /** The pixels of the preview that can be seen, and those that could be. */
+    /** Which pixels of the preview can be seen, from its top. */
     const seen = () => preview.evaluate((element) => {
       const { top, bottom } = element.getBoundingClientRect()
       const end = document.querySelector('.confront:not([hidden]) .foot').getBoundingClientRect().top
-      return { shown: Math.round(Math.min(bottom, end) - Math.max(top, 0)), whole: Math.round(bottom - top), room: Math.round(end) }
+      return { from: Math.max(0, -top), to: Math.min(bottom, end) - top, whole: bottom - top }
     })
-    for (const fact of [/deux niveaux/, /étoiles/]) {
+    for (const fact of [/étoiles/, /deux niveaux/]) {
       await choice(page, /au niveau -1/).click()
       await choice(page, fact).click()
       await settle(page)
-      const { shown, whole } = await seen()
-      assert.ok(shown < whole, 'the preview was already in view')
+      assert.ok((await seen()).to < 8, 'the preview was already in view')
       const before = await reserve(page)
-      await press(page, /^Relire avant d'envoyer/)
-      await page.waitForTimeout(100)
-      const after = await seen()
-      assert.ok(after.shown >= Math.min(after.whole, after.room) - 12, JSON.stringify(after))
+      let read = 0
+      for (let i = 0; i < 4 && read < (await seen()).whole - 4; i++) {
+        await press(page, /^Relire avant d'envoyer/)
+        await page.waitForTimeout(100)
+        const { from, to } = await seen()
+        assert.ok(from <= read, `skipped from ${read} to ${from}`)
+        assert.ok(to > read, 'did not move')
+        read = to
+      }
       assert.ok(before - await reserve(page) <= 1, 'reading is free')
       assert.equal(await hidden(sendButton(page)), 0)
       assert.match(await sendButton(page).innerText(), /^Envoyer à Léo/)
@@ -500,9 +505,11 @@ test('an arrow says that the preview goes on, until its end', async (page) => {
   await choice(page, /En septembre/).click()
   await page.waitForTimeout(100)
   assert.equal(await arrow(), true)
+  assert.match(await sendButton(page).innerText(), /^Relire avant d'envoyer/)
   await frame.locator('.preview').evaluate((preview) => { preview.scrollTop = preview.scrollHeight })
   await page.waitForTimeout(100)
   assert.equal(await arrow(), false)
+  assert.match(await sendButton(page).innerText(), /^Envoyer à Léo/)
 })
 
 test('« Ça ne colle pas » is in view in both conversations from their first message', async (page) => {

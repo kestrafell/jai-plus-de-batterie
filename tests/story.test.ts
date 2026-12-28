@@ -115,7 +115,7 @@ describe('facts', () => {
   }
 
   describe.each(POINTS)('of %s', (point) => {
-    const ids = Object.keys(FACTS).filter((id) => FACTS[id].about.includes(point) && !['quiz', 'duree', 'rues'].includes(id) && !(point === 'L3' && id === 'position'))
+    const ids = Object.keys(FACTS).filter((id) => FACTS[id].about.includes(point) && !['quiz', 'rues'].includes(id) && !(point === 'L3' && id === 'position'))
     const words = (state: string, version: 1 | 2) => ids.map((id) => factText(stateOf(point, state, version), id)).join('\n')
 
     it('contradict one version with the very words that fit the other', () => {
@@ -132,7 +132,7 @@ describe('facts', () => {
 
   // What changes between the two versions of a phrase, in all its spellings.
   const KEYWORDS: Record<PointId, RegExp> = {
-    L1: /-\s?[12]|premier|deuxième|second/i, L2: /sœur|frère/i, L3: /23:|parking|salle/i,
+    L1: /-\s?[12]|premier|deuxième|second/i, L2: /sœur|frère/i, L3: /23:10|23:35|parking|salle/i,
     I1: /ce soir|\bhier\b/i, I2: /vestiaire|photomaton|photo/i, I3: /parking|bibliothèque/i,
   }
 
@@ -147,8 +147,20 @@ describe('facts', () => {
   it('give the link on screen, the same on every night', () => {
     for (const night of [NIGHT, NIGHTS[NIGHTS.length - 1]]) {
       expect(factText(night, 'quiz')).toMatch(/trois enfants.*ma sœur Camille.*mon frère Hugo/)
-      expect(factText(night, 'duree')).toMatch(/23:25/)
       expect(factText(night, 'rues')).toMatch(/Rue du Port : le parking\. Rue des Lilas.* : la bibliothèque/)
+    }
+  })
+
+  it('give the time of the vocal with its sound, and nowhere else', () => {
+    for (const state of ['ok', 'odd', 'lie']) {
+      for (const version of VERSIONS) {
+        const vocal = new Story(stateOf('L3', state, version)).play('check_vocal')
+        expect(vocal.filter(({ fact }) => fact).map(({ fact }) => fact)).toEqual(['son', 'avis'])
+        for (const { fact, text } of vocal) {
+          if (fact === 'son') expect(text).toMatch(/^À 23:25, /)
+          else expect(text).not.toMatch(/\d/)
+        }
+      }
     }
   })
 
@@ -194,6 +206,21 @@ describe('answers', () => {
       expect(texts(explained).join(' ')).toMatch(ON_SCREEN[point].explain[version - 1])
       for (const { from } of [...dodge, ...explained]) expect(from).toBe(speakerOf(point))
     }
+  })
+
+  it('only say that a fact does not contradict the phrase, which is true of every pair on the same subject', () => {
+    const said = new Set<string>()
+    for (const night of NIGHTS.filter((_, i) => i % 11 === 0)) {
+      for (const point of POINTS) {
+        for (const id of Object.keys(FACTS)) {
+          if (answerTo(night, point, id) === 'agree') said.add(texts(answer(night, point, id).slice(2)).join(' '))
+        }
+      }
+    }
+    expect([...said].sort()).toEqual([
+      'ça dit pas le contraire. et tu m\'accuses quand même',
+      'Ça dit pas le contraire. Et tu me traites de menteur ?',
+    ].sort())
   })
 
   it('end with the same closing line, whoever lies', () => {
@@ -311,7 +338,7 @@ describe('reading', () => {
 
   it('ends without a proof in the same words for both, and names nobody', () => {
     expect(read(lying('I1', 1), 'fin_hasard')).toBe(read(lying('L1', 1), 'fin_hasard'))
-    expect(read(NIGHT, 'fin_hasard')).toMatch(/Tu ne sauras jamais ce qui clochait\./)
+    expect(read(NIGHT, 'fin_hasard')).toMatch(/Tu n'as rien pu prouver\./)
     expect(read(NIGHT, 'fin_hasard')).not.toMatch(/Léo|Inès/)
   })
 

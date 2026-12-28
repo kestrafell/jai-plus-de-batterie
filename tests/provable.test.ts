@@ -14,10 +14,9 @@ function proveDirectly(session: Session, night: Night): void {
   wait(session, 15)
   session.act(FACTS[factId].source)
   const question = QUESTIONS[night.lie]
+  // The two other phrases come with their source.
   if (question) session.act(question)
-  // Its phrase comes with time, or with the actions before it.
-  else if (night.lie === 'I1') session.act('ouvrir_nuit_0')
-  for (let i = 0; i < 120 && !session.confront(liar(night), night.lie, factId); i++) session.advance(1)
+  session.confront(liar(night), night.lie, factId)
 }
 
 describe.each(MODES)('for someone who knows where to look, timed: $timed', ({ timed }) => {

@@ -505,7 +505,7 @@ legend { padding: 0; font-size: 1.75rem; }
 
 /* The way to an accusation: the colour of what the player says. */
 .accuse, .send { background: var(--mine); color: var(--mine-text); }
-:is(.accuse, .send)[aria-disabled="true"] { background: var(--surface); color: var(--text); }
+:is(.accuse, .send, .leave)[aria-disabled="true"] { background: var(--surface); color: var(--text); }
 .accuse { padding-top: 0; padding-bottom: 0; }
 .accuse .price, .send .price { background: var(--surface); color: var(--text); }
 

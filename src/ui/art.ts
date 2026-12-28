@@ -4,15 +4,16 @@ import { at, disc, drawing, limb, line, panel, patch, shape, sign, stripes, type
 
 // ---------- Faces ----------
 
-type Mood = 'flat' | 'smile' | 'asleep' | 'fed up' | 'surprised' | 'sorry'
+type Mood = 'flat' | 'calm' | 'smile' | 'asleep' | 'surprised' | 'sorry'
 
 const OPEN_EYES = 'M-8 -22v4M8 -22v4'
 const FLAT_MOUTH = 'M-5 -9h10'
 const MOODS: Record<Mood, [eyes: string, mouth: string]> = {
   flat: [OPEN_EYES, FLAT_MOUTH],
+  // Seen from afar, a wider mouth looks like a moustache.
+  calm: [OPEN_EYES, 'M-2 -10h4'],
   smile: [OPEN_EYES, 'M-6 -11c3 5 9 5 12 0'],
   asleep: ['M-12 -20c2 3 5 3 7 0M5 -20c2 3 5 3 7 0', 'M-2 -9h5'],
-  'fed up': ['M-12 -20h7M5 -20h7', 'M-5 -8c3 -3 7 -3 10 0'],
   surprised: [OPEN_EYES, 'M-2 -9c0 -4 4 -4 4 0s-4 4 -4 0z'],
   sorry: [OPEN_EYES, 'M-6 -7c3 -5 9 -5 12 0'],
 }
@@ -38,11 +39,11 @@ const inesHead = (mood: Mood = 'flat', look = 0) =>
   longHair() + shape('dark-skin', FACE) + features(mood, look)
   + shape('lamp', 'M11 -53l11 6l-3 6l-11 -6z')
 
-/** Léo's sister or brother, as the night has it: his skin, short hair, and no patience left. */
+/** Léo's sister or brother, as the night has it: his skin, hair to the ears. */
 const siblingHead = () =>
-  shape('ink', 'M-21 -26C-26 -47 -15 -57 1 -56C17 -56 26 -46 21 -26z')
-  + shape('light-skin', 'M-19 -30C-6 -31 6 -36 12 -42C14 -37 17 -33 19 -30C19 -10 12 0 0 0S-19 -10 -19 -30z')
-  + features('fed up')
+  shape('ink', 'M-20 -20C-27 -45 -17 -57 0 -57S27 -45 20 -20z')
+  + shape('light-skin', 'M-18 -31C-8 -31 2 -35 8 -41C10 -36 14 -32 18 -31C18 -10 11 0 0 0S-18 -10 -18 -31z')
+  + features('calm')
 
 /** The player, in a yellow raincoat with the hood up. Yellow is also the colour of their messages. */
 const playerHead = (mood: Mood | null = 'flat', look = 0) =>
@@ -190,7 +191,7 @@ const wheel = (x: number) => disc('ink', x, -13, 13) + disc('paper', x, -13, 4)
 const car = (colour: Colour, driver: string, passenger = '') =>
   shape(colour, 'M-84 -30L-62 -52L-50 -98C-48 -104 -44 -106 -38 -106H22C29 -106 33 -104 37 -98L56 -52L80 -30z')
   + shape('paper', 'M-54 -48L-43 -92C-42 -96 -40 -97 -37 -97H-7V-48z') + shape('paper', 'M2 -48V-97H20C25 -97 27 -96 29 -92L47 -48z')
-  + at(-27, -50, passenger, 0.6) + at(18, -50, driver, 0.6)
+  + at(-27, -50, passenger, 0.6) + at(18, -52, driver, 0.6)
   + shape(colour, 'M-84 -16C-87 -36 -80 -46 -62 -49H56C74 -47 86 -40 86 -24V-16z')
   + line('M-2 -48V-20M-18 -37h8M28 -37h8') + shape('lamp', 'M85 -37C78 -38 74 -35 75 -29L86 -27z')
   + wheel(-50) + wheel(52)
