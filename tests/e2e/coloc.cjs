@@ -127,6 +127,7 @@ test('a wrong send: warned before, nothing told after, home by luck without a na
   assert.equal(await ending(page), 'Rentré, sans savoir')
   assert.doesNotMatch(await text(page), /Ce qui ne collait pas|téléphone de|20:50/)
   assert.equal(await page.locator('.strip').count(), 0)
+  assert.doesNotMatch(await text(page), /rien envoyé/)
 })
 
 for (const [name, to, words] of [['the neighbour', TO_NEIGHBOUR, /voisine/], ['the bike', TO_BIKE, /banane/]]) {
@@ -139,6 +140,14 @@ for (const [name, to, words] of [['the neighbour', TO_NEIGHBOUR, /voisine/], ['t
     assert.doesNotMatch(await text(page), /Ce qui ne collait pas|avait une heure|20:50/)
   })
 }
+
+test('home by luck without a send: the end says what one was for', async (page) => {
+  await start(page, JEANNE_AHEAD)
+  await wait(page, 21)
+  await leave(page, ...TO_LAUNDRETTE)
+  assert.equal(await ending(page), 'Rentré, sans savoir')
+  assert.match(await text(page), /Tu n'as rien envoyé\. Un envoi t'aurait dit si tu avais raison\./)
+})
 
 test('the wrong place, the laundrette', async (page) => {
   // Malo is an hour behind: he hid it last.
@@ -197,6 +206,33 @@ test('the notebook: free, says what it does not have, keeps the choices, and say
   await wait(page, 21)
   await openNotebook(page)
   assert.deepEqual(await page.locator('.hour :checked').evaluateAll((radios) => radios.map(({ value }) => value)), ['0', '0', '0'])
+})
+
+for (const [width, height] of [[320, 568], [375, 553]]) test(`${width} x ${height}: an arrow tells that hours are hidden below in the notebook, clear of the rings`, async (page) => {
+  await page.setViewportSize({ width, height })
+  await start(page, JEANNE_AHEAD)
+  await wait(page, 21)
+  await openNotebook(page)
+  await page.waitForTimeout(100)
+  const look = () => page.locator('.notebook').evaluate((notebook) => {
+    const dock = notebook.querySelector('.dock')
+    const { content, width } = getComputedStyle(dock, '::before')
+    const middle = dock.getBoundingClientRect().left + dock.clientWidth / 2
+    const last = [...notebook.querySelectorAll('.choice')].at(-1).getBoundingClientRect()
+    return {
+      arrow: content !== 'none' && parseFloat(width) > 20,
+      hidden: last.bottom > notebook.querySelector('.scroller').getBoundingClientRect().bottom,
+      gaps: [...notebook.querySelectorAll('.rings')].map((rings) => rings.getBoundingClientRect())
+        .map(({ left, right }) => Math.max(left - middle, middle - right) - parseFloat(width) / 2),
+    }
+  })
+  const before = await look()
+  assert.deepEqual([before.arrow, before.hidden, before.gaps.length], [true, true, 2])
+  for (const gap of before.gaps) assert.ok(gap > 8, `the arrow is ${gap} px from the rings`)
+  await page.locator('.notebook .scroller').evaluate((list) => { list.scrollTop = list.scrollHeight })
+  await page.waitForTimeout(100)
+  const after = await look()
+  assert.deepEqual([after.arrow, after.hidden], [false, false])
 })
 
 test('after midnight stays last, and never reads 24', async (page) => {

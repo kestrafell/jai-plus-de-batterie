@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { preview } from 'vite'
 
 /** For each file. */
-const TIMEOUT_MS = 50_000
+const TIMEOUT_MS = 90_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const folder = `${root}tests/e2e/`

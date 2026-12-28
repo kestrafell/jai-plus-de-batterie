@@ -12,7 +12,7 @@ const SHIFTS = [
 ]
 const DAY = 24 * 60
 
-const rings = () => drawing('rings', [0, 0, 120, 20], Array.from({ length: 6 }, (_, i) =>
+const rings = () => drawing('rings', [0, 0, 80, 20], Array.from({ length: 4 }, (_, i) =>
   line(`M${8 + 20 * i} 17V7C${8 + 20 * i} 1 ${15 + 20 * i} 1 ${15 + 20 * i} 7V11`)).join(''))
 
 /**
@@ -28,7 +28,7 @@ export function notebookScreen(episode: Episode, moments: Moment[], actions: Gam
   const scroller = h('div', { class: 'scroller', role: 'region', tabindex: '0', 'aria-label': 'Les heures' },
     h('p', { class: 'about' }, 'Le carnet range. Il ne sait pas si c\'est juste.'), ...lines.map(({ element }) => element))
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Ton ordre', tabindex: '-1' },
-    fromMarkup(rings()), h('h2', {}, 'Ton ordre, du premier au dernier'), h('div', { role: 'status' }, none, list))
+    fromMarkup(rings()), fromMarkup(rings()), h('h2', {}, 'Ton ordre, du premier au dernier'), h('div', { role: 'status' }, none, list))
   const element = h('section', { class: 'screen notebook' },
     h('header', { class: 'top' }, button({ class: 'back' }, actions.back, 'Retour'), heading), scroller, dock)
   cueMore(scroller, element)

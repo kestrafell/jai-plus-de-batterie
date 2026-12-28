@@ -104,7 +104,7 @@ describe('the hours on screen', () => {
     expect(factText(NIGHT, 'tram')).toMatch(/sens unique.*plus rien ensuite\. Tous à l'heure/)
     expect(factText(NIGHT, 'affiche')).toMatch(/enchaînés.*Commencé pile\. Un seul rappel/)
     expect(factText(NIGHT, 'machine')).toMatch(/une seule machine a tourné, celle d'Idriss.*sans pause/)
-    expect(read(NIGHT, 'decor')).toMatch(/une heure d'avance.*Lisbonne a une heure de retard.*tout le reste est à l'heure/)
+    expect(read(NIGHT, 'decor')).toMatch(/un seul trajet.*une heure d'avance.*Lisbonne.*a une heure de retard.*Tout le reste est à l'heure/)
   })
 })
 
@@ -256,6 +256,20 @@ describe('the ends', () => {
     for (const knot of ['fin_rentre', 'fin_eteint']) {
       expect(CONTACTS.map((right) => end(present(right), knot, right, 1)))
         .toEqual([expect.stringMatching(/voisine/), expect.stringMatching(/sachet|sacoche/), expect.stringMatching(/distributeur/)])
+    }
+  })
+
+  it('say by luck that a send would have helped, only to someone who sent nothing', () => {
+    for (const night of SOME) {
+      const told = (fact: string | null) => {
+        const story = new Story(coloc, night)
+        if (fact) story.confront({ id: 'HM', text: 'PHRASE' }, { text: 'FAIT' }, answerTo(coloc, night, 'HM', fact))
+        story.conclude(night.right, 0)
+        return story.play('fin_hasard').map(full).join(' ')
+      }
+      expect(told(null)).toMatch(/Tu n'as rien envoyé\. Un envoi t'aurait dit si tu avais raison\./)
+      // The one line apart, the same words, whatever was sent.
+      for (const fact of ['tram', 'frigo']) expect(told(fact)).toBe(told(null).replace(/ Tu n'as rien envoyé.*?raison\./, ''))
     }
   })
 

@@ -557,7 +557,7 @@ legend { padding: 0; font-size: 1.75rem; }
 /* Inside, where the list cannot cut it. */
 .reply:focus-visible { outline-offset: -7px; }
 /* An arrow on the edge, as long as answers are hidden below. */
-.more .reply-window::before, .preview-frame.more::before, .crowded.more .dock::before {
+.more .reply-window::before, .preview-frame.more::before, :is(.crowded, .notebook).more .dock::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -570,7 +570,7 @@ legend { padding: 0; font-size: 1.75rem; }
   background: var(--token);
   pointer-events: none;
 }
-.more .reply-window::after, .preview-frame.more::after, .crowded.more .dock::after {
+.more .reply-window::after, .preview-frame.more::after, :is(.crowded, .notebook).more .dock::after {
   content: "";
   position: absolute;
   z-index: 1;
@@ -583,9 +583,9 @@ legend { padding: 0; font-size: 1.75rem; }
   transform: rotate(45deg);
   pointer-events: none;
 }
-/* A conversation is hidden below: the same arrow, on the edge of the list. */
-.crowded.more .dock::before { bottom: auto; top: -1rem; }
-.crowded.more .dock::after { bottom: auto; top: -0.625rem; }
+/* A conversation or an hour is hidden below: the same arrow, on the edge of the list. */
+:is(.crowded, .notebook).more .dock::before { bottom: auto; top: -1rem; }
+:is(.crowded, .notebook).more .dock::after { bottom: auto; top: -0.625rem; }
 .no-leave { min-height: 3.75rem; display: flex; align-items: center; }
 .priced[aria-disabled="true"] { border-style: dashed; cursor: not-allowed; }
 [aria-disabled="true"] .price { border-style: dashed; background: none; text-decoration: line-through; }
@@ -681,7 +681,7 @@ legend { padding: 0; font-size: 1.75rem; }
 
 /* ---------- Notebook ---------- */
 
-.notebook .scroller { display: flex; flex-direction: column; gap: 0.625rem; padding-bottom: 1.25rem; }
+.notebook .scroller { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 1rem; }
 .notebook .scroller > * { flex: none; }
 .hour { --face: 38px; position: relative; margin: 0; }
 .hour legend { position: relative; box-sizing: border-box; width: 100%; min-height: calc(var(--face) * 1.45); padding: 0 0 0.25rem calc(var(--face) + 14px); font-size: 1.25rem; line-height: 1.15; }
@@ -692,11 +692,14 @@ legend { padding: 0; font-size: 1.75rem; }
 /* The whole button is the choice: it is filled and stands off the page. */
 .shifts .choice { position: relative; min-height: 2.875rem; padding: 0.125rem 0.25rem 0.25rem; align-items: center; justify-content: center; text-align: center; font-size: 1.125rem; line-height: 1; }
 .shifts .choice span { overflow-wrap: break-word; }
-.shifts input { position: absolute; inset: 0; width: auto; height: auto; border: 0; background: none; cursor: pointer; }
+/* Over the border too, with its corners: the focus ring follows the button. */
+.shifts input { position: absolute; inset: -3px; width: auto; height: auto; border: 0; border-radius: var(--corners); background: none; cursor: pointer; }
 .shifts .choice input:checked::before { content: none; }
-.notebook .dock { position: relative; background: var(--note); color: var(--ink); gap: 0.125rem; }
+.notebook .dock { position: relative; padding-top: 0.75rem; background: var(--note); color: var(--ink); gap: 0; }
 .notebook .dock h2 { font-size: 1.125rem; line-height: 1.1; }
-.rings { position: absolute; top: -11px; right: var(--side); width: 120px; height: 20px; }
+/* At both ends of the edge: the arrow has the middle. */
+.rings { position: absolute; top: -11px; left: var(--side); width: 80px; height: 20px; }
+.rings + .rings { left: auto; right: var(--side); }
 .order { list-style: none; margin: 0; padding: 0; min-height: 4.75rem; }
 .order li { display: flex; flex-wrap: wrap; gap: 0 0.625rem; line-height: 1.2; }
 

@@ -11,7 +11,8 @@ import {
 /** Fair hair that nobody combed. */
 const maloHead = (mood: Mood = 'flat', look = 0) =>
   disc('light-skin', -19, -21, 4.5) + disc('light-skin', 19, -21, 4.5)
-  + shape('light-skin', 'M-19 -36H19C19 -10 12 0 0 0S-19 -10 -19 -36z') + features(mood, look)
+  // The forehead goes up behind the fringe.
+  + shape('light-skin', 'M-19 -36V-44H19V-36C19 -10 12 0 0 0S-19 -10 -19 -36z') + features(mood, look)
   + shape('pale', 'M-22 -28L-29 -34L-24 -40L-32 -50L-22 -52L-25 -66L-11 -60L-5 -74L4 -62L18 -71L18 -57L31 -57L24 -45L31 -38L22 -28C20 -34 17 -37 13 -39L7 -33L1 -40L-6 -33L-12 -39C-17 -37 -20 -34 -22 -28z')
 
 /** A straight fringe, round glasses, and a bun held by a pencil. */

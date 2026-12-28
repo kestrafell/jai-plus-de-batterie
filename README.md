@@ -97,6 +97,7 @@ npm run build && npm run e2e
 - `npm test` vérifie les règles, les textes et l'équilibre du jeu.
 - `npm run check` vérifie les types. Il compile d'abord les fichiers de `story/`, sans quoi `npx tsc -p .` échoue sur une copie neuve.
 - `npm run e2e` joue dans Chromium la version construite dans `dist/`. Il demande Playwright et son navigateur, installés à part : ils ne font pas partie des dépendances du projet.
+- Chaque fichier de `tests/e2e/` a 90 secondes. Au-delà, il est arrêté et compte comme un échec.
 - `npm run e2e access` ne lance que les tests d'accessibilité et de jeu sans réseau.
 
 Ajouter `?nuit=B-L1-L3-I2-121212` à l'adresse choisit la nuit. Dans l'ordre :

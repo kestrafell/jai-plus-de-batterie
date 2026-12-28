@@ -54,6 +54,8 @@ VAR fait_cite = ""
 
 VAR parti = ""
 VAR trouves = 0
+// Vrai dès que le joueur a fait son envoi, bon ou mauvais.
+VAR envoye = false
 
 -> DONE
 
@@ -61,8 +63,8 @@ VAR trouves = 0
 // ---------- Écran verrouillé ----------
 
 === decor
-Dimanche 31 octobre 2027. Personne à l'appartement. En bas, la porte de l'immeuble se verrouille la nuit : tu ne feras qu'un seul trajet.
-La nuit dernière, on a reculé d'une heure : un téléphone qui n'a pas suivi a une heure d'avance. Un téléphone resté à l'heure de vos vacances à Lisbonne a une heure de retard. Dans le quartier, tout le reste est à l'heure.
+Dimanche 31 octobre 2027. Personne chez vous. L'immeuble se verrouille la nuit : un seul trajet.
+On a reculé d'une heure la nuit dernière. Un téléphone qui n'a pas suivi a une heure d'avance. Un téléphone resté à l'heure de Lisbonne depuis les vacances a une heure de retard. Tout le reste est à l'heure.
 -> DONE
 
 
@@ -402,6 +404,7 @@ Tram de ta rue, sens unique, ce soir : un premier à {tram_debut}, le dernier {t
 // ---------- Envoyer ----------
 
 === confronter
+~ envoye = true
 Tu me dis « {phrase_citee} » #from:moi
 Et moi, j'ai ça. {fait_cite} #from:moi
 -> DONE
@@ -512,6 +515,9 @@ Tu ouvres ta porte. Ton téléphone affiche encore 1 %.
 === fin_hasard
 La clé est là. Tu rentres, et ton téléphone affiche encore 1 %.
 Un des trois téléphones n'avait pas la bonne heure. Tu n'as pas pu vérifier lequel.
+{ not envoye:
+  Tu n'as rien envoyé. Un envoi t'aurait dit si tu avais raison.
+}
 Demain, quelqu'un arrivera une heure trop tôt, ou trop tard, et ce sera un peu ta faute.
 -> DONE
 
