@@ -220,6 +220,19 @@ describe('actions', () => {
       .toEqual([...walk, ...texts('fin_rentre'), ...texts('chance'), ...texts('explique_hist')])
   })
 
+  it.each([
+    { proven: true, before: ['appel', 'carte', 'photo'], ending: 'eteint' },
+    { proven: false, before: ['appel', 'hist', 'leo_ou', 'leo_attends', 'ines_ou', 'ines_numero'], ending: 'vu' },
+  ])('leaves for the right place with less than the price, proof: $proven', ({ before, ending }) => {
+    const s = session(false)
+    for (const key of before) s.act(key)
+    const { battery } = s.view().state
+    expect(battery).toBe(17)
+    expect(battery).toBeLessThan(option(s, 'partir_leo')!.cost)
+    s.act('partir_leo')
+    expect(s.view().state).toMatchObject({ ending, battery: 0, lucky: false })
+  })
+
   it('changes nothing after the end', () => {
     const s = session()
     run(s, 10)
@@ -243,6 +256,20 @@ describe('without a time limit', () => {
     expect(said(start, 'ines')).toEqual(texts('ines_0'))
     run(s, 600)
     expect(s.view()).toEqual(start)
+  })
+
+  it('keeps every check enabled in Éco, at no cost', () => {
+    const s = session(false)
+    s.toggleEco()
+    expect(s.view().state).toMatchObject({ eco: true, battery: 60 })
+    for (const key of ['hist', 'photo', 'vocal', 'carte', 'appel']) {
+      expect(option(s, key), key).toMatchObject({ enabled: true })
+      expect(option(s, key), key).not.toHaveProperty('reason')
+    }
+    s.act('photo')
+    expect(s.view().state).toMatchObject({ checks: ['photo'], battery: 52 })
+    s.toggleEco()
+    expect(s.view().state).toMatchObject({ eco: false, battery: 52 })
   })
 
   it('delivers by number of actions, and never the last call', () => {

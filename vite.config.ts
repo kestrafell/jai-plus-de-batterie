@@ -1,7 +1,53 @@
+/// <reference types="node" />
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+
+/** Ships the licences, then writes sw.js with the exact list of what was built. */
+function offline(): Plugin {
+  let root = ''
+  let out = ''
+  const read = (path: string) => readFileSync(join(root, path), 'utf8').trim()
+  return {
+    name: 'bouge-pas-offline',
+    apply: 'build',
+    configResolved(config) {
+      root = config.root
+      out = resolve(root, config.build.outDir)
+    },
+    writeBundle() {
+      const licences: [string, string][] = [
+        ['Bouge pas, code', 'LICENSE-CODE'],
+        ['Bouge pas, textes', 'LICENSE-CONTENT'],
+        ['inkjs, inclus dans ce jeu', 'node_modules/inkjs/LICENSE.md'],
+      ]
+      writeFileSync(join(out, 'licences.txt'),
+        licences.map(([title, path]) => `===== ${title} =====\n\n${read(path)}\n`).join('\n'))
+
+      const files = readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name))
+        .filter((path) => path !== join(out, 'sw.js'))
+        .sort()
+        .map((path) => {
+          const url = relative(out, path).split(sep).join('/')
+          const fingerprint = createHash('sha256').update(readFileSync(path)).digest('base64')
+          // Some hosts redirect index.html to its folder, which a worker may not serve.
+          return [url === 'index.html' ? './' : url, `sha256-${fingerprint}`]
+        })
+      const list = JSON.stringify(files)
+      const version = createHash('sha256').update(list).digest('hex').slice(0, 12)
+      writeFileSync(join(out, 'sw.js'),
+        read('src/sw.js').replace('\'%FILES%\'', () => list).replace('%VERSION%', version) + '\n')
+    },
+  }
+}
 
 export default defineConfig({
   // Relative links, so that dist/ works from any folder.
   base: './',
+  plugins: [offline()],
   test: { include: ['tests/**/*.test.ts'] },
 })

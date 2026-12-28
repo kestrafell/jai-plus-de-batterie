@@ -1,4 +1,5 @@
 // Serves dist/ on a free local port and runs every tests/e2e/*.cjs file against it.
+// « npm run e2e access » runs only the files whose name contains « access ».
 import { spawn } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +9,7 @@ const TIMEOUT_MS = 50_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const folder = `${root}tests/e2e/`
-const files = readdirSync(folder).filter((name) => name.endsWith('.cjs')).sort()
+const files = readdirSync(folder).filter((name) => name.endsWith('.cjs') && name.includes(process.argv[2] ?? '')).sort()
 
 const server = await preview({ root, logLevel: 'warn', preview: { host: '127.0.0.1', port: 0, open: false } })
 const { port } = server.httpServer.address()

@@ -70,6 +70,8 @@ export function dotMatrix(text: string, minColumns = 0): HTMLElement {
     const path = document.createElementNS(SVG, 'path')
     path.setAttribute('class', name)
     path.setAttribute('d', d)
+    // The contrast test measures drawn words as it measures text.
+    if (name === 'lit') path.setAttribute('data-drawn-text', '')
     svg.append(path)
   }
   return h('div', { class: 'dots', 'aria-hidden': 'true' }, svg)

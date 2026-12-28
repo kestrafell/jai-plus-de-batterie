@@ -1,6 +1,7 @@
 import { drawNight } from './game/night'
 import type { CheckId, Night, Truth } from './game/rules'
 import { Session, type View } from './game/session'
+import { keepForOffline } from './offline'
 import type { Line } from './story/story'
 import { button, h, ignoreDoubleTaps, setText } from './ui/dom'
 import { endScreen } from './ui/end'
@@ -15,6 +16,9 @@ import { senderOf, threadScreen, type Screen, type ScreenId, type ThreadId } fro
 const TICK_MS = 250
 /** The reserve is announced when it falls to each of these. */
 const BATTERY_ALERTS = [50, 25, 10]
+
+// First, so that a fault further down cannot keep a repaired version away.
+keepForOffline()
 
 const app = document.getElementById('app')!
 const settings = loadSettings()
