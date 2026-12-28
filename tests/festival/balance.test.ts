@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { festival } from '../../src/episodes/festival'
 import { Session } from '../../src/game/session'
 import { MODES, average, careful, play, questionsOf, randomTaps, wait } from '../players'
-import { disputeCeiling, disputePlayer, matcher } from './players'
+import { disputeCeiling, disputeFirst, disputePlayer, matcher } from './players'
 
 /** 7 pairs of lies in 27: what someone gets who compares the witnesses perfectly and judges no fact. */
 const DISPUTE_LIMIT = 0.26
@@ -26,10 +26,19 @@ describe('someone who never judges a fact', () => {
 })
 
 describe('someone who judges', () => {
-  it.each(MODES)('carefully finds both lies between a third and a half of the time, timed: $timed', ({ timed }) => {
-    const { proven } = play(festival, careful(0.85), timed, 37)
+  it.each(MODES)('carefully proves a third to a half of the nights and is seldom « Vu », timed: $timed', ({ timed }) => {
+    const { proven, seen } = play(festival, careful(0.85), timed, 37)
+    expect(seen).toBeLessThanOrEqual(0.15)
     expect(proven).toBeGreaterThanOrEqual(0.35 - CHANCE)
     expect(proven).toBeLessThanOrEqual(0.55 + CHANCE)
+  })
+
+  it.each(MODES)('and opens the disputed sources first proves about half of the nights, timed: $timed', ({ timed }) => {
+    const { proven, home } = play(festival, disputeFirst, timed, 37)
+    expect(proven).toBeGreaterThanOrEqual(0.42)
+    expect(proven).toBeLessThanOrEqual(0.6)
+    expect(home).toBeGreaterThanOrEqual(0.62)
+    expect(home).toBeLessThanOrEqual(0.8)
   })
 
   it('and reads slowly still gets home one night in five, with the time limit', () => {

@@ -87,6 +87,21 @@ describe('the ends of the festival', () => {
     expect(leave(session, 'info')).toMatchObject({ ending: 'arnaque', told: expect.stringContaining('4,90 €') })
   })
 
+  it('towards someone absent with an empty battery: the same scenes, none of which needs a phone', () => {
+    for (const [code, to, told] of [
+      [NIGHT, 'karim', 'Un mot est coincé'], ['festival-K-TZ-NF-0-111111', 'zoe', 'Ce n\'est pas la tienne'], [NIGHT, 'info', '4,90 €'],
+    ] as const) {
+      const session = start(code, true)
+      wait(session, 20)
+      for (const { id } of festival.sources) session.act(id)
+      wait(session, Math.ceil((session.view().state.battery - 5) / 0.1))
+      const end = leave(session, to)
+      expect(session.view().state.battery).toBe(0)
+      expect(end).toMatchObject({ ending: 'arnaque', told: expect.stringContaining(told) })
+      expect(end.told).not.toMatch(/téléphone|vibre/)
+    }
+  })
+
   it.each([
     ['festival-F-VZ-VK-0-111111', 'info', ['VZ', 'VK']],
     ['festival-K-TZ-TF-0-222222', 'karim', ['TZ', 'TF']],

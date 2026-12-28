@@ -132,8 +132,8 @@ describe('the facts', () => {
   // What changes between the two versions of a phrase, in all its spellings.
   const KEYWORDS: Record<PointId, RegExp> = {
     TZ: /toujours|évacu/i, TF: /évacu|sur place/i,
-    VK: /rangées|sièges|\b(deux|trois)\b/i, VZ: /banquette|devant|dehors/i,
-    NF: /02:40|03:10|\b[23] ?h/i, NK: /\b(trois|avant|après) (trois )?heures/i,
+    VK: /rangées|sièges|\b(deux|trois)\b/i, VZ: /banquette|devant|dehors|\bfond\b/i,
+    NF: /02:40|03:10|\b[23] ?h/i, NK: /avant|après (trois|\d)|trois heures|ensuite|(dernier|premier) départ/i,
     PZ: /rappel|scène|fin\b|partie/i, PK: /forêt|bois\b|village/i, PF: /roue|autos?\b|tampon/i,
   }
 
@@ -143,6 +143,25 @@ describe('the facts', () => {
 
   it('name both alleys on every night, so that a name proves nothing', () => {
     for (const version of VERSIONS) expect(factText(stateOf('TZ', 'ok', version), 'camping')).toMatch(/Pins.*Tilleuls.*ruisseau/)
+  })
+
+  it('let the player count the people in the car, and name no kind of car', () => {
+    for (const version of VERSIONS) {
+      const review = factText(stateOf('VK', 'ok', version), 'voiture')
+      // The same number and the same word in both: neither gives the size away alone.
+      expect(review).toMatch(/quatre.*voyage/)
+      expect(review).not.toMatch(/monospace|coupé|familiale|minibus|citadine|sportive|places?\b/i)
+    }
+  })
+
+  it('give the shuttle one single departure, in the same words but for its time', () => {
+    const [early, late] = VERSIONS.map((version) => factText(stateOf('NF', 'ok', version), 'navettes'))
+    expect(early).toMatch(/un seul départ, une heure après la fin du dernier concert/)
+    expect(late.replace(' et demie', '')).toBe(early)
+  })
+
+  it('say the same of the whole way, whichever way it is', () => {
+    for (const version of VERSIONS) expect(factText(stateOf('PK', 'ok', version), 'trajet')).toMatch(/jusqu'à la voie rapide\. »$/)
   })
 
   it('leave the links on screen from the start', () => {
@@ -183,9 +202,9 @@ describe('the answers', () => {
   // Words of the fact that was sent, as it is on screen.
   const DODGES: Record<PointId, [RegExp, RegExp]> = {
     TZ: [/ruisseau.*verger/, /ruisseau.*maïs/], TF: [/ruisseau/, /ruisseau/],
-    VZ: [/sandwich/, /quatre enfants/], VK: [/sandwich/, /Quatre enfants.*père/],
+    VZ: [/quatre voyages/, /quatre enfants/], VK: [/quatre voyages/i, /Quatre enfants.*père/],
     NF: [/billet/, /billet/], NK: [/billet/, /billet/],
-    PZ: [/baguette de batterie/, /file.*toilettes/], PK: [/église.*boulangerie/, /sangliers/],
+    PZ: [/baguette de batterie/, /file.*toilettes/], PK: [/église.*mairie/, /sangliers/],
     PF: [/se rentrent dedans/, /admirent la vue/],
   }
 
@@ -202,7 +221,7 @@ describe('the answers', () => {
   // Each pair: what the explanation says, and where the player can read it.
   const EXPLAINED: Record<PointId, [words: RegExp, onScreen: RegExp][][]> = {
     PZ: [[[/buvette/, /buvette/], [/chargement/, /Chargement/]], [[/21:20/, /Filmée à 21:20/]]],
-    PK: [[[/01:45.*sangliers/, /Modifié à 01:45 : « Sangliers/]], [[/01:45.*église, mairie, boulangerie/, /Modifié à 01:45 : « Église, mairie, boulangerie/]]],
+    PK: [[[/01:45.*sangliers/, /Modifié à 01:45 : « Sangliers/]], [[/01:45.*église, mairie, maisons/, /Modifié à 01:45 : « Église, mairie, puis des maisons/]]],
     PF: [[[/été dernier.*ce soir/, /été dernier.*ce soir/]], [[/été dernier.*ce soir/, /été dernier.*ce soir/]]],
   }
 
@@ -290,7 +309,7 @@ describe('the jokes', () => {
       /vert|orange|rouge|bleu|jaune|noir|blanc|gris|rose/,
       /camping|allées?|pins|tilleuls|verger|maïs|ruisseau|eau|tentes?|parking|portes? sud|entrée|forêt|village|route|mairie|église|sangliers?|buvette/,
       /navettes?|départs?|arrêt|coupé|monospace|sièges?|rangées?|banquette|coffre|avis|manèges?|roue|autos?|vue/,
-      /scène|rappel|musiciens?|guitares?|batterie|toilettes|file devant|zoé|léo|inès/,
+      /scène|rappel|musiciens?|guitares?|batterie|toilettes|voyages?|bagages?|enfants?|file devant|zoé|léo|inès/,
     ].map(({ source }) => `(?<![\\p{L}\\d])(?:${source})(?![\\p{L}\\d])`).join('|'), 'iu')
     for (const { lines } of varied) for (const line of lines) expect(full(line)).not.toMatch(telling)
   })
@@ -310,6 +329,10 @@ describe('the ends', () => {
       return [...told][0]
     })
     expect(scenes).toEqual([expect.stringMatching(/tentes/), expect.stringMatching(/parking nord est vide/), expect.stringMatching(/4,90 €/)])
+    // They also play when the battery died on the way.
+    for (const scene of scenes) expect(scene).not.toMatch(/téléphone|écran|vibre|t'écrit|message|1 %/i)
+    // Zoé's alley may have been evacuated: nothing says that her tents are where she said, nor that they are not.
+    expect(scenes[0]).not.toMatch(/allée|toujours|\bvos\b|déplacé|évacué|il y en a/i)
   })
 
   it('welcome the player where they went', () => {

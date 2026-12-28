@@ -50,7 +50,7 @@ function seeded(seed: number): () => number {
   }
 }
 
-const pick = <T>(rng: () => number, list: readonly T[]): T => list[Math.floor(rng() * list.length)]
+export const pick = <T>(rng: () => number, list: readonly T[]): T => list[Math.floor(rng() * list.length)]
 
 function shuffled<T>(rng: () => number, list: readonly T[]): T[] {
   return list.map((item) => ({ item, at: rng() })).sort((a, b) => a.at - b.at).map(({ item }) => item)
@@ -60,7 +60,7 @@ export function wait(session: Session, seconds: number): void {
   for (let i = 0; i < seconds; i++) session.advance(1)
 }
 
-type Player = (session: Session, night: Night, rng: () => number) => void
+export type Player = (session: Session, night: Night, rng: () => number) => void
 
 /** Presses any button, and sends any pair, every five seconds. `leaves`: also the two departures. */
 export const randomTaps = (leaves: boolean): Player => (session, _night, rng) => {
@@ -189,7 +189,7 @@ interface Skill {
 }
 
 /** Now and then, sends any pair, or takes a dodge for an ordinary answer. */
-const SLIP = 0.05
+export const SLIP = 0.05
 
 /** Sends what seems to clash. The test knows the answer, the player only suspects it. */
 const attentive = ({ notices, fooled }: Skill) => (): Judge => {
@@ -253,6 +253,7 @@ export function play(episode: Episode, simulated: Player, timed: boolean, step: 
   let proven = 0
   let home = 0
   let both = 0
+  let seen = 0
   let games = 0
   for (let i = 0; i < nights.length; i += step) {
     const { weight } = nights[i]
@@ -261,8 +262,9 @@ export function play(episode: Episode, simulated: Player, timed: boolean, step: 
     const { state } = session.view()
     games += weight
     if (isProven(state)) proven += weight
+    if (state.ending === 'vu') seen += weight
     if (['rentre', 'eteint', 'hasard'].includes(state.ending ?? '')) home += weight
     if (['rentre', 'eteint'].includes(state.ending ?? '')) both += weight
   }
-  return { proven: proven / games, home: home / games, both: both / games }
+  return { proven: proven / games, home: home / games, both: both / games, seen: seen / games }
 }

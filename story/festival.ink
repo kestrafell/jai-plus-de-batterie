@@ -21,7 +21,7 @@
 // Le fait qui contredit une version est mot pour mot celui qui colle à l'autre.
 // Lu seul, il n'apprend donc rien. Garder cette règle en changeant un texte.
 // La phrase et le fait ne partagent jamais le mot qui les relie. Le lien est dans le décor (le ruisseau, la fin
-// du concert) ou connu de tous (ce qu'on fait dans des autos tamponneuses).
+// du concert), connu de tous (ce qu'on fait dans des autos tamponneuses) ou à compter (les passagers de Karim).
 // Une phrase vraie reste vraie quand la personne n'est pas là, et aucun fait ne dit si quelqu'un est là.
 //
 // Hors des fin_*, un texte ne dépend jamais de present.
@@ -113,7 +113,7 @@ C'est Karim, ton covoiturage. Je t'attends au parking nord. #from:karim
 === karim_1
 { saveur:
 - 0: Avant de monter, tu tapes tes bottes. Les deux. #from:karim
-- 1: La boue, elle voyage dehors. Toi, on verra. #from:karim
+- 1: La boue, elle reste dehors. Toi, on verra. #from:karim
 - else: Pas de frites dans la voiture. On a eu un drame. #from:karim
 }
 -> DONE
@@ -235,9 +235,9 @@ Si tu dois aller quelque part, c'est maintenant.
 * [Tu connais la voiture de Karim ? #cost:1 #do:reply:zoe #key:zoe_voiture]
   Tu connais la voiture de Karim ? #from:moi
   { v_VZ == 1:
-    dans la voiture de karim, y a une banquette derrière la banquette #from:zoe #phrase:VZ
+    la caisse de karim, y a une banquette derrière la banquette #from:zoe #phrase:VZ
   - else:
-    dans la voiture de karim, t'es devant ou t'es dehors #from:zoe #phrase:VZ
+    la caisse de karim, t'es devant ou t'es dehors #from:zoe #phrase:VZ
   }
   { saveur:
   - 0: et ça sent le sapin. plusieurs sapins #from:zoe
@@ -247,7 +247,7 @@ Si tu dois aller quelque part, c'est maintenant.
 * [T'es partie quand du concert ? #cost:1 #do:reply:zoe #key:zoe_concert]
   T'es partie quand du concert ? #from:moi
   { v_PZ == 1:
-    au dernier concert, je suis partie avant le rappel, et j'y suis pas retournée #from:zoe #phrase:PZ
+    je suis partie du dernier concert avant le rappel, et j'ai pas fait demi-tour #from:zoe #phrase:PZ
   - else:
     au dernier concert, j'ai pas bougé de devant la scène, jusqu'à la toute fin #from:zoe #phrase:PZ
   }
@@ -277,7 +277,7 @@ une accusation par personne, t'as eu la mienne. moi je bouge pas #from:zoe
 === fil_karim
 * [Et la navette, elle roule encore ? #cost:1 #do:reply:karim #key:karim_navette]
   Et la navette, elle roule encore ? #from:moi
-  Cette nuit, y a {v_NK == 1:plus de navette après|pas de navette avant} trois heures. #from:karim #phrase:NK
+  Cette nuit, y a {v_NK == 1:plus de navette après|pas de navette avant} trois heures du matin. #from:karim #phrase:NK
   { saveur:
   - 0: Je l'ai prise une fois. Après, j'ai passé le permis. #from:karim
   - 1: Dedans, les gens chantent. En canon. Exprès. #from:karim
@@ -296,7 +296,7 @@ une accusation par personne, t'as eu la mienne. moi je bouge pas #from:zoe
   { saveur:
   - 0: J'attends. C'est la moitié du métier. #from:karim
   - 1: Prends ton temps. Mais prends-le vite. #from:karim
-  - else: Tout le monde arrive. Personne vient. #from:karim
+  - else: « J'arrive », ça veut dire « je cherche mes bottes ». #from:karim
   }
 + -> DONE
 - -> DONE
@@ -368,11 +368,11 @@ Tu ouvres les dernières vidéos de Zoé.
   { v_PZ == 1:
     Vidéo de Zoé, filmée à 01:35. Sur l'écran d'une buvette, les musiciens reviennent, puis tout se fige : « Chargement… » #fact:concert #caption:[foule qui hurle, enceintes, puis plus rien]
   - else:
-    Vidéo de Zoé, reçue à 01:35. Une longue file devant les toilettes sèches, la musique au loin. Dessous : « Filmée à 21:20 ». #fact:concert #caption:[pas dans la boue, musique au loin]
+    Vidéo de Zoé, reçue à 01:35. Une longue file devant les toilettes sèches, la musique au loin. Dessous : « Filmée à 21:20 ». #fact:concert #caption:[bruit de pas dans la boue, musique au loin]
   }
 - else:
   { confirme(e_PZ, v_PZ) == 1:
-    Vidéo de Zoé, filmée à 01:35. Une longue file devant les toilettes sèches, la musique au loin. Zoé compte les gens devant elle. #fact:concert #caption:[pas dans la boue, musique au loin]
+    Vidéo de Zoé, filmée à 01:35. Une longue file devant les toilettes sèches, la musique au loin. Zoé compte les gens devant elle. #fact:concert #caption:[bruit de pas dans la boue, musique au loin]
   - else:
     Vidéo de Zoé, filmée à 01:35. Les musiciens reviennent, la foule hurle. Une baguette de batterie rebondit sur Zoé. #fact:concert #caption:[foule qui hurle, enceintes, puis des guitares]
   }
@@ -392,18 +392,18 @@ Tu ouvres les dernières vidéos de Zoé.
 === check_app
 L'appli te demande si le trajet était bien. Pas encore.
 { confirme(e_VK, v_VK) == 1:
-  Karim, une seule voiture depuis ses débuts : un monospace. Dernier avis : « Mes quatre enfants, leur père, moi, et un coin pour bouder. » #fact:voiture
+  Karim, une seule voiture depuis ses débuts. Dernier avis : « Mes quatre enfants, leur père et moi, en un seul voyage. Tous assis, tous fâchés. » #fact:voiture
 - else:
-  Karim, une seule voiture depuis ses débuts : un petit coupé. Dernier avis : « Karim, moi, et la place d'un sandwich. » #fact:voiture
+  Karim, une seule voiture depuis ses débuts. Dernier avis : « On était quatre, sans bagages. Il a fait quatre voyages. Quelle patience. » #fact:voiture
 }
 { e_PK == "odd":
   { v_PK == 1:
-    Itinéraire de Karim cette nuit, publié à midi : « Église, mairie, boulangerie, voie rapide. » Modifié à 01:45 : « Sangliers jusqu'à la voie rapide. » #fact:trajet
+    Itinéraire de Karim cette nuit, publié à midi : « Église, mairie, puis des maisons jusqu'à la voie rapide. » Modifié à 01:45 : « Sangliers jusqu'à la voie rapide. » #fact:trajet
   - else:
-    Itinéraire de Karim cette nuit, publié à midi : « Sangliers jusqu'à la voie rapide. » Modifié à 01:45 : « Église, mairie, boulangerie, voie rapide. » #fact:trajet
+    Itinéraire de Karim cette nuit, publié à midi : « Sangliers jusqu'à la voie rapide. » Modifié à 01:45 : « Église, mairie, puis des maisons jusqu'à la voie rapide. » #fact:trajet
   }
 - else:
-  Itinéraire de Karim cette nuit, jamais modifié : « {confirme(e_PK, v_PK) == 1:Sangliers jusqu'à la voie rapide|Église, mairie, boulangerie, voie rapide}. » #fact:trajet
+  Itinéraire de Karim cette nuit, jamais modifié : « {confirme(e_PK, v_PK) == 1:Sangliers jusqu'à la voie rapide|Église, mairie, puis des maisons jusqu'à la voie rapide}. » #fact:trajet
 }
 { saveur:
 - 0: Préférences de Karim : ni fumée, ni kebab, un chien à la rigueur. #fact:preferences
@@ -414,11 +414,7 @@ L'appli te demande si le trajet était bien. Pas encore.
 
 === check_billet
 Tu éclaires ton billet. Le dos est écrit petit.
-{ confirme(e_NF, v_NF) == 1:
-  Navettes de nuit : dernier départ une heure après la fin du dernier concert. Aucune ensuite, même en insistant. #fact:navettes
-- else:
-  Navettes de nuit : premier départ une heure et demie après la fin du dernier concert. Aucune avant, même en insistant. #fact:navettes
-}
+Navette de nuit : un seul départ, une heure {confirme(e_NF, v_NF) == 2:et demie }après la fin du dernier concert. Elle n'attend personne. #fact:navettes
 { saveur:
 - 0: Interdits sur le site : verre, trottinettes, poneys. #fact:interdits
 - 1: Interdits sur le site : échelles, tambours, bonnes idées. #fact:interdits
@@ -442,7 +438,7 @@ Camping : l'allée des Pins borde le verger, l'allée des Tilleuls borde le maï
 { saveur:
 - 0: Stand de crêpes : « fermé », écrit à la main. Dessous : « vraiment ». #fact:stand
 - 1: Stand de gaufres : 3,9 étoiles. « On a mangé debout, de joie. » #fact:stand
-- else: Espace détente : un hamac, et une liste d'attente pour le hamac. #fact:stand
+- else: Stand de tatouages éphémères. Un client : « Le mien a trois ans. » #fact:stand
 }
 -> DONE
 
@@ -462,7 +458,7 @@ le ruisseau, le {v_TZ == 1:verger|maïs}. tu fais de la géo à deux heures du m
 
 === esquive_VZ
 { v_VZ == 1:
-  un sandwich, ok. on parle de sa voiture ou de ta nuit ? viens #from:zoe
+  quatre voyages, ok. on parle de sa voiture ou de ta nuit ? viens #from:zoe
 - else:
   quatre enfants, ok. on parle de sa voiture ou de ta nuit ? viens #from:zoe
 }
@@ -478,7 +474,7 @@ le ruisseau, le {v_TZ == 1:verger|maïs}. tu fais de la géo à deux heures du m
 
 === esquive_VK
 { v_VK == 1:
-  Un sandwich, un sandwich. Tu montes ou tu notes ? Allez, viens. #from:karim
+  Quatre voyages, quatre voyages. Tu montes ou tu notes ? Allez, viens. #from:karim
 - else:
   Quatre enfants, un père. Tu montes ou tu notes ? Allez, viens. #from:karim
 }
@@ -490,7 +486,7 @@ Le dos du billet, maintenant. Je vais pas me fâcher avec un billet. Allez, vien
 
 === esquive_PK
 { v_PK == 1:
-  L'église, la boulangerie. T'as faim ou tu cherches les ennuis ? Allez, viens. #from:karim
+  L'église, la mairie. Tu rentres ou tu te maries ? Allez, viens. #from:karim
 - else:
   Des sangliers, des sangliers. T'es chasseur ou t'es passager ? Allez, viens. #from:karim
 }
@@ -519,7 +515,7 @@ Info Festival ne commente pas les gens qui {v_PF == 1:se rentrent dedans|admiren
 -> DONE
 
 === explique_PK
-Midi, c'était midi. À 01:45 j'ai modifié : {v_PK == 1:sangliers. Ça vit pas à la mairie, un sanglier|église, mairie, boulangerie. Ça pousse pas dans les bois}. #from:karim
+Midi, c'était midi. À 01:45 j'ai modifié : {v_PK == 1:sangliers. Ça vit pas à la mairie, un sanglier|église, mairie, maisons. Ça pousse pas dans les bois}. #from:karim
 -> DONE
 
 === explique_PF
@@ -560,13 +556,13 @@ Aucun rapport entre ces deux éléments. Nos équipes ont regardé. #from:info
 === fin_arnaque
 { parti:
 - "zoe":
-  Des tentes, il y en a. Zoé, il n'y en a pas.
+  Tu trouves des tentes, dans le noir. Tu ne trouves pas Zoé.
   Tu te glisses dans la tienne. Quelqu'un te dit bonsoir.
   Ce n'est pas la tienne.
 - "karim":
   Le parking nord est vide, et très grand.
-  Ton téléphone vibre. C'est Karim : « Je suis parti. J'osais pas te le dire. »
-  Il a mis un cœur. Puis il l'a retiré.
+  Un mot est coincé sous une pierre : « Je suis parti. J'osais pas te l'écrire. Karim. »
+  Il a dessiné un cœur. Puis il l'a barré.
 - else:
   Porte sud, un homme vend des places pour la navette. 4,90 €.
   Tu paies. La navette passe, pleine. Le chauffeur te fait coucou.

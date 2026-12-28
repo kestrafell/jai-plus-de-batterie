@@ -17,7 +17,7 @@ export const look: Look = {
   },
   endPanel: blankPanel,
   reveal: (right) => [
-    { who: 'zoe', title: 'Zoé n\'était pas aux tentes.', story: 'Elle t\'écrivait de chez des inconnus, sous une très bonne couette. Elle s\'est endormie au milieu d\'un message.' },
+    { who: 'zoe', title: 'Zoé n\'était pas à vos tentes.', story: 'Elle t\'écrivait de chez des inconnus, sous une très bonne couette. Elle s\'est endormie au milieu d\'un message.' },
     { who: 'karim', title: 'Karim était parti.', story: 'Il n\'osait pas te le dire. Il t\'écrivait d\'une aire de repos, puis de la suivante.' },
     { who: 'info', title: '« Info Festival » vendait du vent.', story: 'La navette existe, mais elle était complète. Le compte vendait 4,90 € des places qui n\'existent pas.' },
   ].filter(({ who }) => who !== right).map(({ title, story }) => ({ title, panel: blankPanel(), story })),
