@@ -1,109 +1,150 @@
 # Trois nuits : document de conception
 
-28 décembre 2026. Statut : à valider, une fois la première nuit jouée.
-Complète `2026-12-28-bouge-pas-design.md`, qui reste la référence pour la première nuit, l'interface et l'accessibilité.
+28 décembre 2026. Statut : à valider. Remplace le brouillon du même nom, écrit avant la nouvelle nuit 1.
+`2026-12-28-nuit-1-confronter-design.md` fait référence pour tout ce qui n'est pas dit ici.
 
 ## 1. Intention
 
-Avec une seule nuit, le jeu s'épuise en trois ou quatre parties. Une méthode simple y gagne toujours : faire les trois vérifications les moins chères, puis partir.
+La nuit 1 plaît, mais au bout de quatre parties la carte, l'historique et les blagues se répètent. Deux nuits de plus, avec les mêmes gestes : lire, questionner, vérifier, renvoyer deux éléments, partir.
 
-Chaque nouvelle nuit garde les mêmes gestes (lire, vérifier, partir, surveiller la batterie), mais **casse la méthode apprise la nuit d'avant**. Chaque nuit est un petit album de bande dessinée.
+**Chaque nuit retire une certitude apprise dans la précédente.**
 
-## 2. Les trois nuits
+| Nuit | Situation | La certitude retirée |
+|---|---|---|
+| **1. Le dernier bus** | Léo ou Inès ment | (l'apprentissage) |
+| **2. Le festival** | Trois contacts, un seul est vraiment là | « Ce que dit quelqu'un ne sert qu'à l'accuser. » Ici, chacun parle aussi des autres, et un témoin peut se tromper |
+| **3. La coloc** | Personne ne ment | « Trouver l'erreur suffit. » Ici, il faut ensuite s'en servir |
 
-| Nuit | Situation | Ce qu'on apprend | Ce qui casse la méthode |
+**Limites :** celles de la nuit 1. Aucun indice ne conclut, tout se démontre à l'écran, aucun texte pris seul ne désigne quelqu'un.
+
+**Échec si** la méthode de la nuit d'avant suffit, si essayer remplace réfléchir, ou si une solution paraît injuste.
+
+## 2. Nuit 2, Le festival
+
+Dimanche 18 juillet 2027, 02:10. Le dernier concert est fini, ton groupe s'est perdu. Trois personnes t'écrivent qu'elles t'attendent :
+- **Zoé**, une amie, aux tentes ;
+- **Karim**, le covoiturage, au parking nord ;
+- **Info Festival**, un compte, devant une navette à la porte sud.
+
+**Règle affichée :** « Trois personnes disent t'attendre. Une seule est vraiment là. Les deux autres se trahissent, chacune par une phrase fausse. Attention, chacun parle aussi des autres, et un témoin peut se tromper. »
+
+Ne pas être là n'est pas toujours une arnaque. Zoé s'est peut-être endormie chez des inconnus, Karim est parti sans oser le dire, le compte vend une navette à 4,90 €. Aucun fait ne confirme jamais que quelqu'un est présent.
+
+### Les neuf phrases
+
+Chacun dit trois phrases : une sur ce qu'il propose, une sur ce que propose un autre, une sur lui seul. Trois sujets sont donc racontés par deux personnes.
+
+| Sujet partagé | L'intéressé | Le témoin | Ce qui tranche |
 |---|---|---|---|
-| **1. Le dernier bus** | Léo ou Inès ment | Deux pistes qui concordent font une preuve | Rien, c'est l'apprentissage |
-| **2. Le festival** | Trois contacts, un seul te guide bien | Trois pistes qui concordent font une preuve | Deux pistes fausses, et la preuve est souvent hors de prix |
-| **3. La coloc** | Trois personnes sincères, une se trompe | Compter les pistes ne sert plus à rien | Il faut trouver pourquoi quelqu'un se trompe |
+| Les tentes | Zoé : « nos tentes sont toujours allée des Pins / des Sources » | Info Festival : « Allée des Pins / des Sources évacuée à 01:30. Toutes ses tentes ont été déplacées. » | Le plan : le ruisseau a débordé, et on voit quelle allée le longe |
+| La voiture | Karim : « Y a trois rangées, choisis la tienne. / Y a deux sièges, dont le mien. » | Zoé : « karim, tu finiras seul tout au fond / dans sa voiture, le fond c'est toi » | L'appli de covoiturage : le modèle du véhicule, et sa fiche |
+| La navette | Info Festival : « Prochaine navette : 02:40 / 03:10. » | Karim : « Après trois heures, y a plus de navette. / Avant trois heures, y a pas de navette. » | Le dos du billet : les heures de service |
 
-## 3. Nuit 2, Le festival
+La phrase personnelle : à quel moment Zoé a quitté la scène, par où Karim compte sortir, près de quel manège part la navette. Elle se vérifie sur le téléphone, comme dans la nuit 1.
 
-Il est 02:10, le dernier concert est fini et ton groupe s'est perdu dans la foule. Trois personnes t'écrivent :
-- **Zoé**, une amie, dit que tout le monde est aux tentes ;
-- **Karim**, le conducteur du covoiturage, attend au parking nord ;
-- **Info Festival**, un compte à l'air officiel, annonce une navette à la porte sud.
+Les faits du téléphone sont toujours vrais. Les témoins, non.
 
-Un seul te guide bien, tiré au sort. Les deux autres ne sont pas forcément malhonnêtes : une amie peut confondre deux allées, un covoiturage peut être déjà parti, un compte peut vendre une fausse navette à 4,90 €.
+### Ce qui change pour le joueur
 
-**Règle donnée au joueur :** « Sept vérifications. Deux se trompent. Trois qui concordent font une preuve. »
+- **Deux phrases qui se contredisent** montrent gratuitement que l'un des deux a tort, mais pas lequel. Il faut un fait pour trancher.
+- **Deux phrases qui s'accordent** sont bon signe, pas une preuve : elles peuvent être fausses ensemble.
+- **Démasquer quelqu'un innocente ses autres phrases**, puisqu'il n'en a qu'une fausse. Son témoignage devient alors solide. C'est la clé de la nuit.
+- **On renvoie une phrase et un fait**, comme avant. La phrase d'un témoin ne compte pas comme fait : l'écran le dit et ne prend rien.
+- **Deux accusations pour toute la nuit**, une par personne au plus. La preuve complète demande de démasquer les deux absents.
+- Chacun garde un détail bizarre, mais vrai. Il ne porte jamais sur un sujet partagé, sinon il brouillerait les deux récits.
 
-| Vérification | Coût | Poids d'erreur |
-|---|---|---|
-| 1, la moins chère | 4 | 4 |
-| 2 | 8 | 3 |
-| 3 | 10 | 3 |
-| 4 | 12 | 2 |
-| 5 | 14 | 2 |
-| 6 | 16 | 1 |
-| 7 | 20 | 1 |
+**Exemple.** Zoé t'annonce une place tout au fond, Karim parle de deux sièges : l'un des deux a tort. L'appli décrit un petit coupé. Zoé s'est trompée, donc elle n'est pas aux tentes. Mais comme c'est sa seule phrase fausse, tout le reste de ce qu'elle dit est vrai. Il te reste à départager Karim et le compte.
 
-Chaque vérification désigne un contact. Une piste fausse désigne l'un des deux mauvais au hasard. Perte de batterie et prix du départ : comme la nuit 1.
+**Tirage :** qui est là (3), la phrase fausse de chaque absent (9), les versions des trois sujets et des trois phrases personnelles (64) : **1 728 nuits**, avant les détails bizarres et les messages variés. Un programme vérifie que la place d'un détail bizarre n'indique jamais qui est absent.
 
-**Équilibre, calculé sur toutes les combinaisons.** Le joueur vérifie du moins cher au plus cher, s'arrête à la preuve, sinon suit la majorité :
+**Vérifié par le calcul :** les disputes entre témoins, sans aucun fait, ne désignent la bonne personne que dans 41 % des cas. Au hasard, ce serait 33 %.
 
-| Temps passé avant de partir | Bon choix | Dont avec preuve |
-|---|---|---|
-| 90 secondes | 100 % | 100 % |
-| 2 minutes | 88 % | 50 % |
-| 2 min 30 | 74 % | 12 % |
-| 3 minutes | 59 % | 0 % |
+### Fins
 
-La question devient : continuer à vérifier, ou partir sans être sûr ? Une seule piste donne de 55 à 86 % selon son prix.
+| Ce que tu as fait | Fin |
+|---|---|
+| Deux absents démasqués, bonne personne | Rentré, ou Rentré éteint |
+| Un ou aucun démasqué, bonne personne | Rentré, sans savoir. Le jeu montre la contradiction trouvée, et dit qu'il en manquait une |
+| Vers un absent | Une scène ratée par endroit : des tentes sans personne, un parking vide, un vendeur de navettes |
+| Tout le reste | Vu |
 
-## 4. Nuit 3, La coloc
+## 3. Nuit 3, La coloc
 
-Il est 02:50, la nuit du passage à l'heure d'hiver. Tu es devant ta porte et la clé commune a changé de cachette trois fois. Malo, Jeanne et Idriss te disent chacun où ils l'ont laissée, et à quelle heure. **Personne ne ment.** Mais un de leurs téléphones affiche une heure de trop, ou une heure de moins.
+Dimanche 31 octobre 2027, 23:50. La nuit dernière, on a changé d'heure. Tu es devant ta porte, et la clé commune a changé de cachette trois fois ce soir. Malo, Jeanne et Idriss disent chacun où ils l'ont laissée, et à quelle heure.
 
-La clé est à la dernière cachette **en heure réelle**. Trois endroits : chez la voisine, dans la sacoche du vélo, à la laverie.
+**Règle affichée :** « Tout le monde dit ce qu'il croit vrai. Mais un des trois téléphones a une heure d'avance, ou une heure de retard. La clé est là où on l'a laissée en dernier. »
 
-**Règle donnée au joueur :** « Tout le monde dit vrai. Une horloge se trompe. »
+Une heure d'avance : il n'a pas changé d'heure. Une heure de retard : il est resté à l'heure de Lisbonne depuis les vacances. Tout se passe le soir même, loin de l'heure que l'horloge a jouée deux fois.
 
-Les vérifications relient l'heure d'un téléphone à un événement connu de tous : la photo du four, un ticket de caisse, la cloche derrière un vocal, l'heure d'envoi d'un message dans le groupe. Le joueur compare, trouve l'horloge fausse et remet les trois passages dans l'ordre.
+Trois cachettes : chez la voisine, dans la sacoche du vélo, à la laverie.
 
-Aide permanente : un carnet dessiné range les trois heures annoncées. Il ne déduit rien à la place du joueur.
+### Comment on joue
 
-**À prouver par le calcul avant d'écrire les textes**
-- Croire la dernière heure affichée ne réussit pas plus de quatre fois sur dix.
-- Le sens du décalage (plus ou moins une heure) est tiré au sort, sinon l'horloge fausse se devine.
-- Deux vérifications bien choisies suffisent. Deux vérifications au hasard ne suffisent pas toujours.
-- Aucune soustraction plus difficile qu'une heure.
+1. Chacun donne sa cachette et son heure, puis raconte ce qui se passait à ce moment-là : « Le dernier tram venait de passer. »
+2. Les vérifications donnent les heures justes : l'horaire du tram, le programme de la laverie, l'affiche du concert du voisin.
+3. Une personne raconte un moment qui n'a pas pu tomber à son heure. Aucune phrase ne donne deux heures à comparer : il faut passer par l'événement. Tu lui renvoies les deux. **Un seul envoi pour toute la nuit.**
+4. La personne va regarder son téléphone et râle. Elle ne dit pas s'il avance ou s'il retarde : à toi de le déduire.
+5. Tu refais le classement **toi-même** et tu choisis une cachette.
 
-Si ces quatre points ne tiennent pas ensemble, la nuit est repensée avant toute écriture.
+Un carnet aligne les trois heures annoncées. Tu peux décaler chacune d'une heure. Il ne dit jamais si c'est juste.
 
-**Fins :** personne n'est puni par une arnaque. Se tromper de cachette donne une scène drôle, comme réveiller la voisine pour rien.
+**Deux questions évidentes ont une réponse honnête, qui n'aide pas.**
+- « Il est quelle heure chez toi ? » : tous les trois t'écrivent d'un ordinateur, leur téléphone charge dans une autre pièce.
+- « T'as trouvé la clé où ? » : sur la porte, à chaque fois. Quelqu'un venait d'ouvrir.
 
-## 5. Ce qui change dans le jeu
+Les trois récits se vérifient. On peut donc trouver le téléphone en cause directement, ou par élimination si on a la batterie. Chacun a un détail bizarre, mais vrai, comme le four qui clignote à 00:00 depuis l'été.
 
-- **Choix de la nuit** à l'accueil : trois couvertures d'album. Une nuit s'ouvre quand on a vu une fin de la précédente, bonne ou mauvaise. Un réglage « Ouvrir toutes les nuits » évite de bloquer qui que ce soit.
-- **Fins vues** comptées par nuit.
-- **Une nuit devient une description** : contacts, lieux, vérifications, prix, calendrier des messages, règle de preuve. Le moteur ne contient plus aucun nom propre.
-- **Variantes :** chaque indice existe en deux formulations, dans les trois nuits. La reconnaissance par cœur devient plus lente.
-- **Dessins** rangés par nuit. Les visages gardent la règle de neutralité de la première.
+### Vérifié par le calcul
 
-Rien ne change pour la batterie, le mode Éco, les réglages, l'accessibilité et le jeu hors connexion.
+Les trois heures annoncées tiennent en moins d'une heure, sinon l'erreur ne changerait pas l'ordre. Chaque téléphone se trompe une fois sur trois, qu'il annonce la première, la deuxième ou la troisième heure.
+
+| Le joueur | Trouve la clé |
+|---|---|
+| Croit la dernière heure annoncée | 40 % |
+| Choisit la deuxième, ou la première | 40 %, ou 20 % |
+| Sait quel téléphone se trompe, mais pas dans quel sens | 60 % |
+| Sait tout et refait l'ordre | 100 % |
+| Accuse quelqu'un au hasard et part au hasard : preuve et clé | 20 % au mieux |
+
+**Fins :** aucune arnaque. Se tromper de cachette donne une scène drôle, comme réveiller la voisine pour une clé qu'elle a rendue. Réussir sans avoir trouvé le téléphone en cause donne « Rentré, sans savoir ».
+
+## 4. Ce qui change dans le jeu
+
+- **Accueil :** trois couvertures d'album. Une nuit s'ouvre quand on a vu une fin de la précédente, bonne ou mauvaise. Le réglage « Ouvrir toutes les nuits » évite de bloquer qui que ce soit.
+- **Fins vues** comptées par nuit. Celles déjà obtenues dans la nuit 1 sont gardées.
+- **Une nuit devient une description :** contacts, lieux, sources, prix, calendrier, points, règle de preuve. Le moteur ne contient plus aucun nom propre.
+- **Moins de répétitions :** dans les trois nuits, les messages d'ambiance et les faits sans rapport ont plusieurs versions, tirées sans tenir compte de qui a raison. Les phrases et les faits utiles gardent leurs deux versions.
+- **Dessins :** un décor, trois visages et les cases de fin par nuit, dans le même style. Aucun visage n'a l'air plus louche qu'un autre.
+
+La batterie, l'Éco, les réglages, l'accessibilité et le jeu hors connexion gardent les règles actuelles. Une nuit dure moins de huit minutes.
+
+## 5. Difficulté visée
+
+| Joueur | Nuit 1 (mesurée) | Nuit 2 | Nuit 3 |
+|---|---|---|---|
+| Attentif : preuve complète | 49 % | 35 à 50 % | 40 à 55 % |
+| Essaie sans réfléchir : preuve et retour | 33 % au plus | 25 % au plus | 25 % au plus |
+
+Pour la nuit 2, on mesure aussi un joueur qui se sert des disputes et des réponses sans juger les faits. Les prix sont réglés sur le vrai jeu, avant d'écrire les textes. Dans la nuit 2, deux accusations et le départ coûtent déjà 39 : les sources devront sans doute être moins chères. Si les cibles ne tiennent pas ensemble, la nuit est repensée à ce moment-là.
 
 ## 6. Hors du projet
 
-Une nuit par jour, les nuits écrites par des joueurs, les traductions. Une nuit décrite par des données prépare ces ajouts sans les faire.
+Une nuit par jour, les nuits écrites par des joueurs, les traductions.
 
 ## 7. Ordre de construction
 
-1. Finir la nuit 1 en bande dessinée et la faire essayer.
-2. Séparer le moteur de la première nuit, sans rien changer pour le joueur.
-3. Nuit 2, puis essai.
-4. Prouver l'équilibre de la nuit 3, l'écrire, puis essai.
+1. Séparer le moteur de la nuit 1, sans rien changer pour le joueur, et ajouter les messages d'ambiance variés.
+2. Nuit 2 : règles et mesure d'abord, textes jugés par des lecteurs à l'aveugle, écrans, puis essai par l'auteur.
+3. Nuit 3 : pareil.
 
-Chaque étape laisse un jeu complet et publiable.
+Chaque étape laisse un jeu complet. La nuit 3 n'est pas commencée avant ton essai de la nuit 2.
 
-## 8. Approches envisagées
+## 8. Approches
 
-| Approche | Verdict |
-|---|---|
-| **Trois nuits, chacune avec sa règle** | Retenue dans la conversation du 28 décembre 2026 |
-| Davantage de variantes d'une même nuit | Reprise en petit : deux formulations par indice |
-| Une nuit par jour | Écartée pour l'instant, demande trop de contenu |
+- **Une certitude retirée par nuit (retenue).** Chaque nuit surprend sans nouveau geste à apprendre. Demande d'équilibrer chaque nuit à part.
+- La nuit 1 avec d'autres décors. Rapide, mais la même méthode gagnerait partout.
+- Compter les pistes concordantes, comme dans le premier brouillon. Écarté : c'est ce qui rendait la nuit 1 trop facile.
 
 ## 9. Réussite
 
-Sur cinq personnes ayant fini la nuit 1, au moins trois lancent la nuit 2 sans qu'on le demande. Au moins quatre expliquent, après la nuit 2, pourquoi leur ancienne méthode ne marchait plus.
+Après la nuit 2, un joueur sait dire quel témoin avait tort. Après la nuit 3, il sait dire quel téléphone se trompait, et dans quel sens. Sur cinq personnes ayant fini la nuit 1, au moins trois lancent la nuit 2 sans qu'on le demande.
