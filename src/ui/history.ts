@@ -14,9 +14,13 @@ interface Handlers {
   onScreen(screen: ScreenId): void
 }
 
+/** How long the browser has to answer a move. Previews inside an app may never do it. */
+const ANSWER_MS = 700
+
 /**
  * Makes the phone's Back button work: thread or map, lock screen, entry page.
  * The on-screen « Retour » takes the same way, so both always agree.
+ * Where the browser ignores or refuses it, « Retour » works without the history.
  */
 export function trackHistory({ onEntry, onScreen }: Handlers) {
   let phase: 'entry' | 'game' | 'end' = 'entry'
@@ -24,17 +28,53 @@ export function trackHistory({ onEntry, onScreen }: Handlers) {
   /** A move was asked and the browser has not answered yet. */
   let moving = false
   let afterMove: (() => void) | null = null
+  /** The browser left a move unanswered: no use waiting for the next one. */
+  let deaf = false
+  let unanswered: ReturnType<typeof setTimeout> | undefined
+  /** Where the player is. The history only follows. */
+  let here = history.state as Place | null
 
-  const place = () => history.state as Place | null
+  function put(next: Place | null, how: 'pushState' | 'replaceState'): void {
+    here = next
+    try {
+      history[how](next, '')
+    } catch {
+      // Refused: the phone's Back button leaves the game, all the rest works.
+    }
+  }
 
   function move(steps: number): void {
-    if (moving) return
+    if (moving || !here) return
+    const { depth, game } = here
+    const arrive = () => {
+      deaf = true
+      put(depth + steps === 1 ? { depth: 1, game, screen: 'lock' } : null, 'replaceState')
+      settled()
+    }
+    if (deaf) {
+      arrive()
+      return
+    }
     moving = true
-    history.go(steps)
+    unanswered = setTimeout(arrive, ANSWER_MS)
+    try {
+      history.go(steps)
+    } catch {
+      clearTimeout(unanswered)
+      arrive()
+    }
+  }
+
+  function settled(): void {
+    moving = false
+    settle()
+    if (moving) return
+    const next = afterMove
+    afterMove = null
+    next?.()
   }
 
   function settle(): void {
-    const here = place()
     if (!here) {
       if (phase === 'entry') return
       phase = 'entry'
@@ -51,12 +91,13 @@ export function trackHistory({ onEntry, onScreen }: Handlers) {
   }
 
   addEventListener('popstate', () => {
-    moving = false
-    settle()
-    if (moving) return
-    const next = afterMove
-    afterMove = null
-    next?.()
+    clearTimeout(unanswered)
+    deaf = false
+    const before = here
+    here = history.state as Place | null
+    // An answer that comes late leads where the player already is.
+    const late = !moving && here?.game === before?.game && here?.screen === before?.screen
+    if (!late) settled()
   })
   // A reload keeps the entries of a game that is gone.
   settle()
@@ -70,25 +111,21 @@ export function trackHistory({ onEntry, onScreen }: Handlers) {
       }
       // Not Math.random: the entries outlive a reload, and tests replace it.
       game = crypto.getRandomValues(new Uint32Array(1))[0]
-      const here: Place = { depth: 1, game, screen: 'lock' }
-      if (phase === 'entry') history.pushState(here, '')
-      else history.replaceState(here, '')
+      put({ depth: 1, game, screen: 'lock' }, phase === 'entry' ? 'pushState' : 'replaceState')
       phase = 'game'
       begin()
     },
     /** To a thread or the map. */
     open(screen: ScreenId): void {
       if (moving) return
-      const next: Place = { depth: 2, game, screen }
-      if (place()?.depth === 2) history.replaceState(next, '')
-      else history.pushState(next, '')
+      put({ depth: 2, game, screen }, here?.depth === 2 ? 'replaceState' : 'pushState')
       onScreen(screen)
     },
     back: () => move(-1),
     /** The end takes the place of the lock screen. */
     end(): void {
       phase = 'end'
-      if (place()?.depth === 2) move(-1)
+      if (here?.depth === 2) move(-1)
     },
   }
 }

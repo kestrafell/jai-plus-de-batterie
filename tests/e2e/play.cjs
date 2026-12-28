@@ -375,6 +375,39 @@ test('Back goes from a thread or the map to the same lock screen, then to the en
   assert.equal(await reserve(page), 96)
 })
 
+for (const [kind, block] of [
+  ['ignores the moves in its history', () => { history.go = () => {} }],
+  ['refuses any use of its history', () => {
+    const refuse = () => { throw new DOMException('refused', 'SecurityError') }
+    Object.assign(history, { go: refuse, pushState: refuse, replaceState: refuse })
+  }],
+]) test(`no screen is a dead end in a window that ${kind}`, async (page) => {
+  await page.addInitScript(block)
+  await start(page, '?nuit=A-hist')
+  await wait(page, 10)
+  for (const name of [/^Léo/, /^Inès/]) {
+    await press(page, name)
+    await press(page, 'Retour')
+    await wait(page, 1)
+    await onLock(page)
+  }
+  await press(page, /Ouvrir la carte/)
+  await press(page, 'Retour')
+  await onLock(page)
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  assert.equal(await ending(page), 'Rentré')
+  await press(page, 'Rejouer')
+  await wait(page, 1)
+  await onLock(page)
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  await press(page, 'Accueil et réglages')
+  await wait(page, 1)
+  await onEntry(page)
+})
+
 test('« Retour » leaves no entries behind', async (page) => {
   await start(page, '?nuit=A-hist')
   await wait(page, 10)
