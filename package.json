@@ -19,6 +19,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@fontsource/patrick-hand": "^6.0.1",
     "inkjs": "^2.4.1"
   }
 }

@@ -22,6 +22,7 @@ function offline(): Plugin {
         ['Bouge pas, code', 'LICENSE-CODE'],
         ['Bouge pas, textes', 'LICENSE-CONTENT'],
         ['inkjs, inclus dans ce jeu', 'node_modules/inkjs/LICENSE.md'],
+        ['Patrick Hand, la police de ce jeu', 'node_modules/@fontsource/patrick-hand/LICENSE'],
       ]
       writeFileSync(join(out, 'licences.txt'),
         licences.map(([title, path]) => `===== ${title} =====\n\n${read(path)}\n`).join('\n'))

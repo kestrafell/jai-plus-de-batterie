@@ -46,6 +46,8 @@ Le jeu sans réseau demande une adresse en `https`. Il demande aussi que l'hébe
 
 Pour une mise à jour, déposer d'abord le dossier `assets/`, puis le reste, et `index.html` en dernier. Un joueur qui a déjà le jeu voit la nouvelle version à son prochain chargement avec du réseau. Une partie en cours n'est pas touchée. Si le réseau manque, échoue ou met plus de 3 secondes à répondre, le jeu démarre avec la dernière version gardée en entier sur l'appareil.
 
+Tous les dessins sont dans `src/ui/art.ts`, et ce qu'ils partagent (trait, queue de bulle, case) dans `src/ui/parts.ts`. Pendant la partie, les deux visages ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment.
+
 Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : `node tools/icons.mjs` (avec Playwright).
 
 ## Changer les textes
@@ -85,5 +87,6 @@ Le jeu est réussi si au moins quatre personnes disent avoir hésité, et si au 
 - Code, sons compris (le code les produit) : MIT, voir `LICENSE-CODE`.
 - Dossier `story/` et tous les textes du jeu : [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr), voir `LICENSE-CONTENT`.
 - Le jeu inclut [inkjs](https://github.com/y-lohse/inkjs), sous licence MIT, © 2017 inkle Ltd. et les contributeurs d'inkjs.
+- Le jeu inclut la police [Patrick Hand](https://fontsource.org/fonts/patrick-hand), sous licence SIL Open Font License 1.1.
 
-La construction copie ces trois licences dans `dist/licences.txt`. Laisser ce fichier en ligne avec le jeu.
+La construction copie ces quatre licences dans `dist/licences.txt`. Laisser ce fichier en ligne avec le jeu.

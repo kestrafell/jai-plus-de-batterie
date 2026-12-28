@@ -247,6 +247,7 @@ test('the voice message shows its captions with the sound off', async (page) => 
 
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.woff2': 'font/woff2',
   '.txt': 'text/plain', '.webmanifest': 'application/manifest+json',
 }
 const FOLDER = '/jeux/bouge-pas/'

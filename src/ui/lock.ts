@@ -1,7 +1,8 @@
 import { ECO_EXIT_COST, type Contact } from '../game/rules'
 import type { View } from '../game/session'
+import { portrait, streetScene } from './art'
 import { button, h, offerList, pricedButton, setText, type Offer } from './dom'
-import { dotMatrix } from './dots'
+import { bubbleTail, fromMarkup } from './parts'
 import { CONTACTS, appendLines, type GameActions, type Screen, type ThreadId } from './thread'
 
 /** What the card of a contact repeats from the thread. */
@@ -10,7 +11,6 @@ const CARD_LINES = 2
 /** The locked phone: latest messages, notifications, map and Éco. */
 export function lockScreen(actions: GameActions): Screen {
   const heading = h('h1', { class: 'sr-only', tabindex: '-1' }, 'Écran verrouillé')
-  const clock = h('div', { class: 'big-clock', 'aria-hidden': 'true' })
   const leo = contactCard('leo', actions)
   const ines = contactCard('ines', actions)
   const nuit = noticeCard('nuit', 'Nuit+', actions)
@@ -24,11 +24,10 @@ export function lockScreen(actions: GameActions): Screen {
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
     map, mapAgain.element, eco.element)
 
-  let shownClock = ''
   return {
     element: h('section', { class: 'screen lock' },
       heading,
-      h('div', { class: 'scroller' }, clock, leo.element, ines.element, nuit.element, pub.element),
+      h('div', { class: 'scroller' }, fromMarkup(streetScene()), leo.element, ines.element, nuit.element, pub.element),
       dock),
     dock,
     reads: ['nuit', 'pub'],
@@ -37,10 +36,6 @@ export function lockScreen(actions: GameActions): Screen {
       card.focus()
     },
     update(view, unread) {
-      if (view.clock !== shownClock) {
-        shownClock = view.clock
-        clock.replaceChildren(dotMatrix(view.clock), h('span', { class: 'plain' }, view.clock))
-      }
       leo.update(view, unread.leo)
       ines.update(view, unread.ines)
       nuit.update(view)
@@ -70,8 +65,10 @@ function contactCard(who: Contact, actions: GameActions) {
   const status = h('span', { class: 'unread' })
   const text = h('span', { class: 'excerpt' })
   const element = button({ class: `card ${who}` }, () => actions.go(who),
-    h('span', { class: 'card-head' }, h('b', {}, name), ' ', h('span', { class: 'detail' }, detail), ' ', status),
-    ' ', text)
+    fromMarkup(portrait(who)),
+    h('span', { class: 'bubble' }, fromMarkup(bubbleTail()),
+      h('span', { class: 'card-head' }, h('b', {}, name), ' ', h('span', { class: 'detail' }, detail), ' ', status),
+      ' ', text))
   return {
     element,
     update({ state, threads }: View, unread: number) {

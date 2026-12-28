@@ -1,9 +1,10 @@
 import { pointsTo, type CheckId, type Ending, type Night } from '../game/rules'
 import type { View } from '../game/session'
 import { Story } from '../story/story'
+import { endPanel, liarPanel } from './art'
 import { button, h } from './dom'
-import { dotMatrix } from './dots'
 import { seenEndings } from './entry'
+import { fromMarkup } from './parts'
 import { ENDING_TITLES, type Settings } from './settings'
 import { appendLines } from './thread'
 
@@ -24,7 +25,6 @@ const LIARS: Record<Night['truth'], { name: string; story: string }> = {
 export function endScreen(view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
   const { night, checks } = view.state
   const ending = view.state.ending as Ending
-  const title = ENDING_TITLES[ending]
   // The epilogue closes on the wrong clue's explanation, which belongs to that clue here.
   const explanation = new Story(night).play(`explique_${night.wrong}`)
   const epilogue = h('div', { class: 'epilogue' })
@@ -43,13 +43,14 @@ export function endScreen(view: View, settings: Settings, onReplay: () => void, 
     )
   }
 
-  const heading = h('h1', { class: 'display', tabindex: '-1' },
-    h('span', { class: 'sr-only' }, title), dotMatrix(title.replace(', ', ',\n'), 42))
+  const heading = h('h1', { tabindex: '-1' }, ENDING_TITLES[ending])
   const liar = LIARS[night.truth]
   const element = h('div', { class: `page end ${ending}` },
     heading,
+    fromMarkup(endPanel(ending, night.truth)),
     epilogue,
-    h('h2', { class: 'liar' }, liar.name),
+    h('h2', {}, liar.name),
+    fromMarkup(liarPanel(night.truth)),
     h('p', {}, liar.story),
     h('h2', {}, 'Les cinq pistes'),
     h('ul', { class: 'clues' }, ...CLUES.map(clue)),

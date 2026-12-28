@@ -1,5 +1,6 @@
+import { streetScene } from './art'
 import { button, h } from './dom'
-import { dotMatrix } from './dots'
+import { fromMarkup } from './parts'
 import { applySettings, ENDINGS, saveSettings, type Settings } from './settings'
 
 /** The page before the game. Changes the settings it is given, and saves them. */
@@ -16,11 +17,9 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
   }
 
   return h('div', { class: 'page entry' },
-    h('header', { class: 'shelter' },
-      h('h1', { class: 'display', tabindex: '-1' }, h('span', { class: 'sr-only' }, 'Bouge pas'), dotMatrix('Bouge\npas', 36)),
-      h('div', { class: 'street', 'aria-hidden': 'true' }, h('i', { class: 'bench' })),
-    ),
-    h('p', { class: 'kind' }, 'Un jeu. Environ 3 minutes.'),
+    fromMarkup(streetScene()),
+    h('h1', { tabindex: '-1' }, 'Bouge pas'),
+    h('p', {}, 'Un jeu. Environ 3 minutes.'),
     h('p', {}, 'Tu as raté le dernier bus. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l\'une des deux ment.'),
     h('p', { class: 'rule' }, 'Cinq vérifications. Une seule se trompe. Deux qui concordent font une preuve.'),
     h('p', { class: 'hint' }, 'Chaque bouton affiche son prix en batterie.'),

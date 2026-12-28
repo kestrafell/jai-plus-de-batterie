@@ -1,7 +1,9 @@
 import type { Contact } from '../game/rules'
 import type { View } from '../game/session'
 import type { Line } from '../story/story'
+import { portrait } from './art'
 import { button, h, offerList, setText, type Offer } from './dom'
+import { bubbleTail, fromMarkup } from './parts'
 
 export type ThreadId = keyof View['threads']
 export type ScreenId = 'lock' | Contact | 'map'
@@ -38,16 +40,25 @@ export function senderOf({ from, text }: Line): string {
   return text.startsWith(`${SENDERS[from]} :`) ? '' : SENDERS[from]
 }
 
+const isContact = (from: Line['from']): from is Contact => from === 'leo' || from === 'ines'
+
 /** Adds the lines not shown yet: a thread only grows. */
 export function appendLines(log: HTMLElement, lines: Line[]): void {
-  for (const line of lines.slice(log.children.length)) {
+  const shown = log.children.length
+  lines.slice(shown).forEach((line, i) => {
+    const { from, text, caption } = line
+    // Someone's face and name come once, with the first of their messages in a row.
+    const first = lines[shown + i - 1]?.from !== from
     const sender = senderOf(line)
-    log.append(h('p', { class: `line ${line.from}` },
-      ...(sender ? [h('b', { class: 'sender' }, sender), ' '] : []),
-      h('span', {}, line.text),
-      ...(line.caption ? [' ', h('small', { class: 'caption' }, line.caption)] : []),
+    const inBubble = isContact(from) || from === 'moi'
+    log.append(h('p', { class: `line ${from}${inBubble ? ' bubble' : ''}${first ? ' first' : ''}` },
+      ...(first && isContact(from) ? [fromMarkup(portrait(from))] : []),
+      ...(first && inBubble ? [fromMarkup(bubbleTail())] : []),
+      ...(sender ? [h('b', { class: inBubble && (!first || from === 'moi') ? 'sender sr-only' : 'sender' }, sender), ' '] : []),
+      h('span', {}, text),
+      ...(caption ? [' ', h('small', { class: 'caption' }, caption)] : []),
     ))
-  }
+  })
 }
 
 /** The conversation with Léo or Inès, and all that can be done about it. */
