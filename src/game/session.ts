@@ -142,7 +142,7 @@ export class Session {
 
   /**
    * Sends a contact one of their phrases and a fact. Tells whether it was sent:
-   * a pair already sent, not heard, not found or for someone closed is refused and free.
+   * a pair not heard, not found or for someone already accused is refused and free.
    */
   confront(to: Contact, phraseId: PointId, factId: string): boolean {
     const phrase = this.phrases[to].find(({ id }) => id === phraseId)
@@ -150,8 +150,7 @@ export class Session {
     if (!phrase || !fact || !rules.canConfront(this.state, phraseId, factId)) return false
     this.state = rules.confront(this.state, phraseId, factId)
     const answer = rules.answerTo(this.state.night, phraseId, factId)
-    this.write(to, this.story.confront(phrase, fact, answer))
-    if (this.state.closed.includes(to)) this.write(to, this.story.play(`stop_${to}`))
+    this.write(to, [...this.story.confront(phrase, fact, answer), ...this.story.play(`stop_${to}`)])
     this.settle()
     return true
   }

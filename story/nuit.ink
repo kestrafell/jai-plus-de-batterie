@@ -151,8 +151,9 @@ Si tu dois aller quelque part, c'est maintenant.
 + -> DONE
 - -> DONE
 
+// Suit toute réponse à une accusation, l'esquive comprise. Ne dépend jamais du menteur.
 === stop_leo
-Stop. Ce soir, je réponds plus à aucune accusation. Mais je bouge pas, tu peux toujours descendre. #from:leo
+Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. #from:leo
 -> DONE
 
 
@@ -175,7 +176,7 @@ Stop. Ce soir, je réponds plus à aucune accusation. Mais je bouge pas, tu peux
 - -> DONE
 
 === stop_ines
-stop, ce soir je réponds plus aux accusations. mais si tu veux venir à l'arrêt, ça tient toujours #from:ines
+c'est une accusation par soirée, t'as eu la tienne. je reste à l'arrêt quand même #from:ines
 -> DONE
 
 
@@ -338,36 +339,24 @@ mon téléphone se croit en juillet 2019. la banderole dit fête d'hiver 2026, c
 lis la note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décembre. on est le 19 #from:ines
 -> DONE
 
-// Le fait va avec la phrase : la personne disait vrai, et le prend mal. stop_* suit toujours.
+// Le fait va avec la phrase : la personne disait vrai, et le prend mal.
 
 === accord_leo
-{ cycle:
-  - Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? #from:leo
-  - Relis. Ça va très bien avec ma phrase. Tu m'accuses d'avoir raison ? #from:leo
-}
+Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? #from:leo
 -> DONE
 
 === accord_ines
-{ cycle:
-  - ça colle avec ce que je t'ai dit. et tu m'accuses quand même #from:ines
-  - relis, ça va très bien avec ma phrase. merci pour la confiance #from:ines
-}
+ça colle avec ce que je t'ai dit. et tu m'accuses quand même #from:ines
 -> DONE
 
-// Rien à voir. stop_* suit toujours.
+// Rien à voir.
 
 === rapport_leo
-{ cycle:
-  - Je vois pas le rapport entre les deux. #from:leo
-  - Ces deux trucs se sont jamais rencontrés. #from:leo
-}
+Je vois pas le rapport entre les deux. #from:leo
 -> DONE
 
 === rapport_ines
-{ cycle:
-  - je vois pas le rapport entre les deux #from:ines
-  - tu mélanges deux trucs qui se connaissent pas #from:ines
-}
+je vois pas le rapport entre les deux #from:ines
 -> DONE
 
 

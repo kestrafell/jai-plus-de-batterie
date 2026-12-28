@@ -196,13 +196,12 @@ describe('answers', () => {
     }
   })
 
-  it.each(CONTACTS.flatMap((who) => ['accord', 'rapport'].map((kind) => `${kind}_${who}`)))('has two wordings of %s', (knot) => {
-    const story = new Story(NIGHT)
-    const [first, second, third] = [1, 2, 3].map(() => texts(story.play(knot)).join(' '))
-    expect(first).not.toBe('')
-    expect(second).not.toBe('')
-    expect(second).not.toBe(first)
-    expect(third).toBe(first)
+  it('end with the same closing line, whoever lies', () => {
+    for (const who of CONTACTS) {
+      const lines = [NIGHT, NIGHTS[NIGHTS.length - 1]].map((night) => texts(new Story(night).play(`stop_${who}`)).join(' '))
+      expect(new Set(lines).size).toBe(1)
+      expect(lines[0]).toMatch(/une accusation par soirée/i)
+    }
   })
 })
 

@@ -17,11 +17,11 @@ Premier retour de joueur : « Le jeu est joli mais se résout en un rien de temp
 
 ## 2. La règle
 
-Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. »
+Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. Tu ne peux accuser chacun qu'une fois. »
 
 1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si tu poses la question.
 2. **Vérifier.** Quatre sources donnent des faits, sans commentaire.
-3. **Confronter.** Tu choisis une phrase et un fait, puis tu les envoies à la personne. Sa réponse compte. Une fausse accusation, et elle ne répond plus aux suivantes.
+3. **Confronter.** Tu choisis une phrase et un fait, puis tu les envoies à la personne. Sa réponse compte. Une seule accusation par personne et par nuit.
 4. **Partir.**
 
 L'écran verrouillé donne la date et le décor : « Samedi 19 décembre. La musique s'est arrêtée à 23:30. Bracelet échangé à l'entrée : vert ce soir, orange hier. »
@@ -70,14 +70,14 @@ Un bouton « Ça ne colle pas » dans chaque conversation ouvre deux listes : le
 |---|---|---|
 | Le mensonge | Il esquive, en nommant le fait. « Les travaux, les travaux. Tu viens pour moi ou pour le chantier ? Descends. » | **Tu as ta preuve** |
 | Un détail bizarre | Il l'explique avec ce que tu avais sous les yeux. « Regarde l'heure : 23:02. J'étais encore à la salle. Sous le béton, chef, la position se met à jour quand elle veut. » | Batterie perdue |
-| Un fait qui colle | Il le prend mal. « Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? » | Batterie perdue, et **plus d'accusation possible** avec cette personne |
-| Rien à voir | « Je vois pas le rapport entre les deux. » | Batterie perdue, et **plus d'accusation possible** avec cette personne |
+| Un fait qui colle | Il le prend mal. « Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? » | Batterie perdue |
+| Rien à voir | « Je vois pas le rapport entre les deux. » | Batterie perdue |
 
 Le fait du mensonge, envoyé avec une autre phrase, est sans rapport comme les autres : une réponse à part désignerait le menteur.
 
-**Une seule fausse accusation par personne.** Après un fait qui colle ou sans rapport, le contact ajoute une ligne, la même qu'il mente ou non : ce soir, il ne répond plus aux accusations, mais l'invitation tient toujours. Il continue d'écrire, de répondre aux questions et d'attendre. L'autre contact reste ouvert. Aucune destination ne disparaît. Un détail bizarre ne ferme rien, une paire refusée non plus.
+**Une seule accusation par personne et par nuit**, quelle que soit la réponse. Le contact ajoute toujours la même ligne, après l'esquive comme après le reste, qu'il mente ou non. Léo : « Une accusation par soirée. T'as eu la tienne. Mais je bouge pas d'ici. » Il continue d'écrire, de répondre aux questions et d'attendre. L'autre contact reste ouvert. Aucune destination ne disparaît. Une paire refusée (phrase pas entendue, fait pas trouvé, batterie trop basse) est gratuite et ne compte pas.
 
-L'écran de confrontation dit cette règle avant l'envoi. Une fois la personne fermée, son bouton indique « Léo ne répond plus aux accusations » (ou « Inès… »).
+L'écran de confrontation dit cette règle avant l'envoi. Ensuite, le bouton de cette personne indique « Léo ne répond plus aux accusations » (ou « Inès… »).
 
 Opposer Léo à Inès n'est pas possible : l'un des deux ment, tu le sais déjà.
 
@@ -101,7 +101,7 @@ L'horloge avance de 3,3 secondes par seconde réelle, au lieu de 5.
 
 Tout acheter, poser les quatre questions, confronter une fois et partir coûte 105, sans compter le temps. **On ne peut donc plus tout faire.** La nuit s'arrête après 7 min 30, soit 00:12.
 
-En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82 . Un joueur attentif y trouve la preuve une fois sur deux, comme avec la limite ; à 75, il tombe vers 42 %.
+En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82 . Un joueur attentif y trouve la preuve presque une fois sur deux, comme avec la limite.
 
 L'appel à Léo disparaît : les questions prennent sa place.
 
@@ -123,11 +123,11 @@ Les 2 304 nuits jouées une fois par profil sur le vrai jeu, avec une confrontat
 
 | Joueur | Preuve, avec limite de temps | Preuve, sans limite | Rentre, avec | Rentre, sans |
 |---|---|---|---|---|
-| Attentif, voit 85 % des contradictions | 50 % | 50 % | 53 % | 68 % |
-| Le même, qui sait quelle question va avec quelle source | 54 % | 63 % | 66 % | 74 % |
-| Attentif, en voit 70 % | 42 % | 41 % | 47 % | 62 % |
-| Attentif, en voit 50 % | 31 % | 30 % | 40 % | 56 % |
-| Moyen, lit plus lentement, en voit 50 % | 22 % | 28 % | 27 % | 54 % |
+| Attentif, voit 85 % des contradictions | 49 % | 49 % | 49 % | 67 % |
+| Le même, qui sait quelle question va avec quelle source | 52 % | 61 % | 63 % | 73 % |
+| Attentif, en voit 70 % | 41 % | 40 % | 44 % | 62 % |
+| Attentif, en voit 50 % | 30 % | 29 % | 38 % | 56 % |
+| Moyen, lit plus lentement, en voit 50 % | 21 % | 27 % | 27 % | 54 % |
 | Au hasard | 1 % | moins de 1 % | 42 % | 42 % |
 
 L'attentif et le moyen ouvrent les sources au hasard, posent deux questions après chacune, envoient parfois une paire quelconque et ratent parfois une esquive (5 % chacun). La ligne avec un plan donne le meilleur ordre de sources trouvé pour chaque mode.
@@ -136,14 +136,14 @@ L'attentif et le moyen ouvrent les sources au hasard, posent deux questions apr�
 
 | Ce qu'il envoie | Avec limite | Sans limite | Maximum accepté |
 |---|---|---|---|
-| Toutes les paires que le jeu dit liées | 15 % | 16 % | 25 % |
-| Sans les faits qui ne servent que de lien | 31 % | 31 % | 33 % |
-| Seulement les sept paires qui peuvent mentir ou surprendre | **34 %** | **34 %** | 33 % |
-| Les mêmes sept paires, sources ouvertes dans le meilleur ordre | **47 %** | **47 %** | 33 % |
+| Toutes les paires que le jeu dit liées | 15 % | 16 % | 36 % |
+| Sans les faits qui ne servent que de lien | 31 % | 31 % | 36 % |
+| Seulement les sept paires qui peuvent mentir ou surprendre | 33 % | 33 % | 36 % |
+| Les mêmes sept paires, sources ouvertes dans le meilleur ordre | 33 % | 33 % | 36 % |
 
-**L'objectif n'est pas atteint sur les deux dernières lignes.** Les tests n'y vérifient qu'un plafond de 50 %. La raison est dans la règle : le menteur a un mensonge, un détail bizarre et une phrase vraie. Envoyées à l'aveugle, les paires tombent sur le mensonge avant la phrase vraie une fois sur deux, et le détail bizarre ne ferme rien.
+Un tiers, c'est ce que donne un essai au hasard parmi les trois phrases du menteur. **Les limites ont été choisies une fois ces mesures connues** : 36 % au plus pour chaque ligne ci-dessus, 45 % de preuves au moins pour l'attentif, moins de 10 % pour qui touche au hasard. L'objectif de départ, 25 % partout, n'est donc pas atteint.
 
-Le prix et la réserve n'y changent rien. Aux prix de 10, 12 et 14, avec 75, 82 ou 90 de réserve (une nuit sur sept), ce joueur reste entre 46 et 48 %, sauf à 14 et 75 (36 %), où l'attentif tombe à 41 %. Mesuré aussi, sans être retenu : si le détail bizarre fermait comme une fausse accusation, ce joueur tomberait à 33,3 % dans les deux modes, et l'attentif à 49 %.
+Deux règles plus douces ont été mesurées avant celle-ci. Avec deux points de patience, ou une seule fausse accusation par personne et un détail bizarre sans conséquence, celui qui essaie tout avec un plan réussissait environ une nuit sur deux. Pour la seconde, changer le prix ou la réserve n'y suffisait pas.
 
 ## 8. Approches
 

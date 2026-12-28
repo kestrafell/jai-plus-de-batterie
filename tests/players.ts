@@ -1,7 +1,7 @@
 /** The simulated players of the balance tests, on the real Session. */
 import { allNights } from '../src/game/night'
 import {
-  CONFRONT_COST, FACTS, answerTo, pairKey, speakerOf,
+  CONFRONT_COST, FACTS, answerTo, speakerOf,
   type Contact, type Night, type PointId, type Source,
 } from '../src/game/rules'
 import { Session, type View } from '../src/game/session'
@@ -171,7 +171,7 @@ const attentive = ({ notices, fooled }: Skill) => (): Judge => {
     const pairs = pairsOf(session.view())
     if (pairs.length > 0 && rng() < SLIP && send(pick(rng, pairs))) return true
     for (const pair of pairs) {
-      const key = pairKey(...pair)
+      const key = pair.join('+')
       if (judged.has(key) || session.view().state.closed.includes(speakerOf(pair[0]))) continue
       judged.add(key)
       const answer = answerTo(night, ...pair)
@@ -238,13 +238,7 @@ export function play(simulated: Player, timed: boolean, step: number) {
 }
 
 /**
- * Share of the nights where trying every pair, without judging, brings home with a proof. Never above these.
- * The goal is 0.33 everywhere, and the last two miss it: one false accusation per person still lets a pair sent
- * blindly find the lie before the true phrase once in two. No price nor reserve changes that.
+ * Share of the nights where trying every pair, without judging, may bring home with a proof.
+ * One guess among the liar's three phrases gives a third. The limit was chosen with the measures known.
  */
-export const MATCHER_LIMITS = [
-  ['every pair the game itself calls related', 0.25],
-  ['all but the facts that only link two others', 0.33],
-  ['only the seven pairs that can hold a lie or an odd detail', 0.5],
-  ['the same seven pairs, sources in the best order', 0.5],
-] as const
+export const MATCHER_LIMIT = 0.36

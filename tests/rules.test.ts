@@ -105,41 +105,33 @@ describe('eco mode', () => {
 
 describe('confronting', () => {
   it('proves the lie with the fact that contradicts it', () => {
-    expect(proven).toMatchObject({ proven: true, battery: 82 - CONFRONT_COST, sent: ['I2+soiree'], closed: [] })
+    expect(proven).toMatchObject({ proven: true, battery: 82 - CONFRONT_COST, closed: ['ines'] })
   })
 
   const all = (['photo', 'vocal'] as const).reduce((s, id) => check(s, id, 12), hear(hear(withHistory, 'I1'), 'L3'))
 
-  it('costs battery only for an odd detail, which the contact can explain', () => {
-    expect(confront(all, 'I1', 'selfie')).toMatchObject({
-      proven: false, battery: all.battery - CONFRONT_COST, closed: [],
-    })
-  })
-
-  it('closes the person to accusations when the phrase was true, or the fact is about something else', () => {
+  it('proves nothing with any other pair, at the same price, and closes the person all the same', () => {
     for (const [phrase, fact, who] of [
-      ['L3', 'son', 'leo'], ['L2', 'quiz', 'leo'], ['I1', 'soiree', 'ines'],
+      ['I1', 'selfie', 'ines'], ['L3', 'son', 'leo'], ['L2', 'quiz', 'leo'], ['I1', 'soiree', 'ines'],
     ] as const) {
       expect(confront(all, phrase, fact)).toMatchObject({ proven: false, battery: all.battery - CONFRONT_COST, closed: [who] })
     }
   })
 
-  it('refuses for free a pair already sent, a phrase not heard, a fact not found', () => {
-    expect(confront(proven, 'I2', 'soiree')).toBe(proven)
+  it('refuses for free a phrase not heard, a fact not found', () => {
     expect(confront(withHistory, 'I1', 'soiree')).toBe(withHistory)
     expect(confront(withHistory, 'I2', 'selfie')).toBe(withHistory)
     for (const id of ['nothing', 'toString']) expect(confront(withHistory, 'I2', id)).toBe(withHistory)
   })
 
-  it('keeps the proof after a mistake', () => {
-    expect(confront(proven, 'I2', 'quiz')).toMatchObject({ proven: true, closed: ['ines'] })
+  it('refuses for free a second pair to the same person, whatever the first one brought', () => {
+    expect(canConfront(proven, 'I2', 'quiz')).toBe(false)
+    expect(confront(proven, 'I2', 'quiz')).toBe(proven)
   })
 
-  it('refuses for free any other pair to a closed person, and leaves the other one open', () => {
-    const closed = confront(withHistory, 'L2', 'chargeur')
-    expect(canConfront(closed, 'L2', 'famille')).toBe(false)
-    expect(confront(closed, 'L2', 'famille')).toBe(closed)
-    expect(confront(closed, 'I2', 'soiree')).toMatchObject({ proven: true, closed: ['leo'] })
+  it('leaves the other one open, and keeps the proof', () => {
+    expect(confront(confront(withHistory, 'L2', 'chargeur'), 'I2', 'soiree')).toMatchObject({ proven: true, closed: ['leo', 'ines'] })
+    expect(confront(proven, 'L2', 'chargeur')).toMatchObject({ proven: true, closed: ['ines', 'leo'] })
   })
 
   it('never takes a destination away, nor ends the night', () => {

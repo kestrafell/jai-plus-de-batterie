@@ -44,11 +44,9 @@ export interface GameState {
   /** Opened so far. */
   sources: Source[]
   heard: PointId[]
-  /** Pairs already sent, as written by pairKey. */
-  sent: string[]
   /** The lie was confronted with the fact that contradicts it. */
   proven: boolean
-  /** Who answers no more accusations tonight. They still write, answer questions and wait. */
+  /** Who was already accused tonight. They still write, answer questions and wait. */
   closed: Contact[]
   arrived: Record<Contact, boolean>
   ending: Ending | null
@@ -106,7 +104,6 @@ export function newGame(night: Night, timed: boolean): GameState {
     eco: false,
     sources: [],
     heard: [],
-    sent: [],
     proven: false,
     closed: [],
     arrived: { leo: false, ines: false },
@@ -115,8 +112,6 @@ export function newGame(night: Night, timed: boolean): GameState {
 }
 
 export const speakerOf = (point: PointId): Contact => (point.startsWith('L') ? 'leo' : 'ines')
-
-export const pairKey = (phrase: PointId, factId: string): string => `${phrase}+${factId}`
 
 /** The fact that contradicts tonight's lie. */
 export const lyingFact = (night: Night): string => LYING_FACTS[night.lie]
@@ -142,13 +137,12 @@ export function canCheck(s: GameState, source: Source, cost: number): boolean {
   return !s.ending && !s.sources.includes(source) && canAfford(s, cost) && !blockedByEco(s, source)
 }
 
-/** Sending needs a phrase heard and a fact found, never sent together before. */
+/** Sending needs a phrase heard, a fact found, and someone not accused yet. */
 export function canConfront(s: GameState, phrase: PointId, factId: string): boolean {
   return !s.ending
     && !s.closed.includes(speakerOf(phrase))
     && s.heard.includes(phrase)
     && Object.hasOwn(FACTS, factId) && s.sources.includes(FACTS[factId].source)
-    && !s.sent.includes(pairKey(phrase, factId))
     && canAfford(s, CONFRONT_COST)
 }
 
@@ -185,16 +179,13 @@ export function check(s: GameState, source: Source, cost: number): GameState {
   return { ...spend(s, cost), sources: [...s.sources, source] }
 }
 
-/** A false accusation closes the person to all others. Asking about an odd detail is not one. */
+/** One accusation per person, whatever it brings. */
 export function confront(s: GameState, phrase: PointId, factId: string): GameState {
   if (!canConfront(s, phrase, factId)) return s
-  const answer = answerTo(s.night, phrase, factId)
-  const isFalse = answer === 'agree' || answer === 'unrelated'
   return {
     ...spend(s, CONFRONT_COST),
-    sent: [...s.sent, pairKey(phrase, factId)],
-    proven: s.proven || answer === 'dodge',
-    closed: isFalse ? [...s.closed, speakerOf(phrase)] : s.closed,
+    proven: s.proven || answerTo(s.night, phrase, factId) === 'dodge',
+    closed: [...s.closed, speakerOf(phrase)],
   }
 }
 

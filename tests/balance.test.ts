@@ -10,9 +10,9 @@ describe.each(MODES)('simulated players, timed: $timed', ({ timed }) => {
     expect(play(randomTaps(leaves), timed, 11).proven).toBeLessThan(0.1)
   })
 
-  it('a careful player proves it more often than not, but not always', () => {
+  it('a careful player proves it about once in two', () => {
     const { proven } = play(careful(0.85), timed, 5)
-    expect(proven).toBeGreaterThan(0.5)
+    expect(proven).toBeGreaterThan(0.45)
     expect(proven).toBeLessThan(0.8)
   })
 

@@ -343,19 +343,18 @@ describe('confronting', () => {
     for (const key of ['hist', 'ines_ou']) s.act(key)
     return s
   }
-  const lastFrom = (s: Session, who: Contact) => said(s.view(), who).at(-1)
 
   it('sends both texts and proves the lie, without a word about it', () => {
     const s = ready()
     const before = s.view()
     expect(s.confront('ines', 'I2', 'soiree')).toBe(true)
     const view = s.view()
-    expect(view.state).toMatchObject({ proven: true, battery: before.state.battery - CONFRONT_COST, closed: [] })
+    expect(view.state).toMatchObject({ proven: true, battery: before.state.battery - CONFRONT_COST, closed: ['ines'] })
     const added = view.threads.ines.slice(before.threads.ines.length).filter(({ text }) => !texts('ines_1').includes(text))
-    expect(added.map(({ from }) => from)).toEqual(['moi', 'moi', 'ines'])
+    expect(added.map(({ from }) => from)).toEqual(['moi', 'moi', 'ines', 'ines'])
     expect(added[0].text).toContain(before.phrases.ines[0].text)
     expect(added[1].text).toContain(before.facts.find(({ id }) => id === 'soiree')!.text)
-    expect(added[2].text).toBe(texts('esquive_I2')[0])
+    expect(added.slice(2).map(({ text }) => text)).toEqual([...texts('esquive_I2'), ...texts('stop_ines')])
     expect(JSON.stringify(view.threads)).not.toMatch(/preuve/i)
   })
 
@@ -377,13 +376,13 @@ describe('confronting', () => {
     expect(s.view()).toEqual(before)
   })
 
-  it('explains an odd detail and stays open', () => {
+  it('explains an odd detail, then closes like after any other pair', () => {
     const s = session()
     run(s, 120)
     s.act('photo')
     expect(s.confront('ines', 'I1', 'selfie')).toBe(true)
-    expect(lastFrom(s, 'ines')).toBe(texts('explique_I1')[0])
-    expect(s.view().state).toMatchObject({ proven: false, closed: [] })
+    expect(said(s.view(), 'ines').slice(-2)).toEqual([...texts('explique_I1'), ...texts('stop_ines')])
+    expect(s.view().state).toMatchObject({ proven: false, closed: ['ines'] })
   })
 
   it.each([
