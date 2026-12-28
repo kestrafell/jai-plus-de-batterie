@@ -56,8 +56,8 @@ export const festival: Episode = {
     stand: { source: 'plan', about: [] },
   },
   accusations: 2,
-  prices: { confront: 8, ecoExit: 4 },
-  batteries: { timed: 100, untimed: 72 },
+  prices: { confront: 4, ecoExit: 4 },
+  batteries: { timed: 100, untimed: 74 },
   // 02:10 to 02:35, in seven and a half minutes: before either shuttle.
   clock: { start: 2 * 60 + 10, minutes: 25, seconds: 450 },
   arrivals: [

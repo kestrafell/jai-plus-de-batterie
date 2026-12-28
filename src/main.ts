@@ -42,16 +42,21 @@ const places = trackHistory({
   onScreen: (screen) => current?.show(screen),
 })
 
+/** « ?nuit= » chooses the night, for the tests. Each episode has its own codes. */
+function askedCode(): string {
+  return new URLSearchParams(location.search).get('nuit') ?? ''
+}
+
 function showEntry(): void {
-  const [episode] = EPISODES
+  // Only the first night is offered. The code of another one opens it, for the tests.
+  const episode = EPISODES.find((candidate) => candidate.parseNight(askedCode())) ?? EPISODES[0]
   app.replaceChildren(entryScreen(episode, settings, () => places.start(() => play(episode))))
   scrollTo(0, 0)
 }
 
 function play(episode: Episode): void {
   startSound(settings.sound)
-  // « ?nuit= » chooses the night, for the tests. Each episode has its own codes.
-  const asked = episode.parseNight(new URLSearchParams(location.search).get('nuit') ?? '')
+  const asked = episode.parseNight(askedCode())
   const night = asked ?? episode.drawNight(Math.random)
   // Two games in a row never have the same jokes, unless the code asks for them.
   if (!asked && night.flavour === lastFlavours.get(episode.id)) night.flavour = otherFlavour(night.flavour, Math.random)

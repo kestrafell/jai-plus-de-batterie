@@ -80,3 +80,12 @@ export function disputePlayer(session: Session, night: Night, rng: () => number)
   const likely = contacts.filter((contact) => there(contact) === most)
   session.act(`partir_${likely[Math.floor(rng() * likely.length)].id}`)
 }
+
+/**
+ * The best that disputes can give: the pairs of lies fall into seven groups that look the same (two subjects in
+ * dispute, one, or none), and one guess is right in each. 7 in 27.
+ */
+export function disputeCeiling(): number {
+  const looks = new Set(LIES.map((lies) => SHARED.map(([one, other]) => lies.includes(one) !== lies.includes(other)).join()))
+  return looks.size / LIES.length
+}

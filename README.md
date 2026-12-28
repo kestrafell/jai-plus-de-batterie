@@ -56,6 +56,14 @@ Ajouter `?nuit=B-L1-L3-I2-121212` à l'adresse choisit la nuit. Dans l'ordre :
 
 Une nuit impossible est ignorée : le jeu en tire une au hasard.
 
+La nuit 2, Le festival, est en construction : ses dessins manquent, et la page d'accueil ne la propose pas encore. `?nuit=festival-Z-VK-TF-PZ.PK-121212` l'ouvre. Dans l'ordre :
+
+- qui est là : `Z` pour Zoé, `K` pour Karim, `F` pour Info Festival ;
+- les phrases fausses des deux autres, dans l'ordre Zoé, Karim, Info Festival. La première lettre dit le sujet (`T` les tentes, `V` la voiture, `N` la navette, `P` une phrase sur soi), la seconde qui parle ;
+- les détails bizarres, mais vrais, séparés par des points : `PZ`, `PK`, `PF`, ou `0` s'il n'y en a pas ;
+- ce qui est vrai, `1` ou `2`, dans l'ordre tentes, voiture, navette, PZ, PK, PF. Une phrase fausse prend l'autre version ;
+- si on veut, les blagues, comme dans la nuit 1.
+
 ## Publier
 
 1. `npm run build`

@@ -12,6 +12,8 @@ const ENGINE = ['src/main.ts', ...['src/game', 'src/story', 'src/ui'].flatMap((f
 const PLACES = [
   'parking', 'car park', 'poteau', 'observatoire', 'arrêt', 'bus', 'n4', 'campus', 'port', 'lilas', 'salle des fêtes',
   'bibliothèque', 'library', 'vestiaire', 'photomaton', 'observatory',
+  'festival', 'camping', 'tentes', 'tents', 'navette', 'shuttle', 'ruisseau', 'stream', 'pins', 'tilleuls', 'verger', 'maïs',
+  'grande roue', 'tamponneuses', 'porte sud', 'manège', 'buvette', 'forêt',
 ]
 
 /** Ids that are also ordinary words of code. They only count where the code compares with them or looks them up. */
