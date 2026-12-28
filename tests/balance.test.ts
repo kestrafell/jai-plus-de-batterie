@@ -132,12 +132,27 @@ describe('proof', () => {
     expect(win(untilProof(trio), { timed: true, seconds: 60 })).toBeCloseTo(1)
   })
 
+  it.each(allTrios)('always gets home with %s, %s, %s without a time limit', (...trio) => {
+    expect(win(untilProof(trio), { timed: false })).toBeCloseTo(1)
+  })
+
   it('leaves time to think with the cheap trio', () => {
     expect(win(untilProof(['hist', 'photo', 'vocal']), { timed: true, seconds: 150 })).toBeCloseTo(1)
   })
 
   it('always gets home without a time limit', () => {
     expect(win(untilProof(['hist', 'photo', 'vocal']), { timed: false })).toBeCloseTo(1)
+  })
+
+  // 'eteint' also counts as a win, so win() alone would not notice an exit nobody can afford.
+  describe.each(MODES)('with the cheap trio, timed: $timed', ({ timed }) => {
+    it.each(NIGHTS.map(({ night }) => night))('arrives screen on, night $truth, $wrong wrong', (night) => {
+      const game = new Game(night, timed)
+      const to = untilProof(['hist', 'photo', 'vocal'])(game)
+      game.wait(timed ? 150 : 0)
+      game.act(`partir_${to}`)
+      expect(game.state.ending).toBe('rentre')
+    })
   })
 })
 
