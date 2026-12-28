@@ -22,22 +22,23 @@ Le jeu ne dit jamais qu'une preuve est trouvée. Il y a 2 304 nuits, tirées ave
 
 ### Nuit 2 : ce qui change
 
-- **Trois conversations.** Une personne attend vraiment. Chacune des deux autres a dit une phrase fausse, et une seule.
+- **Trois conversations.** Une personne attend vraiment. Chacune des deux autres a dit une phrase fausse, une seule. Il faut la trouver, avec le fait qui la contredit.
 - **Des témoins.** Chacun parle aussi de ce que propose un autre. Deux phrases qui se contredisent montrent que l'un des deux a tort, sans dire lequel. Deux phrases qui s'accordent ne prouvent rien : elles peuvent être fausses ensemble.
 - **Deux accusations en tout**, une par personne au plus. La preuve complète demande les deux phrases fausses. L'écran d'accusation rappelle sous la phrase choisie ce que les autres en disent. Cela se lit, mais ne s'envoie pas.
 - **La fin** montre chaque contradiction trouvée. Elle dit ce que faisaient les deux absents si les deux ont été démasqués. Sinon, elle ne parle que de celui qu'on est allé rejoindre.
 
 Il y a 9 600 nuits. Qui est là, les phrases fausses et ce qui est vrai ont toutes la même chance. Un détail bizarre arrive aussi souvent chez chacun.
 
-Mesuré avec des joueurs simulés, sur le vrai jeu :
+Mesuré avec des joueurs simulés, sur le vrai jeu et sur les 9 600 nuits, avec les textes actuels :
 
 | Joueur | Preuve complète, avec limite de temps | Preuve complète, sans limite | Rentre, avec limite | Rentre, sans limite |
 |---|---|---|---|---|
-| Attentif, voit 85 % des contradictions | 47,5 % | 36,1 % | 60,9 % | 63,9 % |
+| Attentif, voit 85 % des contradictions | 46,6 % | 36,1 % | 60,9 % | 63,9 % |
 | Le même, qui ouvre d'abord ce que les témoins se disputent | 52,4 % | 51,1 % | 70,8 % | 71,0 % |
-| Moyen, lit plus lentement, en voit 50 % | 11,6 % | 12,3 % | 33,0 % | 49,8 % |
+| Moyen, lit plus lentement, en voit 50 % | 11,2 % | 11,9 % | 29,7 % | 49,1 % |
+| Compare seulement les témoins, ne juge aucun fait | 25,8 % | 25,8 % | 84,8 % | 84,8 % |
 
-Comparer les témoins sans juger aucun fait donne les deux phrases fausses dans 26 % des nuits au mieux (7 cas sur 27).
+Le dernier joueur calcule les chances sans erreur, à partir de ce que les témoins disent et des réponses à ses deux accusations. Il trouve les deux phrases fausses dans 26 % des nuits au mieux (7 cas sur 27). Mais il rentre plus souvent que tous les autres : dans la nuit 2, rentrer ne montre pas qu'on a compris, la preuve complète si.
 
 ### Pour toutes les nuits
 
@@ -159,8 +160,11 @@ Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`
 2. Chacune joue deux parties, sur son téléphone, sans aide ni explication.
 3. Noter si elle relance une partie sans qu'on le lui demande.
 4. À la fin, lui demander si elle a hésité entre Léo et Inès, et quelle phrase était fausse.
+5. Lui montrer l'accueil et noter si elle lance la nuit 2 sans qu'on le lui demande. Après cette nuit, lui demander : « Quel témoin avait tort ? » Certaines nuits, aucun. La fin permet de vérifier sa réponse si elle a trouvé les deux phrases fausses.
 
 Le jeu est réussi si au moins quatre personnes disent avoir hésité, si la moitié au moins sait dire quelle phrase était fausse, et si au moins trois relancent une partie d'elles-mêmes.
+
+La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et si celles qui l'ont finie savent dire quel témoin avait tort.
 
 ## Licences
 

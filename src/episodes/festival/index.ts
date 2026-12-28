@@ -13,7 +13,7 @@ export const festival: Episode = {
   intro: ['Il est 02:10, le dernier concert est fini. Ton groupe s\'est perdu dans la boue. Ton téléphone est à 1 %.'],
   rule: [
     'Trois personnes disent t\'attendre. Une seule est vraiment là.',
-    'Chacune des deux autres s\'est trahie par une phrase fausse. Trouve-la, et le fait qui la contredit.',
+    'Chacune des deux autres a dit une phrase fausse, une seule. Trouve-la, et le fait qui la contredit.',
     'Attention, chacun parle aussi des autres, et un témoin peut se tromper.',
     'Un détail bizarre peut être vrai.',
     'Tu as deux accusations en tout, une par personne au plus.',

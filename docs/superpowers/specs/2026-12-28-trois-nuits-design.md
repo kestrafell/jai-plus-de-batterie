@@ -26,7 +26,7 @@ Dimanche 18 juillet 2027, 02:10. Le dernier concert est fini, ton groupe s'est p
 - **Karim**, le covoiturage, au parking nord ;
 - **Info Festival**, un compte, devant une navette à la porte sud.
 
-**Règle affichée :** « Trois personnes disent t'attendre. Une seule est vraiment là. Les deux autres se trahissent, chacune par une phrase fausse. Attention, chacun parle aussi des autres, et un témoin peut se tromper. Un détail bizarre peut être vrai. Tu as deux accusations en tout. »
+**Règle affichée :** « Trois personnes disent t'attendre. Une seule est vraiment là. Chacune des deux autres a dit une phrase fausse, une seule. Trouve-la, et le fait qui la contredit. Attention, chacun parle aussi des autres, et un témoin peut se tromper. Un détail bizarre peut être vrai. Tu as deux accusations en tout, une par personne au plus. »
 
 Ne pas être là n'est pas toujours une arnaque. Zoé s'est peut-être endormie chez des inconnus, Karim est parti sans oser le dire, le compte vend une navette à 4,90 €. Aucun fait ne confirme jamais que quelqu'un est présent.
 
@@ -36,9 +36,9 @@ Chacun dit trois phrases : une sur ce qu'il propose, une sur ce que propose un a
 
 | Sujet partagé | L'intéressé | Le témoin | Ce qui tranche |
 |---|---|---|---|
-| Les tentes | Zoé : « nos tentes sont toujours allée des Pins / des Sources » | Info Festival : « Allée des Pins / des Sources évacuée à 01:30. Toutes ses tentes ont été déplacées. » | Le plan : le ruisseau a débordé, et on voit quelle allée le longe |
-| La voiture | Karim : « Y a trois rangées, choisis la tienne. / Y a deux sièges, dont le mien. » | Zoé : « karim, tu finiras seul tout au fond / dans sa voiture, le fond c'est toi » | L'appli de covoiturage : un avis qui dit combien de gens sont montés d'un coup |
-| La navette | Info Festival : « Prochaine navette : 02:40 / 03:10. » | Karim : « Après trois heures, y a plus de navette. / Avant trois heures, y a pas de navette. » | Le dos du billet : un seul départ, compté depuis la fin du dernier concert |
+| Les tentes | Zoé : « nos tentes sont toujours allée des pins / des tilleuls » | Info Festival : « Allée des Tilleuls / des Pins évacuée. Plus aucune tente sur place. » | Le plan : le ruisseau a débordé, et on voit quelle allée le longe |
+| La voiture | Karim : « Ma voiture a trois rangées de sièges. Tu choisis la tienne. / Ma voiture a deux sièges. Y en a un de pris, c'est le mien. » | Zoé : « la caisse de karim, y a une banquette derrière la banquette / y a sa place, la tienne, et puis c'est tout » | L'appli de covoiturage : un avis qui dit combien de gens sont montés d'un coup |
+| La navette | Info Festival : « Prochaine navette : 02:40 / 03:10. » | Karim : « Cette nuit, y a plus de navette après / pas de navette avant trois heures du matin. » | Le dos du billet : un seul départ, compté depuis la fin du dernier concert |
 
 La phrase personnelle : à quel moment Zoé a quitté la scène, par où Karim compte sortir, près de quel manège part la navette. Elle se vérifie sur le téléphone, comme dans la nuit 1.
 
@@ -47,13 +47,13 @@ Les faits du téléphone sont toujours vrais. Les témoins, non.
 ### Ce qui change pour le joueur
 
 - **Deux phrases qui se contredisent** montrent gratuitement que l'un des deux a tort, mais pas lequel. Il faut un fait pour trancher.
-- **Deux phrases qui s'accordent** sont bon signe, pas une preuve : elles peuvent être fausses ensemble.
+- **Deux phrases qui s'accordent** ne prouvent rien : elles peuvent être fausses ensemble.
 - **Démasquer quelqu'un innocente ses autres phrases**, puisqu'il n'en a qu'une fausse. Son témoignage devient alors solide. C'est la clé de la nuit.
 - **On renvoie une phrase et un fait**, comme avant. La phrase d'un témoin ne compte pas comme fait : l'écran la rappelle à titre d'indice, mais on ne peut pas l'envoyer.
 - **Deux accusations pour toute la nuit**, une par personne au plus. La preuve complète demande de démasquer les deux absents.
 - Une phrase personnelle vraie peut être bizarre : une fois sur trois chez la personne qui est là, une fois sur deux chez les autres. Une des leurs peut être fausse, alors que la sienne est toujours vraie : avec ces chances, un fait bizarre arrive aussi souvent chez chacun et ne désigne personne. Un sujet partagé ne l'est jamais, sinon il brouillerait les deux récits. La règle affichée le dit : « Un détail bizarre peut être vrai. »
 
-**Exemple.** Zoé t'annonce une place tout au fond, Karim parle de deux sièges : l'un des deux a tort. Sur l'appli, un avis raconte que quatre personnes sans bagages, pour la même gare, ont demandé quatre voyages. Zoé s'est trompée, donc elle n'est pas aux tentes. Mais comme c'est sa seule phrase fausse, tout le reste de ce qu'elle dit est vrai. Il te reste à départager Karim et le compte.
+**Exemple.** Zoé parle d'une banquette derrière la banquette, Karim de deux sièges : l'un des deux a tort. Sur l'appli, un avis raconte que quatre personnes sans bagages, pour la même gare, ont demandé quatre voyages. Zoé s'est trompée, donc elle n'est pas aux tentes. Mais comme c'est sa seule phrase fausse, tout le reste de ce qu'elle dit est vrai. Il te reste à départager Karim et le compte.
 
 **Tirage :** qui est là (3), la phrase fausse de chaque absent (9), les versions des trois sujets et des trois phrases personnelles (64), soit 1 728 cas aussi probables les uns que les autres. Avec les détails bizarres, cela fait **9 600 nuits**.
 

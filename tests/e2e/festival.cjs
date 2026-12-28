@@ -1,7 +1,7 @@
 // The night of the festival: three conversations, two accusations for all, testimonies.
 const assert = require('node:assert/strict')
 const {
-  wait, button, press, open, start, reserve, ending, text, travel, onEntry, runAll, ask, choice, accuseButton, sendButton, accuse,
+  BASE_URL, wait, button, press, open, start, reserve, ending, text, travel, onEntry, runAll, ask, choice, accuseButton, sendButton, accuse,
   ZOE_THERE, SAME_LIE,
 } = require('./lib/harness.cjs')
 const { installMeasures } = require('./lib/measure.cjs')
@@ -27,6 +27,8 @@ const leave = async (page, who, where) => {
   await press(page, who)
   await press(page, where)
 }
+/** Zoé is there: Karim lies about his car, the account about the ride, « les autos tamponneuses ». */
+const LONG_WORD = '?nuit=festival-Z-VK-PF-0-121211'
 const count = (page) => page.locator('.confront:not([hidden]) .left').innerText()
 
 test('both lies found, by touch: home, each contradiction side by side, both absent told', async (page) => {
@@ -231,12 +233,76 @@ test('the page is built the same whoever is there', async (page) => {
   for (const [i, other] of builds.entries()) assert.equal(other === builds[0], true, `night ${i} is built differently`)
 })
 
+test('the accusation sends back to the questions while a phrase is unheard, whoever is there', async (page) => {
+  await open(page)
+  for (const night of [ZOE_THERE, SAME_LIE]) {
+    await page.goto(BASE_URL + night)
+    await button(page, 'Jouer').click()
+    await wait(page, 21)
+    for (const [who, questions] of [
+      // « Attends-moi » is still there at the end, and brings no phrase.
+      [/^Zoé/, [/voiture de Karim/, /partie quand/]], [/^Karim/, [/elle roule encore/, /passes par où/]], [/^Info/, [/au camping/, /part d'où/]],
+    ]) {
+      await press(page, who)
+      for (const question of [...questions, null]) {
+        await press(page, /^Ça ne colle pas/)
+        assert.equal(await page.locator('.confront:visible .ask-more').isVisible(), question !== null)
+        await press(page, 'Retour')
+        if (question) await ask(page, question)
+      }
+      await press(page, 'Retour')
+    }
+  }
+})
+
+test('the end puts phrase and fact side by side when they fit, and breaks no word', async (page) => {
+  await start(page, LONG_WORD)
+  await wait(page, 21)
+  await proveCar(page)
+  await press(page, /^Info/)
+  await press(page, 'Retour')
+  await press(page, /Ouvrir le plan/)
+  await press(page, 'Retour')
+  await press(page, /^Info/)
+  await ask(page, /part d'où/)
+  await accuse(page, /tamponneuses/, /admirent la vue/)
+  await press(page, 'Retour')
+  await leave(page, /^Zoé/, /Aller aux tentes/)
+  assert.equal(await ending(page), 'Rentré')
+  for (const width of [320, 360, 390, 412, 430, 600]) {
+    await page.setViewportSize({ width, height: 915 })
+    const { broken, columns, outside } = await page.locator('.clash').evaluateAll((pairs) => {
+      const broken = []
+      for (const pair of pairs) {
+        const walker = document.createTreeWalker(pair, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          for (const { index, 0: word } of walker.currentNode.data.matchAll(/[^\s-]+/g)) {
+            const range = document.createRange()
+            range.setStart(walker.currentNode, index)
+            range.setEnd(walker.currentNode, index + word.length)
+            if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) broken.push(word)
+          }
+        }
+      }
+      const [phrase, fact] = pairs[0].children
+      return {
+        broken,
+        columns: phrase.getBoundingClientRect().right < fact.getBoundingClientRect().left ? 2 : 1,
+        outside: pairs.some((pair) => [...pair.children].some((part) => part.getBoundingClientRect().right > pair.getBoundingClientRect().right + 1)),
+      }
+    })
+    assert.deepEqual([width, broken, outside], [width, [], false])
+    if (width >= 412) assert.equal(columns, 2, `${width} px`)
+  }
+})
+
 test('320 x 640, after the last accusation: the message and the way out are in view', async (page) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await start(page, ZOE_THERE)
   await wait(page, 21)
-  await proveCar(page)
+  // Karim last: his card is in view without scrolling, the last conversation is not.
   await proveShuttle(page)
+  await proveCar(page)
   await wait(page, 1)
   const hidden = await page.locator('.lock').evaluate((lock) => {
     const list = lock.querySelector('.scroller').getBoundingClientRect()

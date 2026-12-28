@@ -223,13 +223,15 @@ test('the accusation says what to do when there is nothing to choose', async (pa
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Ça ne colle pas')
 })
 
-test('the accusation sends back to the questions as long as one is left, whoever lies', async (page) => {
+test('the accusation sends back to the questions while a phrase is unheard, whoever lies', async (page) => {
   await open(page)
   for (const night of [LEO_LIES, INES_LIES]) {
     await page.goto(BASE_URL + night)
     await button(page, 'Jouer').click()
-    await wait(page, 16)
+    // Until the phrase that comes by itself, from each.
+    await wait(page, 120)
     for (const [who, source, questions] of [
+      // The last question of each brings no phrase.
       [/^Léo/, /historique de Léo/, [/T'es où/, /descendu quand/, /deux minutes/]],
       [/^Inès/, /photo d'Inès/, [/parlé où/, /ton arrêt/, /mon numéro/]],
     ]) {
@@ -239,8 +241,8 @@ test('the accusation sends back to the questions as long as one is left, whoever
       for (let asked = 0; ; asked++) {
         await press(page, /^Ça ne colle pas/)
         const told = page.locator('.confront:visible .ask-more')
-        assert.equal(await told.isVisible(), asked < questions.length)
-        if (asked < questions.length) {
+        assert.equal(await told.isVisible(), asked < 2)
+        if (asked < 2) {
           assert.equal(await told.innerText(), 'Il te reste des questions à lui poser.')
           const last = await page.locator('.confront:visible .choices').first().locator('.choice').last().boundingBox()
           assert.ok((await told.boundingBox()).y >= last.y + last.height)

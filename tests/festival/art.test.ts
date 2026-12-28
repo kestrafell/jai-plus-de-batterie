@@ -47,6 +47,21 @@ describe('the map', () => {
     for (const people of seen.values()) expect(people.size).toBe(3)
   })
 
+  it('has the stream along the lane and the field that the fact names', () => {
+    const heights = (stream: 'orchard' | 'maize') => {
+      const drawn = siteMap({ stream, reviews: [{ when: 'Ce soir', ride: 'view' }] })
+      const word = (name: string) => Number(new RegExp(`<text[^>]* y="([\\d.]+)"[^>]*>${name}<`).exec(drawn)![1])
+      return { water: Number(/class="along-sky"[^>]* d="M-?\d+ (\d+)C/.exec(drawn)![1]), word }
+    }
+    // Labels from the north to the south. The Pins lane is by the orchard, the Tilleuls lane by the maize.
+    const { water: north, word } = heights('orchard')
+    expect(north).toBeGreaterThan(word('Verger'))
+    expect(north).toBeLessThan(word('Allée des Pins'))
+    const { water: south } = heights('maize')
+    expect(south).toBeGreaterThan(word('Allée des Tilleuls'))
+    expect(south).toBeLessThan(word('Maïs'))
+  })
+
   it('has nothing but a board with a name where the ride is, whichever ride it is', () => {
     const drawn = (ride: 'view' | 'bumps') => siteMap({ stream: 'maize', reviews: [{ when: 'Ce soir', ride }] })
     expect(drawn('view').replace(/<text.*?<\/text>/g, '')).toBe(drawn('bumps').replace(/<text.*?<\/text>/g, ''))

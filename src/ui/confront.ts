@@ -13,7 +13,7 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
   const heading = h('h1', { tabindex: '-1' }, 'Ça ne colle pas')
   const decor = decorBox()
   const phrases = choices(`phrase-${who}`, `Ce ${before('que', name)} t'a dit`, `Rien à lui renvoyer pour l'instant. Pose-lui des questions.`)
-  // The same whoever lies: it only counts the questions left.
+  // The same whoever lies: it only looks at what was heard and asked.
   const askMore = h('p', { class: 'ask-more', hidden: '' },
     'Il te reste des questions à lui poser.')
   const facts = choices(`fait-${who}`, 'Ce que tu as trouvé', 'Rien trouvé pour l\'instant. Vérifie quelque chose.')
@@ -142,7 +142,10 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
       decor.update(view)
       phrases.add('', view.phrases[who])
       for (const { id, source, text } of view.facts) facts.add(episode.sources.find((known) => known.id === source)!.name, [{ id, text }])
-      askMore.hidden = view.phrases[who].length === 0
+      const said = Object.values(episode.points).filter(({ speaker }) => speaker === who).length
+      const heard = view.phrases[who].length
+      // Once every phrase is heard, the questions left bring nothing to send back.
+      askMore.hidden = heard === 0 || heard === said
         || !view.options.some(({ action }) => action.kind === 'reply' && action.to === who)
       refresh()
       hold.check()
