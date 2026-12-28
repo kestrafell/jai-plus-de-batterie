@@ -47,6 +47,14 @@ describe('the map', () => {
     for (const people of seen.values()) expect(people.size).toBe(3)
   })
 
+  it('has nothing but a board with a name where the ride is, whichever ride it is', () => {
+    const drawn = (ride: 'view' | 'bumps') => siteMap({ stream: 'maize', reviews: [{ when: 'Ce soir', ride }] })
+    expect(drawn('view').replace(/<text.*?<\/text>/g, '')).toBe(drawn('bumps').replace(/<text.*?<\/text>/g, ''))
+    // A post, a board, its word.
+    expect(drawn('view')).toMatch(/<g transform="translate\(\d+ \d+\)"><path d="[^"]+"\/><path class="lamp" d="M-?\d+ -?\d+L[^"C]+"\/><text[^>]*>Manège<\/text><\/g>/)
+    expect(wordsOf(drawn('view')).filter((word) => word === 'Manège')).toHaveLength(1)
+  })
+
   it('gives both reviews the same room and settles nothing', () => {
     const drawn = siteMap({ stream: 'maize', reviews: [{ when: 'L\'été dernier', ride: 'view' }, { when: 'Ce soir', ride: 'bumps' }] })
     const words = wordsOf(drawn)

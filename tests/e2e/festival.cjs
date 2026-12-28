@@ -173,8 +173,10 @@ test('the accusations left are always told, and nothing is sent after the second
   await press(page, /^Envoyer/)
   await accuseButton(page).waitFor()
   // Already accused, and one is left for someone else.
+  assert.match((await accuseButton(page).innerText()).replace(/\s+/g, ' '), /Karim ne répond plus aux accusations\. Il te reste une accusation\./)
   assert.equal(await accuseButton(page).getAttribute('aria-disabled'), 'true')
   await press(page, 'Retour')
+  assert.match(await page.locator('.lock .goal').innerText(), /^Il te reste une accusation\.$/)
   await press(page, /^Zoé/)
   await press(page, /^Ça ne colle pas/)
   assert.equal(await count(page), 'Il te reste une accusation.')
@@ -185,7 +187,7 @@ test('the accusations left are always told, and nothing is sent after the second
   await wait(page, 1)
   const after = await reserve(page)
   await press(page, 'Retour')
-  assert.match(await text(page), /Tu n'as plus d'accusation\. Choisis qui rejoindre\./)
+  assert.match(await text(page), /Tu n'as plus d'accusation\. Ouvre une conversation pour partir\./)
   await press(page, /^Info/)
   assert.equal(await accuseButton(page).getAttribute('aria-disabled'), 'true')
   assert.match(await accuseButton(page).innerText(), /Tu n'as plus d'accusation\. Choisis qui rejoindre\./)
@@ -227,6 +229,26 @@ test('the page is built the same whoever is there', async (page) => {
   }
   assert.ok(builds[0].length > 5000)
   for (const [i, other] of builds.entries()) assert.equal(other === builds[0], true, `night ${i} is built differently`)
+})
+
+test('320 x 640, after the last accusation: the message and the way out are in view', async (page) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await start(page, ZOE_THERE)
+  await wait(page, 21)
+  await proveCar(page)
+  await proveShuttle(page)
+  await wait(page, 1)
+  const hidden = await page.locator('.lock').evaluate((lock) => {
+    const list = lock.querySelector('.scroller').getBoundingClientRect()
+    return ['.goal', '.zoe', '.karim'].filter((name) => {
+      const { top, bottom } = lock.querySelector(name).getBoundingClientRect()
+      return top < list.top || bottom > list.bottom
+    })
+  })
+  assert.deepEqual(hidden, [])
+  const last = await button(page, /^Info/).evaluate((card) =>
+    document.querySelector('.lock .scroller').getBoundingClientRect().bottom - card.getBoundingClientRect().top)
+  assert.ok(last > 60, `only ${last} px of the last conversation`)
 })
 
 test('three conversations on a small phone: counts, arrow, last message and banner', async (page) => {
@@ -283,6 +305,13 @@ test('320 px with text at 200 %: nothing is cut', async (page) => {
   await press(page, 'Retour')
   await press(page, /Mode Éco/)
   await check('Éco')
+  const lines = await page.locator('.lock .notice .note:visible').evaluateAll((notes) => notes.map((note) => {
+    const word = document.createRange()
+    word.setStart(note.firstChild, 0)
+    word.setEnd(note.firstChild, 'Indisponible'.length)
+    return word.getClientRects().length
+  }))
+  assert.deepEqual(lines, [1], 'the word is broken')
   await leave(page, /^Karim/, /Aller au parking/)
   await check('end')
 })

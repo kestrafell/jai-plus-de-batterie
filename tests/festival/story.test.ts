@@ -132,7 +132,7 @@ describe('the facts', () => {
   // What changes between the two versions of a phrase, in all its spellings.
   const KEYWORDS: Record<PointId, RegExp> = {
     TZ: /toujours|évacu/i, TF: /évacu|sur place/i,
-    VK: /rangées|sièges|\b(deux|trois)\b/i, VZ: /banquette|devant|dehors|\bfond\b/i,
+    VK: /rangées|sièges|\b(deux|trois)\b/i, VZ: /banquette|\bplace\b/i,
     NF: /02:40|03:10|\b[23] ?h/i, NK: /avant|après (trois|\d)|trois heures|ensuite|(dernier|premier) départ/i,
     PZ: /rappel|scène|fin\b|partie/i, PK: /forêt|bois\b|village/i, PF: /roue|autos?\b|tampon/i,
   }

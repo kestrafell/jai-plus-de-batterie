@@ -31,8 +31,8 @@ ignoreDoubleTaps(app)
 
 /** The game being played, if any. */
 let current: { show(screen: ScreenId): void; stop(): void } | null = null
-/** The night played last, until the page closes. */
-let lastPlayed: Episode | null = null
+/** The night the entry page shows first, until the page closes: the one played last, or the one just opened. */
+let preferred: Episode | null = null
 /** The jokes of the last game of each episode, until the page closes. */
 const lastFlavours = new Map<EpisodeId, number>()
 showEntry()
@@ -51,21 +51,28 @@ function askedCode(): string {
   return new URLSearchParams(location.search).get('nuit') ?? ''
 }
 
+function askedEpisode(): Episode | undefined {
+  return EPISODES.find((episode) => episode.parseNight(askedCode()))
+}
+
+function seen(episode: Episode): boolean {
+  return settings.endings[episode.id].length > 0
+}
+
+/** An ending of the night before opens a night, whatever that ending. A code opens its own, for the tests. */
+function isOpen(episode: Episode): boolean {
+  const before = EPISODES[EPISODES.indexOf(episode) - 1]
+  return !before || settings.allNights || seen(before) || seen(episode) || episode === askedEpisode()
+}
+
 function showEntry(): void {
   document.title = TITLE
-  const asked = EPISODES.find((episode) => episode.parseNight(askedCode()))
-  const seen = (episode: Episode) => settings.endings[episode.id].length > 0
-  // An ending of the night before opens a night, whatever that ending. A code opens its own, for the tests.
-  const isOpen = (episode: Episode) => {
-    const before = EPISODES[EPISODES.indexOf(episode) - 1]
-    return !before || settings.allNights || seen(before) || seen(episode) || episode === asked
-  }
   const open = EPISODES.filter(isOpen)
   app.replaceChildren(entryScreen({
     episodes: EPISODES,
     settings,
     // The one just played, otherwise the first that is still to discover.
-    first: lastPlayed ?? asked ?? open.find((episode) => !seen(episode)) ?? open.at(-1)!,
+    first: preferred ?? askedEpisode() ?? open.find((episode) => !seen(episode)) ?? open.at(-1)!,
     isOpen,
     onPlay: (episode) => places.start(() => play(episode)),
   }))
@@ -73,7 +80,7 @@ function showEntry(): void {
 }
 
 function play(episode: Episode): void {
-  lastPlayed = episode
+  preferred = episode
   // After the new place in the history, which keeps this name.
   document.title = `${TITLE} : ${episode.title}`.replace(' :', '\u00a0:')
   startSound(settings.sound)
@@ -250,12 +257,26 @@ function play(episode: Episode): void {
     stop()
     places.end()
     const ending = view.state.ending!
-    const seen = settings.endings[episode.id]
-    if (!seen.includes(ending)) {
-      seen.push(ending)
+    const next = EPISODES[EPISODES.indexOf(episode) + 1]
+    const opens = next && !isOpen(next)
+    const known = settings.endings[episode.id]
+    if (!known.includes(ending)) {
+      known.push(ending)
       saveSettings(settings)
     }
-    const end = endScreen(episode, view, settings, () => places.start(() => play(episode)), places.leave)
+    const end = endScreen(episode, view, settings, {
+      onReplay: () => places.start(() => play(episode)),
+      onHome: places.leave,
+      ...(opens ? {
+        opened: {
+          number: EPISODES.indexOf(next) + 1,
+          onSee() {
+            preferred = next
+            places.leave()
+          },
+        },
+      } : {}),
+    })
     app.replaceChildren(end.element)
     scrollTo(0, 0)
     end.focus()

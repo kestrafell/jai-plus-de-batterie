@@ -111,6 +111,8 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
   const accuse = pricedButton('accuse', () => {
     if (accuse.element.getAttribute('aria-disabled') !== 'true') actions.go(accusationOf(who))
   })
+  // Its note counts the accusations left: longer than usual.
+  accuse.element.classList.toggle('counts', episode.accusations < episode.contacts.length)
   const leave = h('div', { class: 'offers' })
   // Holds the place of the departure, so that nothing moves under the finger.
   const noLeave = h('p', { class: 'no-leave' }, 'Tu ne sais pas encore où aller.')
@@ -238,7 +240,8 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       const { enabled, reason } = confronting[who]
       // Opening it is free: the price is on the button that sends.
       const count = countAccusations(episode, view)
-      accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason: count?.left === 0 ? count.words : reason },
+      const exhausted = count?.left === 0
+      accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason: exhausted ? count.words : count && reason ? `${reason}. ${count.words}` : reason },
         count?.words ?? `Accuse ${name} : une phrase, un fait.`)
       const first = log.children[shown]
       if (first && log.clientHeight > 0) {

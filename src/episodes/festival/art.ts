@@ -124,7 +124,7 @@ function bulbs(from: [number, number], to: [number, number], sag: number, count:
 const SCENE_BOX = [0, 0, 360, 200] as const
 const SHORT_SCENE_BOX = [0, 0, 360, 92] as const
 
-/** The player at the same distance from three places of the same size, with a path to each. */
+/** The player between three places of the same size, with a path to each. The hut is in the middle, so its path is shorter. */
 const field = () => drawing('tall', SCENE_BOX,
   sky() + at(230, 48, moon(), 0.8) + at(100, 46, cloud(), 0.7)
   + shape('ground', 'M-600 122C-200 118 60 116 180 116S560 118 960 122V400H-600z')
@@ -134,7 +134,7 @@ const field = () => drawing('tall', SCENE_BOX,
   + at(270, 122, shuttleSign(), 0.92) + at(314, 124, stop(), 0.8)
   + bulbs([-40, 6], [130, 6], 9, 8) + bulbs([130, 6], [400, 6], 9, 12)
   + puddle(108, 184, 0.7) + puddle(268, 178, 0.8)
-  + at(180, 192, lookingAtPhone(0.5), 0.5), 'xMidYMax')
+  + at(180, 192, lookingAtPhone(0.5, 'red'), 0.5), 'xMidYMax')
 
 const shortField = () => drawing('short', SHORT_SCENE_BOX,
   sky()
@@ -142,7 +142,7 @@ const shortField = () => drawing('short', SHORT_SCENE_BOX,
   + at(34, 62, tentSign(), 0.6) + at(76, 64, tent('red'), 0.6)
   + at(148, 60, carSign(), 0.6) + at(216, 62, barrier(), 0.6)
   + at(270, 62, shuttleSign(), 0.6) + at(314, 64, stop(), 0.6)
-  + at(180, 88, lookingAtPhone(0.4), 0.4), 'xMidYMax')
+  + at(180, 88, lookingAtPhone(0.4, 'red'), 0.4), 'xMidYMax')
 
 /** The style sheet shows the one that fits. */
 export const fieldScene = () => `<div class="scene">${field()}${shortField()}</div>`
@@ -200,18 +200,17 @@ const homeWithZoe = (above = at(38, 38, moon())) =>
   + at(48, 208, camper([armDown('left'), waving()], 'smile', 3))
 
 /** The cheek on the wheel, one eye open. */
-const dozing = () => line('M0 -56C0 -80 36 -80 36 -56')
-  + turned(19, -57, 10, karimHead('asleep').replace(features('asleep'), line('M-12 -20c2 3 5 3 7 0M8 -23v5')).replace(/^/, '<g transform="scale(0.62)">') + '</g>')
+const dozing = () => line('M-22 -56C-22 -76 22 -76 22 -56') + turned(4, -58, 10, at(0, 0, karimHead('dozing'), 0.5))
 
 const homeWithKarim = (above = at(38, 34, moon())) =>
   night() + above + at(150, 32, cloud())
   + at(306, 156, post(sign(shape('lamp', BOARD), LETTER_P)))
-  + at(206, 196, carFront('sky', dozing()), 1.2)
+  + at(206, 196, carFront('red', dozing()), 1.2)
   + snores(258, 58)
   + at(62, 204, camper([
     { path: `${LEFT_SHOULDER}C-28 -56 -34 -62 -40 -66`, hand: [-42, -68] },
     { path: `${RIGHT_SHOULDER}C28 -56 34 -62 40 -66`, hand: [42, -68] },
-  ], 'smile', 3, { legs: ['M-8 -36L-9 -7', 'M8 -36L18 -20'] }))
+  ], 'smile', 3, { legs: ['M-8 -36L-9 -7', 'M14 -30L14 -20'] }))
   + line('M76 200l-3 7M86 203v8M96 200l4 7')
 
 /** « INFO », for whoever stands on their head. */
@@ -320,18 +319,26 @@ const ticket = (x: number, y: number, degrees: number) =>
 
 const seatsForSale = () =>
   sky() + at(36, 28, moon(), 0.9)
-  + shape('ground', 'M-10 138H340V230H-10z')
-  // Full: one face per window, and another behind it.
-  + at(190, 152, shuttle([[-1, 'asleep'], [37, 'flat'], [75, 'smile']].map(([x, mood], i) =>
-    at(Number(x) + 5, -62, shape(i === 1 ? 'light-skin' : 'dark-skin', FACE) + features(mood as Mood), 0.42)
-      + at(Number(x) - 5, -56, (i === 1 ? bearded : longHaired)(mood as Mood), 0.42)).join('')
-    + at(-78, -56, shape('light-skin', FACE) + features('smile', -3), 0.44)
-    + limb('paper', 'M-92 -58C-98 -62 -102 -68 -104 -74', 5) + disc('light-skin', -105, -78, 4.5)), 1.12)
-  + at(262, 212, seller([
+  + shape('ground', 'M-10 130H340V230H-10z')
+  // Full: two faces in each window.
+  + at(190, 144, shuttle(
+    [-12, 26, 64].map((x, i) => at(x + 8, -54, passenger(i % 2 ? bearded : longHaired, 'calm'), 0.3)
+      + at(x + 22, -54, passenger(i % 2 ? longHaired : bearded, i === 1 ? 'asleep' : 'calm'), 0.3)).join('')
+    + driver()), 1.12)
+  + at(262, 214, seller([
     { path: `${LEFT_SHOULDER}C-28 -54 -36 -58 -42 -66`, hand: [-43, -68], holds: ticket(-46, -70, -24) + ticket(-43, -72, 0) + ticket(-40, -70, 24) },
     armDown('right'),
   ], 'smile', -4))
-  + at(56, 210, camper([armDown('left'), { path: `${RIGHT_SHOULDER}C28 -58 34 -64 38 -70`, hand: [39, -72], holds: ticket(40, -74, 8) }], 'surprised', 4))
+  + at(56, 212, camper([armDown('left'), { path: `${RIGHT_SHOULDER}C28 -58 34 -64 38 -70`, hand: [39, -72], holds: ticket(40, -74, 8) }], 'surprised', 4))
+
+/** Cut by the lower edge of the window: the shoulders, then the head. */
+const passenger = (head: (mood: Mood) => string, mood: Mood) => shape('paper', 'M-20 0C-20 -14 -12 -18 0 -18S20 -14 20 0z') + at(0, -14, head(mood))
+/** Waves from the wheel, in a cap. */
+const driver = () =>
+  shape('sky', 'M-86 -54C-86 -62 -82 -64 -74 -64S-63 -62 -63 -54z')
+  + limb('sky', 'M-83 -58C-88 -60 -90 -64 -90 -68', 3) + disc('light-skin', -90, -72, 3)
+  + at(-73, -62, shape('light-skin', 'M-19 -36H19C19 -10 12 0 0 0S-19 -10 -19 -36z') + features('smile', -3)
+    + shape('hair', 'M-22 -34C-24 -52 -12 -58 0 -58S24 -52 22 -34H-32C-32 -39 -27 -39 -22 -38z'), 0.38)
 
 /** Nobody in particular. */
 const longHaired = (mood: Mood) => shape('ink', 'M-20 -20C-27 -45 -17 -57 0 -57S27 -45 20 -20z') + shape('light-skin', FACE) + features(mood)
@@ -380,7 +387,7 @@ const karimAtTheRestArea = () =>
   sky() + at(38, 32, moon(), 0.9)
   + shape('ground', 'M-10 124H340V190H-10z')
   + at(290, 122, post(sign(shape('lamp', BOARD), LETTER_P))) + at(316, 118, post(sign(shape('lamp', BOARD), LETTER_P)), 0.55)
-  + at(238, 142, carFront('sky'), 0.8)
+  + at(238, 142, carFront('red'), 0.8)
   + at(126, 158, karim([
     { path: `${LEFT_SHOULDER}C-26 -52 -22 -44 -10 -46`, hand: [-9, -46] },
     phoneInHand(true),
@@ -410,9 +417,8 @@ export const absentPanel = (who: Contact) => panel('absent', 172, ABSENT[who]())
 const fruitTree = (x: number) => at(x, 90, line('M0 0V-10') + disc('sky', 0, -18, 12) + `<circle class="red bare" cx="-5" cy="-14" r="3"/><circle class="red bare" cx="4" cy="-22" r="3"/>`)
 const stalk = (x: number) => at(x, 252, line('M0 0V-14M0 0C-2 -9 -11 -10 -12 -19M0 0C2 -9 11 -10 12 -19') + shape('lamp', 'M-5 -11C-7 -33 7 -33 5 -11z'))
 
-/** Shut under its cover for the night: nobody can tell which ride it is. */
-const coveredRide = () =>
-  shape('pale', 'M-34 0L-27 -30C-16 -40 16 -40 27 -30L34 0z') + line('M-27 -30C-12 -24 12 -24 27 -30M-12 -26L-16 0M12 -26L16 0')
+/** Only its name on a board: which ride it is, the player has to work out. */
+const rideSign = () => line('M0 0V-16') + shape('lamp', 'M-33 -38L33 -40V-14L-33 -13z') + label(-23, -22, 'Manège')
 
 const REVIEWS: Record<Ride, string> = { view: 'On admire la vue.', bumps: 'On se rentre dedans.' }
 
@@ -439,6 +445,6 @@ export function siteMap({ stream, reviews }: Plan): string {
     // Out by the south gate.
     + line('M-20 272H222M250 272H360') + shape('red', 'M218 262h8v20h-8zM246 262h8v20h-8z') + label(260, 294, 'Porte sud')
     + at(50, 328, stop(), 0.8) + at(106, 328, shuttleSign(), 0.62)
-    + at(162, 328, coveredRide()) + label(204, 326, 'Manège')
+    + at(170, 328, rideSign())
     + reviews.map(({ when, ride }, i) => review(reviews.length === 1 ? 89 : 10 + 158 * i, when, ride)).join(''))
 }

@@ -421,6 +421,8 @@ legend { padding: 0; font-size: 1.75rem; }
 .crowded .dock { position: relative; }
 /* Very large text: the arrow goes under the words, which need the whole width. */
 @container phone (width < 16rem) {
+  /* The longest word of a refusal in one piece. */
+  [data-eco] .note { font-size: 0.875rem; }
   .crowded .card .excerpt { padding: 0 0 1.25rem; }
   .crowded .card .bubble::after { top: auto; bottom: 0.625rem; }
 }
@@ -553,6 +555,7 @@ legend { padding: 0; font-size: 1.75rem; }
 .accuse, .send { background: var(--mine); color: var(--mine-text); }
 :is(.accuse, .send, .leave)[aria-disabled="true"] { background: var(--surface); color: var(--text); }
 .accuse { padding-top: 0; padding-bottom: 0; }
+.accuse.counts[aria-disabled="true"] { padding-top: 0.125rem; padding-bottom: 0.3125rem; }
 .accuse .price, .send .price { background: var(--surface); color: var(--text); }
 
 /* ---------- Accusation ---------- */

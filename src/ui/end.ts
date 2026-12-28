@@ -7,8 +7,15 @@ import { seenEndings } from './entry'
 import type { Settings } from './settings'
 import { appendLines, contactOf } from './thread'
 
+interface Ways {
+  onReplay(): void
+  onHome(): void
+  /** The night this ending has just opened, by its number, and the way to it. */
+  opened?: { number: number; onSee(): void }
+}
+
 /** What happened, then what the player earned: the contradictions, who lied, or nothing. */
-export function endScreen(episode: Episode, view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
+export function endScreen(episode: Episode, view: View, settings: Settings, { onReplay, onHome, opened }: Ways) {
   const { night, went } = view.state
   const ending = view.state.ending!
   // With a single lie, whoever follows the liar after finding it only learns who lied.
@@ -29,6 +36,10 @@ export function endScreen(episode: Episode, view: View, settings: Settings, onRe
     ...(found.length > 0 && !isProven(view.state) && ending !== 'hasard' ? [h('p', {}, 'Une autre phrase était fausse. Elle t\'a échappé.')] : []),
     ...absent.flatMap(({ title, panel, story }) => [h('h2', {}, title), fromMarkup(panel), h('p', {}, story)]),
     button({ class: 'go' }, onReplay, 'Rejouer'),
+    ...(opened ? [
+      h('p', { class: 'opened' }, `La nuit ${opened.number} est ouverte.`),
+      button({ class: 'quiet' }, () => opened.onSee(), `Voir la nuit ${opened.number}`),
+    ] : []),
     button({ class: 'quiet' }, onHome, 'Accueil et réglages'),
     h('p', { class: 'hint' }, seenEndings(episode, settings)),
   )

@@ -237,7 +237,7 @@ Si tu dois aller quelque part, c'est maintenant.
   { v_VZ == 1:
     la caisse de karim, y a une banquette derrière la banquette #from:zoe #phrase:VZ
   - else:
-    la caisse de karim, t'es devant ou t'es dehors #from:zoe #phrase:VZ
+    la caisse de karim, y a sa place, la tienne, et puis c'est tout #from:zoe #phrase:VZ
   }
   { saveur:
   - 0: et ça sent le sapin. plusieurs sapins #from:zoe

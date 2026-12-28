@@ -7,7 +7,7 @@ Ton téléphone est à 1 %. On te dit où aller, et quelqu'un ment. Tout coûte 
 - **Nuit 1, Le dernier bus.** Il est 23:47, la fête est finie. Deux personnes te disent où aller. L'une ment.
 - **Nuit 2, Le festival.** Il est 02:10, le dernier concert est fini. Trois personnes disent t'attendre. Une seule est vraiment là.
 
-La nuit 2 s'ouvre dès qu'on a vu une fin de la nuit 1, bonne ou mauvaise. Le réglage « Ouvrir toutes les nuits » l'ouvre tout de suite.
+La nuit 2 s'ouvre dès qu'on a vu une fin de la nuit 1, bonne ou mauvaise. L'écran de cette fin l'annonce, une seule fois. Le réglage « Ouvrir toutes les nuits » l'ouvre tout de suite.
 
 ## Les règles
 

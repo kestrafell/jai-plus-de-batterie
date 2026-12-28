@@ -35,6 +35,38 @@ test('at first, the second night is locked, says why, and does nothing', async (
   assert.ok(await isChosen(page, BUS))
 })
 
+test('the ending that opens the second night says so once, and leads to it', async (page) => {
+  await start(page)
+  const finish = async () => {
+    await wait(page, 16)
+    await press(page, /^Léo/)
+    await press(page, /Aller au parking/)
+  }
+  await finish()
+  assert.match(await text(page), /La nuit 2 est ouverte\./)
+  // The main button is still the first one.
+  assert.deepEqual(await page.locator('.end button').allInnerTexts().then((names) => names.map((name) => name.trim())),
+    ['Rejouer', 'Voir la nuit 2', 'Accueil et réglages'])
+  await press(page, 'Voir la nuit 2')
+  await onEntry(page)
+  assert.ok(await isChosen(page, FIELD))
+  await button(page, BUS).click()
+  await press(page, 'Jouer')
+  await onLock(page)
+  await finish()
+  assert.doesNotMatch(await text(page), /est ouverte/)
+  assert.equal(await button(page, /Voir la nuit/).count(), 0)
+})
+
+test('nothing is announced when every night was already open', async (page) => {
+  await stored(page, '{"allNights":true}')
+  await start(page)
+  await wait(page, 16)
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  assert.doesNotMatch(await text(page), /est ouverte/)
+})
+
 test('any ending of the first night opens the second, which is then offered', async (page) => {
   await start(page)
   await wait(page, 16)

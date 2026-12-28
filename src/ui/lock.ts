@@ -6,7 +6,10 @@ import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, type Gam
 
 /** What the card of a contact repeats from the thread: less when there are more than two of them. */
 const cardLines = ({ contacts }: Episode) => (contacts.length > 2 ? 1 : 2)
+const OVER = 'Tu n\'as plus d\'accusation. Ouvre une conversation pour partir.'
 const GOAL = 'Ouvre une conversation pour questionner, vérifier, accuser ou partir.'
+
+const ABOVE_GOAL = 8
 
 /** The locked phone: latest messages, notifications, map and Éco. */
 export function lockScreen(episode: Episode, actions: GameActions): Screen {
@@ -43,13 +46,17 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
         // The player knows, until the accusations run out.
         goal.hidden = goal.textContent === typeset(GOAL)
       }
-      ;(card?.element ?? heading).focus()
+      const isOver = goal.textContent === typeset(OVER)
+      ;(card?.element ?? heading).focus({ preventScroll: isOver })
+      // The way out, with the conversations under it.
+      if (isOver) scroller.scrollTop = goal.offsetTop - scroller.offsetTop - ABOVE_GOAL
     },
     update(view, unread) {
       decor.update(view)
       const count = countAccusations(episode, view)
-      if (count?.left === 0) {
-        setText(goal, `${count.words} Ouvre sa conversation pour partir.`)
+      // From the first one on. The rule said how many there were.
+      if (count && count.left < episode.accusations) {
+        setText(goal, count.left > 0 ? count.words : OVER)
         goal.hidden = false
       }
       for (const [id, card] of cards) card.update(view, unread[id])

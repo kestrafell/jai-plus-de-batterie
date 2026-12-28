@@ -59,7 +59,7 @@ export function fromMarkup(markup: string): Element {
 
 // ---------- Faces. The chin is on (0, 0) ----------
 
-export type Mood = 'flat' | 'calm' | 'smile' | 'asleep' | 'surprised' | 'sorry' | 'laughing'
+export type Mood = 'flat' | 'calm' | 'smile' | 'asleep' | 'surprised' | 'sorry' | 'laughing' | 'dozing'
 
 const OPEN_EYES = 'M-8 -22v4M8 -22v4'
 const FLAT_MOUTH = 'M-5 -9h10'
@@ -69,6 +69,8 @@ const MOODS: Record<Mood, [eyes: string, mouth: string]> = {
   calm: [OPEN_EYES, 'M-2 -10h4'],
   smile: [OPEN_EYES, 'M-6 -11c3 5 9 5 12 0'],
   asleep: ['M-12 -20c2 3 5 3 7 0M5 -20c2 3 5 3 7 0', 'M-2 -9h5'],
+  // One eye open.
+  dozing: ['M-12 -20c2 3 5 3 7 0M8 -23v5', 'M-2 -9h5'],
   surprised: [OPEN_EYES, 'M-2 -9c0 -4 4 -4 4 0s-4 4 -4 0z'],
   sorry: [OPEN_EYES, 'M-6 -7c3 -5 9 -5 12 0'],
   laughing: ['M-12 -18c2 -4 5 -4 7 0M5 -18c2 -4 5 -4 7 0', 'M-6 -12h12c0 9 -12 9 -12 0z'],
