@@ -154,8 +154,11 @@ button, summary {
 .art .along-sky { stroke: var(--sky); }
 .art .along-red { stroke: var(--red); }
 .art .along-ground { stroke: var(--ground); }
+.art .along-pale { stroke: var(--note); }
+.art .along-light-skin { stroke: var(--light-skin); }
 .art .stripes { stroke: var(--stripes); stroke-linecap: butt; stroke-dasharray: 9 9; }
 .art .letters { stroke-width: 2.5px; }
+.art .ruts { stroke-dasharray: 5 6; }
 .art text { fill: var(--ink); stroke: none; font-size: 17px; }
 .screen-light { animation: blink 4s steps(1) infinite; }
 @keyframes blink { 90% { opacity: 0; } }
@@ -202,6 +205,36 @@ button, summary {
 
 /* ---------- Entry and end ---------- */
 
+/* Albums side by side when there is room, as on a shelf. */
+.covers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); gap: 0.875rem; padding: 0.25rem 4px 0.375rem 0; }
+.cover {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: var(--line);
+  border-radius: 4px 6px 5px 7px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.cover > * { display: block; }
+.cover-title { position: relative; flex: 1 0 auto; padding: 0.375rem 2.25rem 0.375rem 0.5rem; border-bottom: var(--line); line-height: 1.05; }
+.cover-title small { display: block; font-size: 1.0625rem; }
+.cover-title b { overflow-wrap: anywhere; }
+.cover-art { position: relative; aspect-ratio: 160 / 150; }
+.cover-seen { padding: 0.25rem 0.5rem 0.3125rem; border-top: var(--line); font-size: 1.0625rem; }
+/* The same mark as a choice in the game. */
+.mark { position: absolute; top: 0.4375rem; right: 0.4375rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: var(--line); border-radius: 50%; background: var(--paper); }
+.cover[aria-pressed="true"] { box-shadow: 4px 5px 0 var(--ink); }
+.cover[aria-pressed="true"] .cover-title { background: var(--lamp); }
+.cover[aria-pressed="true"] .mark::before { content: ""; width: 58%; height: 58%; border-radius: 50%; background: var(--ink); }
+/* Drawn, not coloured yet. */
+.cover[aria-disabled="true"] { border-style: dashed; cursor: not-allowed; }
+.cover[aria-disabled="true"] .cover-art { --sky: var(--paper); --lamp: var(--paper); --red: var(--paper); --ground: var(--paper); }
+.cover[aria-disabled="true"] .mark { display: none; }
+.cover-lock { position: absolute; left: 0.375rem; right: 0.375rem; bottom: 0.375rem; padding: 0.25rem 0.5rem 0.375rem; border: var(--line); background: var(--note); font-size: 1.0625rem; line-height: 1.1; }
+.night { display: flex; flex-direction: column; gap: 0.625rem; }
+
 .page {
   max-width: 27rem;
   margin: 0 auto;
@@ -210,7 +243,6 @@ button, summary {
   flex-direction: column;
   gap: 0.625rem;
 }
-.page .scene { height: clamp(92px, 100dvh - 600px, 200px); margin: 0 calc(-1 * var(--side)); }
 .page h1 { font-size: min(4.5rem, 21vw); line-height: 1; padding-bottom: 0.25rem; }
 .page h1:focus:not(:focus-visible) { outline: none; }
 .rule { border-top: var(--line); border-bottom: var(--line); padding: 0.5rem 0; display: grid; gap: 0.375rem; }
@@ -268,6 +300,8 @@ legend { padding: 0; font-size: 1.75rem; }
 .end h2 { font-size: 1.75rem; margin-top: 0.75rem; }
 /* The phrase and the fact face to face, one above the other when the page is narrow. */
 .clash { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; align-items: start; }
+/* Two phrases for one fact: it goes under both. */
+.clash > .bubble + .bubble + .recit { grid-column: 1 / -1; }
 .clash .bubble { margin-left: calc(var(--face) + 20px); min-height: calc(var(--face) * 1.3); }
 .clash .face { left: calc(-1 * var(--face) - 23px); top: -3px; }
 .clash .sender { display: block; }
@@ -382,6 +416,15 @@ legend { padding: 0; font-size: 1.75rem; }
 .notice .recit { margin: 0.25rem 0 0; }
 .notice .offers { margin-top: 0.375rem; }
 
+/* Three conversations: the drawing goes first when there is no room. */
+.lock.crowded .scene { min-height: 0; }
+.crowded .dock { position: relative; }
+/* Very large text: the arrow goes under the words, which need the whole width. */
+@container phone (width < 16rem) {
+  .crowded .card .excerpt { padding: 0 0 1.25rem; }
+  .crowded .card .bubble::after { top: auto; bottom: 0.625rem; }
+}
+
 /* A strip under the street, like the first box of a page. */
 .decor { font-size: 1.125rem; line-height: 1.15; }
 
@@ -473,7 +516,7 @@ legend { padding: 0; font-size: 1.75rem; }
 /* Inside, where the list cannot cut it. */
 .reply:focus-visible { outline-offset: -7px; }
 /* An arrow on the edge, as long as answers are hidden below. */
-.more .reply-window::before, .preview-frame.more::before {
+.more .reply-window::before, .preview-frame.more::before, .crowded.more .dock::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -486,7 +529,7 @@ legend { padding: 0; font-size: 1.75rem; }
   background: var(--token);
   pointer-events: none;
 }
-.more .reply-window::after, .preview-frame.more::after {
+.more .reply-window::after, .preview-frame.more::after, .crowded.more .dock::after {
   content: "";
   position: absolute;
   z-index: 1;
@@ -499,6 +542,9 @@ legend { padding: 0; font-size: 1.75rem; }
   transform: rotate(45deg);
   pointer-events: none;
 }
+/* A conversation is hidden below: the same arrow, on the edge of the list. */
+.crowded.more .dock::before { bottom: auto; top: -1rem; }
+.crowded.more .dock::after { bottom: auto; top: -0.625rem; }
 .no-leave { min-height: 3.75rem; display: flex; align-items: center; }
 .priced[aria-disabled="true"] { border-style: dashed; cursor: not-allowed; }
 [aria-disabled="true"] .price { border-style: dashed; background: none; text-decoration: line-through; }
@@ -563,8 +609,15 @@ legend { padding: 0; font-size: 1.75rem; }
 .part b { text-decoration: underline; text-underline-offset: 0.15em; margin-right: 0.25rem; }
 /* Room kept from the start, so that the dock hardly grows over the list. */
 .part:last-child { min-height: 2.24em; }
+/* What the others say: read, not chosen. Their own bubble, and no circle to fill. */
+.others { padding: 0 0 0.25rem 0.75rem; border-left: 3px dashed var(--text); margin-left: 0.75rem; }
+.others-title { line-height: 1.1; }
+.others-title small { display: block; font-size: 1.0625rem; }
+.others .bubble { margin: 0.375rem 0 0 calc(var(--face) + 20px); min-height: calc(var(--face) * 1.3); }
+.others .face { left: calc(-1 * var(--face) - 23px); top: -3px; }
+.others .sender { display: block; }
 .foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
-.low { font-size: 1.0625rem; line-height: 1.1; }
+:is(.low, .left) { font-size: 1.0625rem; line-height: 1.1; }
 .send { min-height: 3.5rem; font-size: min(1.375rem, 12vw); }
 
 /* Too little height for a list of its own: the whole screen scrolls, and what is sent stays at the bottom. */

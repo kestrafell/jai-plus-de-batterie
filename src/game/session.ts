@@ -181,7 +181,7 @@ export class Session {
       const { name } = episode.contacts.find(({ id }) => id === who)!
       return { cost, enabled: false, reason: `${name} ne répond plus aux accusations` }
     }
-    if (!rules.hasAccusationLeft(episode, state)) return { cost, enabled: false, reason: 'Tu n\'as plus d\'accusation' }
+    if (rules.accusationsLeft(episode, state) === 0) return { cost, enabled: false, reason: 'Tu n\'as plus d\'accusation' }
     return { cost, ...availability(rules.canAfford(state, cost)) }
   }
 

@@ -11,9 +11,11 @@ import { appendLines, contactOf } from './thread'
 export function endScreen(episode: Episode, view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
   const { night, went } = view.state
   const ending = view.state.ending!
-  // A proof tells all, unless the player followed the liar anyway. Without one, only the liar gives themselves away.
-  const showsProof = isProven(view.state) && ending !== 'arnaque'
-  const namesLiar = showsProof || ending === 'arnaque'
+  // With a single lie, whoever follows the liar after finding it only learns who lied.
+  const found = ending === 'arnaque' && night.lies.length === 1 ? [] : view.state.proven
+  // A whole proof tells all. Otherwise, only the one the player went to gives themselves away.
+  const absent = episode.look.reveal(night.right)
+    .filter(({ who }) => isProven(view.state) || (ending === 'arnaque' && who === went))
   const epilogue = h('div', { class: 'epilogue' })
   appendLines(episode, epilogue, view.epilogue)
 
@@ -22,9 +24,10 @@ export function endScreen(episode: Episode, view: View, settings: Settings, onRe
     heading,
     fromMarkup(episode.look.endPanel(ending, night.right, went)),
     epilogue,
-    ...(showsProof ? [h('h2', {}, 'Ce qui ne collait pas'), ...night.lies.map((lie) => contradiction(episode, view, lie))] : []),
-    ...(namesLiar ? episode.look.reveal(night.right).flatMap(({ title, panel, story }) =>
-      [h('h2', {}, title), fromMarkup(panel), h('p', {}, story)]) : []),
+    ...(found.length > 0 ? [h('h2', {}, 'Ce qui ne collait pas'), ...contradictions(episode, view, found)] : []),
+    // The story of « Rentré, sans savoir » already says it.
+    ...(found.length > 0 && !isProven(view.state) && ending !== 'hasard' ? [h('p', {}, 'Une autre phrase était fausse. Elle t\'a échappé.')] : []),
+    ...absent.flatMap(({ title, panel, story }) => [h('h2', {}, title), fromMarkup(panel), h('p', {}, story)]),
     button({ class: 'go' }, onReplay, 'Rejouer'),
     button({ class: 'quiet' }, onHome, 'Accueil et réglages'),
     h('p', { class: 'hint' }, seenEndings(episode, settings)),
@@ -32,13 +35,16 @@ export function endScreen(episode: Episode, view: View, settings: Settings, onRe
   return { element, focus: () => heading.focus() }
 }
 
-/** The false phrase next to the fact that gave it away. */
-function contradiction(episode: Episode, { phrases, facts }: View, lie: PointId): HTMLElement {
-  const { speaker: who, lyingFact } = episode.points[lie]
-  const phrase = phrases[who].find(({ id }) => id === lie)!
-  const fact = facts.find(({ id }) => id === lyingFact)!
-  return h('div', { class: 'clash' },
-    h('p', { class: `line bubble first ${who}` }, fromMarkup(episode.look.portrait(who)), fromMarkup(bubbleTail()),
-      h('b', { class: 'sender' }, contactOf(episode, who).name), ' ', h('span', {}, phrase.text)),
-    h('p', { class: 'line recit' }, h('b', { class: 'sender' }, 'Ce que tu as trouvé'), ' ', h('span', {}, fact.text)))
+/** Each false phrase next to the fact that gave it away. Two phrases about the same fact share it. */
+function contradictions(episode: Episode, { phrases, facts }: View, lies: PointId[]): HTMLElement[] {
+  const factOf = (lie: PointId) => episode.points[lie].lyingFact
+  const phraseOf = (lie: PointId) => {
+    const { speaker: who } = episode.points[lie]
+    return h('p', { class: `line bubble first ${who}` }, fromMarkup(episode.look.portrait(who)), fromMarkup(bubbleTail()),
+      h('b', { class: 'sender' }, contactOf(episode, who).name), ' ', h('span', {}, phrases[who].find(({ id }) => id === lie)!.text))
+  }
+  return [...new Set(lies.map(factOf))].map((factId) => h('div', { class: 'clash' },
+    ...lies.filter((lie) => factOf(lie) === factId).map(phraseOf),
+    h('p', { class: 'line recit' }, h('b', { class: 'sender' }, 'Ce que tu as trouvé'), ' ',
+      h('span', {}, facts.find(({ id }) => id === factId)!.text))))
 }

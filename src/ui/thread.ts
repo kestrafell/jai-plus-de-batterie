@@ -1,4 +1,5 @@
 import type { Contact, Episode, PointId, ThreadId } from '../episodes/types'
+import { accusationsLeft } from '../game/rules'
 import type { View } from '../game/session'
 import type { Line } from '../story/story'
 import { button, cueMore, h, offerList, pricedButton, type Offer } from './dom'
@@ -89,6 +90,15 @@ export function decorBox() {
 /** The word before a name: whole, or cut before a vowel. */
 export const before = (word: 'de' | 'que', name: string): string =>
   /^[AEIOUYÉÈI]/.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`
+
+const LEFT = ['', 'Il te reste une accusation.', 'Il te reste deux accusations.', 'Il te reste trois accusations.']
+
+/** How many accusations are left, in words. Null when there is one for each person: then each conversation says it. */
+export function countAccusations(episode: Episode, { state }: View): { left: number; words: string } | null {
+  if (episode.accusations >= episode.contacts.length) return null
+  const left = accusationsLeft(episode, state)
+  return { left, words: left > 0 ? LEFT[left] : 'Tu n\'as plus d\'accusation. Choisis qui rejoindre.' }
+}
 
 /** The conversation with a contact, and all that can be done about it. */
 export function threadScreen(episode: Episode, who: Contact, actions: GameActions): Screen {
@@ -213,7 +223,8 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       else scrollDown()
       seen = log.children.length
     },
-    update({ threads, options, confronting }) {
+    update(view) {
+      const { threads, options, confronting } = view
       const shown = log.children.length
       appendLines(episode, log, threads[who])
       updateChecks(options.filter((offer) => isCheckOf(episode, offer, who)))
@@ -226,7 +237,9 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       noLeave.hidden = departures.length > 0
       const { enabled, reason } = confronting[who]
       // Opening it is free: the price is on the button that sends.
-      accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason }, `Accuse ${name} : une phrase, un fait.`)
+      const count = countAccusations(episode, view)
+      accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason: count?.left === 0 ? count.words : reason },
+        count?.words ?? `Accuse ${name} : une phrase, un fait.`)
       const first = log.children[shown]
       if (first && log.clientHeight > 0) {
         showNew(first as HTMLElement)

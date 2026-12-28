@@ -12,9 +12,10 @@ import { trackHistory } from './ui/history'
 import { lockScreen } from './ui/lock'
 import { mapScreen } from './ui/map'
 import { applySettings, followThemeColour, loadSettings, saveSettings } from './ui/settings'
-import { playCaptions, playVibration, startSound } from './ui/sound'
+import { playCaptions, playVibration, startSound, stopSound } from './ui/sound'
 import { accusationOf, parentOf, senderOf, threadScreen, type Screen, type ScreenId } from './ui/thread'
 
+const TITLE = 'Bouge pas'
 const TICK_MS = 250
 /** The reserve is announced when it falls to each of these. */
 const BATTERY_ALERTS = [50, 25, 10]
@@ -30,12 +31,15 @@ ignoreDoubleTaps(app)
 
 /** The game being played, if any. */
 let current: { show(screen: ScreenId): void; stop(): void } | null = null
+/** The night played last, until the page closes. */
+let lastPlayed: Episode | null = null
 /** The jokes of the last game of each episode, until the page closes. */
 const lastFlavours = new Map<EpisodeId, number>()
 showEntry()
 const places = trackHistory({
   onEntry() {
     current?.stop()
+    stopSound()
     showEntry()
     app.querySelector('h1')!.focus()
   },
@@ -48,13 +52,30 @@ function askedCode(): string {
 }
 
 function showEntry(): void {
-  // Only the first night is offered. The code of another one opens it, for the tests.
-  const episode = EPISODES.find((candidate) => candidate.parseNight(askedCode())) ?? EPISODES[0]
-  app.replaceChildren(entryScreen(episode, settings, () => places.start(() => play(episode))))
+  document.title = TITLE
+  const asked = EPISODES.find((episode) => episode.parseNight(askedCode()))
+  const seen = (episode: Episode) => settings.endings[episode.id].length > 0
+  // An ending of the night before opens a night, whatever that ending. A code opens its own, for the tests.
+  const isOpen = (episode: Episode) => {
+    const before = EPISODES[EPISODES.indexOf(episode) - 1]
+    return !before || settings.allNights || seen(before) || seen(episode) || episode === asked
+  }
+  const open = EPISODES.filter(isOpen)
+  app.replaceChildren(entryScreen({
+    episodes: EPISODES,
+    settings,
+    // The one just played, otherwise the first that is still to discover.
+    first: lastPlayed ?? asked ?? open.find((episode) => !seen(episode)) ?? open.at(-1)!,
+    isOpen,
+    onPlay: (episode) => places.start(() => play(episode)),
+  }))
   scrollTo(0, 0)
 }
 
 function play(episode: Episode): void {
+  lastPlayed = episode
+  // After the new place in the history, which keeps this name.
+  document.title = `${TITLE} : ${episode.title}`.replace(' :', '\u00a0:')
   startSound(settings.sound)
   const asked = episode.parseNight(askedCode())
   const night = asked ?? episode.drawNight(Math.random)

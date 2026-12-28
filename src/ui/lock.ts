@@ -1,11 +1,11 @@
 import type { Contact, Episode, ThreadId } from '../episodes/types'
 import type { View } from '../game/session'
-import { button, h, offerList, pricedButton, setText } from './dom'
+import { button, cueMore, h, offerList, pricedButton, setText, typeset } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
-import { appendLines, contactOf, decorBox, isCheckOf, type GameActions, type Screen } from './thread'
+import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, type GameActions, type Screen } from './thread'
 
-/** What the card of a contact repeats from the thread. */
-const CARD_LINES = 2
+/** What the card of a contact repeats from the thread: less when there are more than two of them. */
+const cardLines = ({ contacts }: Episode) => (contacts.length > 2 ? 1 : 2)
 const GOAL = 'Ouvre une conversation pour questionner, vérifier, accuser ou partir.'
 
 /** The locked phone: latest messages, notifications, map and Éco. */
@@ -24,22 +24,34 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
     map, mapAgain.element, eco.element)
 
+  const scroller = h('div', { class: 'scroller' }, fromMarkup(episode.look.scene()), decor.element, goal,
+    ...[...cards.values(), ...notices].map((card) => card.element))
+  const element = h('section', { class: 'screen lock' }, heading, scroller, dock)
+  // One conversation too many for a small phone: something must say that there is more below.
+  if (episode.contacts.length > 2) {
+    element.classList.add('crowded')
+    cueMore(scroller, element)
+  }
+
   return {
-    element: h('section', { class: 'screen lock' },
-      heading,
-      h('div', { class: 'scroller' }, fromMarkup(episode.look.scene()), decor.element, goal,
-        ...[...cards.values(), ...notices].map((card) => card.element)),
-      dock),
+    element,
     dock,
     reads: episode.notices.map(({ id }) => id),
     focus(from) {
       const card = cards.get(from)
-      // Back from a conversation: the player knows.
-      if (card) goal.hidden = true
+      if (card) {
+        // The player knows, until the accusations run out.
+        goal.hidden = goal.textContent === typeset(GOAL)
+      }
       ;(card?.element ?? heading).focus()
     },
     update(view, unread) {
       decor.update(view)
+      const count = countAccusations(episode, view)
+      if (count?.left === 0) {
+        setText(goal, `${count.words} Ouvre sa conversation pour partir.`)
+        goal.hidden = false
+      }
       for (const [id, card] of cards) card.update(view, unread[id])
       for (const notice of notices) notice.update(view)
       updateMap(view.options.filter((offer) => isCheckOf(episode, offer)))
@@ -63,7 +75,7 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
 function contactCard(episode: Episode, who: Contact, actions: GameActions) {
   const { name, detail } = contactOf(episode, who)
   const status = h('span', { class: 'unread' })
-  const messages = Array.from({ length: CARD_LINES }, () => h('span', { class: 'message' }))
+  const messages = Array.from({ length: cardLines(episode) }, () => h('span', { class: 'message' }))
   const element = button({ class: `card ${who}` }, () => actions.go(who),
     fromMarkup(episode.look.portrait(who)),
     h('span', { class: 'bubble' }, fromMarkup(bubbleTail()),
@@ -73,7 +85,7 @@ function contactCard(episode: Episode, who: Contact, actions: GameActions) {
     element,
     update({ state, threads }: View, unread: number) {
       element.hidden = !state.arrived[who]
-      const written = threads[who].filter((line) => line.from === who).slice(-CARD_LINES)
+      const written = threads[who].filter((line) => line.from === who).slice(-messages.length)
       messages.forEach((message, i) => setText(message, written[i]?.text ?? ''))
       setText(status, unread > 1 ? `${unread} nouveaux` : unread ? '1 nouveau' : '')
     },

@@ -88,13 +88,15 @@ export interface MapLook {
 
 /** Drawings are markup, made with src/ui/parts.ts. */
 export interface Look {
+  /** Of the album, on the entry page. */
+  cover(): string
   scene(): string
   portrait(who: Contact): string
   map: MapLook
   /** `went` is where the player left for, or null when they never did. */
   endPanel(ending: Ending, right: Contact, went: Contact | null): string
-  /** Who each of the others was, for an end that tells. */
-  reveal(right: Contact): { title: string; panel: string; story: string }[]
+  /** What became of each of the others, for an end that tells. */
+  reveal(right: Contact): { who: Contact; title: string; panel: string; story: string }[]
 }
 
 export interface Episode {

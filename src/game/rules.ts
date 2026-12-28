@@ -80,13 +80,13 @@ export function canCheck(episode: Episode, s: GameState, source: Source, cost: n
   return !s.ending && !s.sources.includes(source) && canAfford(s, cost) && !blockedByEco(episode, s, source)
 }
 
-export const hasAccusationLeft = (episode: Episode, s: GameState): boolean => s.closed.length < episode.accusations
+export const accusationsLeft = (episode: Episode, s: GameState): number => episode.accusations - s.closed.length
 
 /** Sending needs a phrase heard, a fact found, an accusation left, and someone not accused yet. */
 export function canConfront(episode: Episode, s: GameState, phrase: PointId, factId: string): boolean {
   const { points, facts, prices } = episode
   return !s.ending
-    && hasAccusationLeft(episode, s)
+    && accusationsLeft(episode, s) > 0
     && s.heard.includes(phrase)
     && !s.closed.includes(points[phrase].speaker)
     && Object.hasOwn(facts, factId) && s.sources.includes(facts[factId].source)

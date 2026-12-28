@@ -1,7 +1,8 @@
-import type { Contact, Episode } from '../episodes/types'
+import type { Contact, Episode, PointId } from '../episodes/types'
 import type { View } from '../game/session'
 import { button, cueMore, h, pricedButton, setText } from './dom'
-import { before, contactOf, decorBox, type GameActions, type Screen } from './thread'
+import { bubbleTail, fromMarkup } from './parts'
+import { before, contactOf, countAccusations, decorBox, type GameActions, type Screen } from './thread'
 
 /** How much of a screen « Relire » moves. */
 const SCREEN_STEP = 0.8
@@ -27,6 +28,8 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
   const previewFrame = h('div', { class: 'preview-frame' }, preview)
   cueMore(preview, previewFrame)
   preview.addEventListener('scroll', () => refresh())
+  const others = othersBox(episode, who)
+  const left = h('p', { class: 'left', hidden: '' })
   const low = h('p', { class: 'low', id: `reste-${who}` })
   const send = pricedButton('send', () => {
     const phrase = phrases.chosen()
@@ -40,7 +43,7 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
     if (actions.confront(who, phrase, fact)) actions.go(who)
   })
   send.element.setAttribute('aria-describedby', low.id)
-  const foot = h('div', { class: 'foot' }, low, send.element)
+  const foot = h('div', { class: 'foot' }, left, low, send.element)
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Envoi', tabindex: '-1' }, previewFrame, foot)
 
   const element = h('section', { class: `screen confront ${who}` },
@@ -58,6 +61,8 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
   for (const { element: group } of [phrases, facts]) {
     group.addEventListener('change', () => {
       refresh()
+      // What the others say comes under the choice: what follows is where it should be.
+      hold.note()
       reveal(group.querySelector<HTMLElement>('.choice:has(:checked)')!)
     })
     group.addEventListener('focusin', (event) => reveal((event.target as Element).closest<HTMLElement>('.choice')!))
@@ -87,7 +92,8 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
   function reveal(choice: HTMLElement): void {
     // The dock has no box of its own when the text is very large.
     const cover = isBeside() ? dock : foot
-    const { top, bottom } = choice.getBoundingClientRect()
+    const { top } = choice.getBoundingClientRect()
+    const { bottom } = (choice.nextElementSibling === others.element ? others.element : choice).getBoundingClientRect()
     const covered = bottom + 8 - cover.getBoundingClientRect().top
     const room = top - 8 - hold.scroller().getBoundingClientRect().top
     if (covered > 0) hold.scroller().scrollTop += Math.min(covered, Math.max(0, room))
@@ -100,6 +106,7 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
     const fact = facts.chosen()
     phrasePart.update(phrase && latest.phrases[who].find(({ id }) => id === phrase)?.text)
     factPart.update(fact && latest.facts.find(({ id }) => id === fact)?.text)
+    others.update(latest, phrase, phrases.element)
     preview.classList.toggle('ready', Boolean(phrase && fact))
 
     const { cost, enabled, reason } = confronting[who]
@@ -112,6 +119,9 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
     if (enabled && !missing && !read) send.update({ text: 'Relire avant d\'envoyer', cost: 0, enabled })
     else send.update({ text: `Envoyer à ${name}`, cost, enabled: enabled && !missing, reason: enabled ? missing : reason })
 
+    const count = countAccusations(episode, latest)
+    left.hidden = !count
+    if (count) setText(left, count.words)
     const walk = options.find(({ action }) => action.kind === 'leave')
     setText(low, !enabled || !walk || state.battery - cost >= walk.cost ? ''
       : state.battery < walk.cost ? 'Tu n\'as déjà plus de quoi arriver avec un écran allumé.'
@@ -176,6 +186,41 @@ function choices(name: string, title: string, empty: string) {
   }
 }
 
+/**
+ * What the others said on the subject of the chosen phrase, once the player heard it. To read, not to send,
+ * and with no word on whether they agree.
+ */
+function othersBox(episode: Episode, who: Contact) {
+  const element = h('div', { class: 'others', id: `autres-${who}` })
+  let shown = ''
+  const aboutSame = (point: PointId) => episode.facts[episode.points[point].lyingFact].about
+    .filter((other) => episode.points[other].speaker !== who)
+  return {
+    element,
+    /** Under the phrase, in the list that holds it. */
+    update({ phrases }: View, point: PointId | undefined, list: HTMLElement): void {
+      const said = point ? aboutSame(point).flatMap((other) => {
+        const { speaker } = episode.points[other]
+        return phrases[speaker].filter(({ id }) => id === other).map(({ text }) => ({ speaker, text }))
+      }) : []
+      const wanted = said.length > 0 ? `${point} ${said.map(({ speaker }) => speaker).join(' ')}` : ''
+      if (wanted === shown) return
+      shown = wanted
+      list.querySelector('[aria-describedby]')?.removeAttribute('aria-describedby')
+      element.remove()
+      if (!wanted) return
+      element.replaceChildren(
+        h('p', { class: 'others-title' }, h('b', {}, 'Ce que les autres en disent'), ' ', h('small', {}, 'À lire. Ça ne s\'envoie pas.')),
+        ...said.map(({ speaker, text }) => h('p', { class: 'line bubble' },
+          fromMarkup(episode.look.portrait(speaker)), fromMarkup(bubbleTail()),
+          h('b', { class: 'sender' }, contactOf(episode, speaker).name), ' ', h('span', {}, text))))
+      const radio = list.querySelector(':checked')!
+      radio.setAttribute('aria-describedby', element.id)
+      radio.closest('.choice')!.after(element)
+    },
+  }
+}
+
 /** One half of the message to come, or what to touch to fill it. */
 function previewPart(title: string, hint: string) {
   const words = h('span', {})
@@ -215,6 +260,7 @@ function holdStill(screen: HTMLElement, list: HTMLElement, anchors: () => HTMLEl
   list.addEventListener('scroll', onScroll)
   return {
     scroller,
+    note,
     check(): void {
       if (isHidden()) return
       const box = scroller()

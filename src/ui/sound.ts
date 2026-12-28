@@ -2,19 +2,23 @@
 
 let context: AudioContext | null = null
 
-/** Browsers only allow sound after a tap, so this is called by Jouer. */
+/** Browsers only allow sound after a tap, so this is called by Jouer. Nothing is left of the game before. */
 export function startSound(enabled: boolean): void {
+  stopSound()
+  if (!enabled) return
   try {
-    if (enabled) {
-      context ??= new AudioContext()
-      void context.resume()
-    } else {
-      void context?.close()
-      context = null
-    }
+    context = new AudioContext()
+    void context.resume()
   } catch {
     context = null
   }
+}
+
+/** Cuts what is playing, and what was about to. */
+export function stopSound(): void {
+  const former = context
+  context = null
+  former?.close().catch(() => {})
 }
 
 export function playVibration(): void {
@@ -34,6 +38,7 @@ const CAPTION_SOUNDS: [RegExp, Play][] = [
   [/pas\b/, (delay) => { for (const offset of [0, 0.35]) for (const [echo, volume] of [[0, 0.3], [0.12, 0.1]]) noise(delay + offset + echo, 0.05, 700, volume) }],
   [/sèche-mains/, (delay) => noise(delay, 1.2, 1500, 0.12)],
   [/moteur/, (delay) => { for (const [i, pitch] of [58, 54, 46, 36].entries()) tone([pitch], 'sawtooth', delay + i * 0.17, 0.16, 0.09) }],
+  [/guitares/, (delay) => { for (const [i, pitch] of [110, 147, 165].entries()) tone([pitch, pitch * 1.5], 'sawtooth', delay + i * 0.22, 0.2, 0.03) }],
   [/foule/, (delay) => { for (const [i, pitch] of [220, 247, 220].entries()) tone([pitch, pitch * 1.26, pitch * 1.51], 'triangle', delay + i * 0.25, 0.24, 0.04) }],
 ]
 

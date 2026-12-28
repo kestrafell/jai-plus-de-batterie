@@ -6,6 +6,8 @@ export interface Settings {
   contrast: boolean
   reducedMotion: boolean
   sound: boolean
+  /** Every night can be played, whatever was seen. */
+  allNights: boolean
   /** Endings already seen in each night, each once. */
   endings: Record<EpisodeId, Ending[]>
 }
@@ -22,6 +24,7 @@ export function loadSettings(): Settings {
     contrast: flag('contrast', matchMedia('(prefers-contrast: more)').matches),
     reducedMotion: flag('reducedMotion', matchMedia('(prefers-reduced-motion: reduce)').matches),
     sound: flag('sound', true),
+    allNights: flag('allNights', false),
     endings: readEndings(stored.endings),
   }
 }

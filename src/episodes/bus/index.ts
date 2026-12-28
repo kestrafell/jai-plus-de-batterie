@@ -1,6 +1,6 @@
 import story from '../../story/bus.json'
 import type { Episode } from '../types'
-import { campusMap, endPanel, liarPanel, portrait, streetScene } from './art'
+import { campusMap, cover, endPanel, liarPanel, portrait, streetScene } from './art'
 import { readPlan } from './map'
 import { allNights, drawNight, parseNight } from './nights'
 
@@ -81,6 +81,7 @@ export const bus: Episode = {
     vu: 'Vu',
   },
   look: {
+    cover,
     scene: streetScene,
     portrait,
     map: {
@@ -93,7 +94,7 @@ export const bus: Episode = {
     },
     endPanel,
     reveal: (right) => [right === 'leo'
-      ? { title: 'Inès mentait.', panel: liarPanel(right), story: 'C\'était un robot. Léo était bien Léo.' }
-      : { title: '« Léo » mentait.', panel: liarPanel(right), story: 'Quelqu\'un avait volé son téléphone. Inès était bien Inès.' }],
+      ? { who: 'ines', title: 'Inès mentait.', panel: liarPanel(right), story: 'C\'était un robot. Léo était bien Léo.' }
+      : { who: 'leo', title: '« Léo » mentait.', panel: liarPanel(right), story: 'Quelqu\'un avait volé son téléphone. Inès était bien Inès.' }],
   },
 }
