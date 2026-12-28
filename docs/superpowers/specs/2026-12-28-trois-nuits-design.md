@@ -137,7 +137,7 @@ Une nuit par jour, les nuits écrites par des joueurs, les traductions.
 2. Nuit 2 : règles et mesure d'abord, textes jugés par des lecteurs à l'aveugle, écrans, puis essai par l'auteur.
 3. Nuit 3 : pareil.
 
-Chaque étape laisse un jeu complet. La nuit 3 n'est pas commencée avant ton essai de la nuit 2.
+Chaque étape laisse un jeu complet. La nuit 3 suit la nuit 2 sans attendre, à la demande de l'auteur.
 
 ## 8. Approches
 
