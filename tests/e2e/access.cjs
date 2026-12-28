@@ -17,9 +17,9 @@ const test = (name, run) => tests.push({ name, run })
 
 const checkFocus = async (page) => assert.equal(await page.evaluate(() => measure.hiddenFocus()), '')
 
-/** Presses Tab until this button has the focus, which must be visible at each step. */
-async function tabTo(page, name) {
-  const target = await button(page, name).elementHandle()
+/** Presses Tab until this element has the focus, which must be visible at each step. */
+async function tabTo(page, locator) {
+  const target = await locator.elementHandle()
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab')
     // Past the last button, the focus leaves the page before coming back.
@@ -27,11 +27,11 @@ async function tabTo(page, name) {
     await checkFocus(page)
     if (await target.evaluate((element) => element === document.activeElement)) return
   }
-  assert.fail(`Tab never reaches ${name}`)
+  assert.fail(`Tab never reaches ${locator}`)
 }
 
 const enter = async (page, name) => {
-  await tabTo(page, name)
+  await tabTo(page, button(page, name))
   await page.keyboard.press('Enter')
   await settle(page)
 }
@@ -58,7 +58,7 @@ for (const mode of ['normal', 'high contrast']) test(`a whole game with Tab and 
   await enter(page, /Mode Éco/)
   await enter(page, /Quitter l'Éco/)
   await enter(page, /^Léo/)
-  await page.locator('summary:visible').focus()
+  await tabTo(page, page.locator('summary:visible'))
   await page.keyboard.press('Enter')
   await settle(page)
   await enter(page, /T'es où exactement/)
@@ -251,16 +251,24 @@ const TYPES = {
 }
 const FOLDER = '/jeux/bouge-pas/'
 
-/** A plain file host with the game in a subfolder. Pages may be ten minutes old, as on many hosts. */
+/**
+ * A plain file host with the game in a subfolder. Pages may be ten minutes old, as on many hosts.
+ * `page` is what happens to the page itself: sent, rewritten, refused, or stuck before or after its first bytes.
+ */
 async function host(files) {
-  const site = { files, down: false, url: '', close: () => {} }
+  const site = { files, missing: [], page: 'sent', down: false, url: '', close: () => {} }
   const server = createServer((request, response) => {
     if (site.down) return request.socket.destroy()
     const { pathname } = new URL(request.url, 'http://host')
     const path = pathname.startsWith(FOLDER) ? pathname.slice(FOLDER.length) || 'index.html' : null
-    const file = path && [site.files].flat().map((folder) => join(folder, path)).find(existsSync)
-    if (!file) return response.writeHead(404).end()
-    response.writeHead(200, { 'Content-Type': TYPES[extname(file)], 'Cache-Control': 'max-age=600' }).end(readFileSync(file))
+    const file = path && !site.missing.includes(path) && join(site.files, path)
+    if (!file || !existsSync(file)) return response.writeHead(404).end()
+    const headers = { 'Content-Type': TYPES[extname(file)], 'Cache-Control': 'max-age=600' }
+    const content = readFileSync(file)
+    if (path !== 'index.html' || site.page === 'sent') return response.writeHead(200, headers).end(content)
+    if (site.page === 'rewritten') return response.writeHead(200, headers).end(`${content}<!-- added by the host -->`)
+    if (site.page === 'refused') return response.writeHead(503, headers).end('Try later')
+    if (site.page === 'stuck halfway') response.writeHead(200, headers).write(content.subarray(0, 100))
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   site.url = `http://127.0.0.1:${server.address().port}${FOLDER}`
@@ -268,8 +276,14 @@ async function host(files) {
   return site
 }
 
-/** The next deployment: another title, another style sheet, another script. */
-async function buildNext(folder) {
+const OLD = join(ROOT, 'dist')
+const builds = mkdtempSync(join(tmpdir(), 'bouge-pas-'))
+process.on('exit', () => rmSync(builds, { recursive: true, force: true }))
+
+/** The next deployment, built once: other words on the entry page and in the game, another style sheet. */
+let next = null
+const buildNext = () => (next ??= (async () => {
+  const folder = join(builds, 'next')
   const { build } = await import('vite')
   await build({
     root: ROOT,
@@ -278,11 +292,26 @@ async function buildNext(folder) {
     build: { outDir: folder, emptyOutDir: true },
     plugins: [{
       name: 'next-version',
+      enforce: 'pre',
       transform: (code, id) => (id.endsWith('/src/ui/entry.ts') ? code.replace('Un jeu. Environ', 'Version deux. Environ')
-        : id.endsWith('/src/ui/style.css') ? `${code}\n:root { --build: 2; }` : undefined),
+        : id.endsWith('/src/ui/thread.ts') ? code.replace("'Répondre'", "'Répondre deux'")
+          : id.endsWith('/src/ui/style.css') ? `${code}\n:root { --build: 2; }` : undefined),
     }],
   })
-}
+  return folder
+})())
+
+/** A test with a host of its own, where the player has already come once. */
+const testReturning = (name, run) => test(name, async (page, { problems, allow }) => {
+  const site = await host(OLD)
+  allow(site.url)
+  try {
+    await visit(page, site.url)
+    assert.ok((await kept(page)).settled)
+    await run(page, site)
+    forgiveNetwork(problems)
+  } finally { site.close() }
+})
 
 const visit = async (page, url) => {
   await page.goto(url)
@@ -319,81 +348,123 @@ const forgiveNetwork = (problems) => {
   problems.length = 0
 }
 
-test('after one visit, the game starts and plays without a network, from a subfolder', async (page, problems) => {
-  const site = await host(join(ROOT, 'dist'))
-  try {
-    await visit(page, site.url)
-    assert.ok((await kept(page)).settled)
-    site.down = true
-    await page.context().setOffline(true)
-    for (const address of ['', '?nuit=A-hist', 'index.html?nuit=A-hist']) {
-      await page.goto(site.url + address)
-      await onEntry(page)
-    }
-    await page.reload()
-    await button(page, 'Jouer').click()
-    await onLock(page)
-    await press(page, /^Léo/)
-    await press(page, /vocal de Léo/)
-    assert.match(await text(page), /rire de Léo/)
-    const missing = await page.evaluate(async () => {
-      const files = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt']
-      const answers = await Promise.all(files.map((file) => fetch(file).then(({ ok }) => ok, () => false)))
-      return files.filter((_, i) => !answers[i])
-    })
-    assert.deepEqual(missing, [])
-    forgiveNetwork(problems)
-  } finally { site.close() }
+testReturning('after one visit, the game starts at once and plays without a network, from a subfolder', async (page, site) => {
+  site.down = true
+  await page.context().setOffline(true)
+  for (const address of ['', '?nuit=A-hist', 'index.html?nuit=A-hist']) {
+    const before = Date.now()
+    await visit(page, site.url + address)
+    assert.ok(Date.now() - before < 1500, `took ${Date.now() - before} ms`)
+  }
+  await page.reload()
+  await button(page, 'Jouer').click()
+  await onLock(page)
+  await press(page, /^Léo/)
+  await press(page, /vocal de Léo/)
+  assert.match(await text(page), /rire de Léo/)
+  const missing = await page.evaluate(async () => {
+    const files = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt']
+    const answers = await Promise.all(files.map((file) => fetch(file).then(({ ok }) => ok, () => false)))
+    return files.filter((_, i) => !answers[i])
+  })
+  assert.deepEqual(missing, [])
 })
 
-test('a new deployment replaces the old one whole, and a half-finished one changes nothing', async (page, problems) => {
-  const folder = mkdtempSync(join(tmpdir(), 'bouge-pas-'))
-  const [next, mixed] = [join(folder, 'next'), join(folder, 'mixed')]
-  const old = join(ROOT, 'dist')
-  const site = await host(old)
-  try {
-    await buildNext(next)
-    // Everything is new except the page, as when a host still serves its old copy.
-    cpSync(next, mixed, { recursive: true })
-    cpSync(join(old, 'index.html'), join(mixed, 'index.html'))
-
-    await visit(page, site.url)
-    const [before] = (await kept(page)).caches
-    // Another copy of the game on the same site keeps its own files.
-    await page.evaluate(() => caches.open('bouge-pas http://127.0.0.1/other/ 1'))
-
-    site.files = mixed
-    await visit(page, site.url)
-    await update(page)
-    await visit(page, site.url)
-    assert.deepEqual(await version(page), ONE)
-    assert.ok((await kept(page)).caches.includes(before), 'the version that works is gone')
-    site.down = true
-    await visit(page, site.url)
-    assert.deepEqual(await version(page), ONE)
-    site.down = false
-
-    // The deployment ends while a game is being played.
-    site.files = next
-    await visit(page, site.url)
-    await button(page, 'Jouer').click()
-    await onLock(page)
-    await update(page)
-    await press(page, /^Léo/)
-    await press(page, /vocal de Léo/)
-    assert.match(await text(page), /Vocal, 0:06/)
-    const after = await kept(page)
-    assert.ok(after.settled)
-    assert.equal(after.caches.length, 2, after.caches.join())
-    assert.ok(!after.caches.includes(before), 'the old files are still there')
-    site.down = true
-    await visit(page, site.url)
-    assert.deepEqual(await version(page), TWO)
-    forgiveNetwork(problems)
-  } finally {
-    site.close()
-    rmSync(folder, { recursive: true, force: true })
+testReturning('a page that is refused or stuck gives way to the one kept', async (page, site) => {
+  site.page = 'refused'
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), ONE)
+  const second = await page.context().newPage()
+  for (const [tab, trouble] of [[page, 'stuck'], [second, 'stuck halfway']]) {
+    site.page = trouble
+    const before = Date.now()
+    // Its own address each time: the browser queues two requests for the same one.
+    await tab.goto(`${site.url}?${encodeURIComponent(trouble)}`, { timeout: 6000 })
+    await onEntry(tab)
+    assert.ok(Date.now() - before < 5000, `${trouble}: took ${Date.now() - before} ms`)
+    assert.deepEqual(await version(tab), ONE)
   }
+})
+
+for (const [trouble, change] of [
+  ['rewrites the page', { page: 'rewritten' }],
+  ['no longer has sw.js', { missing: ['sw.js'] }],
+]) testReturning(`a returning player gets the new version from a host that ${trouble}`, async (page, site) => {
+  Object.assign(site, change, { files: await buildNext() })
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), TWO)
+  await update(page)
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), TWO)
+  // The new files could not be kept: without a network, the old ones still make a whole game.
+  site.down = true
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), ONE)
+})
+
+testReturning('a new deployment replaces the old one whole, and a half-finished one changes nothing', async (page, site) => {
+  const [before] = (await kept(page)).caches
+  // Another copy of the game on the same site keeps its own files.
+  await page.evaluate(() => caches.open('bouge-pas http://127.0.0.1/other/ 1'))
+
+  // Everything is new except the page, as when a host still serves its old copy.
+  const mixed = join(builds, 'mixed')
+  cpSync(await buildNext(), mixed, { recursive: true })
+  cpSync(join(OLD, 'index.html'), join(mixed, 'index.html'))
+  site.files = mixed
+  await visit(page, site.url)
+  await update(page)
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), ONE)
+  assert.ok((await kept(page)).caches.includes(before), 'the version that works is gone')
+  site.down = true
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), ONE)
+  site.down = false
+
+  // The deployment ends while a game is being played: that game stays as it was.
+  await button(page, 'Jouer').click()
+  await onLock(page)
+  site.files = await buildNext()
+  await update(page)
+  const after = await kept(page)
+  assert.ok(after.settled)
+  assert.equal(after.caches.length, 2, after.caches.join())
+  assert.ok(!after.caches.includes(before), 'the old files are still there')
+  await press(page, /^Léo/)
+  await press(page, /vocal de Léo/)
+  assert.match(await text(page), /Vocal, 0:06/)
+  assert.equal(await page.locator('summary:visible').innerText(), 'Répondre')
+  assert.equal((await version(page)).style, 1)
+
+  site.down = true
+  await visit(page, site.url)
+  assert.deepEqual(await version(page), TWO)
+  await button(page, 'Jouer').click()
+  await press(page, /^Léo/)
+  assert.equal(await page.locator('summary:visible').innerText(), 'Répondre deux')
+})
+
+testReturning('a version that takes over leaves alone the files of a newer one', async (page, site) => {
+  // Holds the takeover, long enough for a newer version to begin its own cache.
+  await page.evaluate(() => {
+    const { postMessage } = ServiceWorker.prototype
+    ServiceWorker.prototype.postMessage = function hold(message) { window.takeOver = () => postMessage.call(this, message) }
+  })
+  site.files = await buildNext()
+  const names = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    const [old] = await caches.keys()
+    await registration.update()
+    while (!window.takeOver) await new Promise(requestAnimationFrame)
+    const newer = `bouge-pas ${registration.scope} newer`
+    await caches.open(newer)
+    window.takeOver()
+    while (await caches.has(old)) await new Promise(requestAnimationFrame)
+    return { newer, left: await caches.keys() }
+  })
+  assert.equal(names.left.length, 2)
+  assert.ok(names.left.includes(names.newer))
 })
 
 for (const refusal of ['missing', 'forbidden', 'rejected']) test(`the game plays when service workers are ${refusal}`, async (page) => {

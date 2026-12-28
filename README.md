@@ -44,7 +44,7 @@ Ajouter `?nuit=A-hist` à l'adresse choisit la nuit. `A` : Léo dit vrai. `B` : 
 
 Le jeu sans réseau demande une adresse en `https`. Il demande aussi que l'hébergeur serve les fichiers tels quels : s'il les modifie, le jeu marche, mais seulement en ligne.
 
-Pour une mise à jour, remplacer tous les fichiers. Un joueur qui a déjà le jeu reçoit la nouvelle version en arrière-plan et la voit au chargement suivant. Si le dépôt n'est pas terminé, il garde l'ancienne version entière.
+Pour une mise à jour, déposer d'abord le dossier `assets/`, puis le reste, et `index.html` en dernier. Un joueur qui a déjà le jeu voit la nouvelle version à son prochain chargement avec du réseau. Une partie en cours n'est pas touchée. Si le réseau manque, échoue ou met plus de 3 secondes à répondre, le jeu démarre avec la dernière version gardée en entier sur l'appareil.
 
 Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : `node tools/icons.mjs` (avec Playwright).
 

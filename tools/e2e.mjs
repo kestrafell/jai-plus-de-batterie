@@ -5,6 +5,7 @@ import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { preview } from 'vite'
 
+/** For each file. */
 const TIMEOUT_MS = 50_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -14,12 +15,11 @@ const files = readdirSync(folder).filter((name) => name.endsWith('.cjs') && name
 const server = await preview({ root, logLevel: 'warn', preview: { host: '127.0.0.1', port: 0, open: false } })
 const { port } = server.httpServer.address()
 
-const deadline = AbortSignal.timeout(TIMEOUT_MS)
 const run = (file) => new Promise((resolve) => {
   const child = spawn(process.execPath, [folder + file], {
     stdio: 'inherit',
     env: { ...process.env, BASE_URL: `http://127.0.0.1:${port}/` },
-    signal: deadline,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   child.on('error', (error) => {
     console.error(`${file}: ${error.name === 'AbortError' ? `stopped after ${TIMEOUT_MS / 1000} s` : error.message}`)

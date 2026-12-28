@@ -44,7 +44,10 @@ const setVisibility = (page, state) => page.evaluate((value) => {
   document.dispatchEvent(new Event('visibilitychange'))
 }, state)
 
-/** Runs the tests of one file, each in a new browser profile. A test may empty the problems it expected. */
+/**
+ * Runs the tests of one file, each in a new browser profile. A test may empty the
+ * problems it expected, and allow the origin of a server of its own.
+ */
 async function runAll(file, tests) {
   const browser = await chromium.launch()
   let failures = 0
@@ -53,9 +56,11 @@ async function runAll(file, tests) {
     context.setDefaultTimeout(3000)
     const page = await context.newPage()
     const problems = []
+    const origins = new Set([new URL(BASE_URL).origin])
+    const allow = (address) => origins.add(new URL(address).origin)
     page.on('request', (request) => {
       const url = new URL(request.url())
-      if (url.protocol !== 'data:' && url.hostname !== new URL(BASE_URL).hostname) problems.push(`request to ${url}`)
+      if (url.protocol !== 'data:' && !origins.has(url.origin)) problems.push(`request to ${url}`)
     })
     page.on('console', (message) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`)
@@ -63,7 +68,7 @@ async function runAll(file, tests) {
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
     try {
       await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-      await run(page, problems)
+      await run(page, { problems, allow })
       assert.deepEqual(problems, [])
       console.log(`ok    ${name}`)
     } catch (error) {
