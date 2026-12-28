@@ -179,7 +179,7 @@ describe('answers', () => {
     L2: { dodge: [/Camille, Montréal/, /Hugo, Montréal/], explain: [/Octobre.*Mardi.*Camille/, /Octobre.*Mardi.*Hugo/] },
     L3: { dodge: [/chante/, /machine.*ticket/], explain: [/portière.*Radio Campus/, /sèche-mains/] },
     I1: { dodge: [/orange, vert.*bracelet/, /vert, orange.*bracelet/], explain: [/juillet 2019.*banderole.*2026/, /juillet 2019.*banderole.*2026/] },
-    I2: { dodge: [/ciré/, /grimaces/], explain: [/21:10.*22:40.*sous-sol/, /21:10.*22:40.*sous-sol/] },
+    I2: { dodge: [/ciré/, /cabine/], explain: [/21:10.*22:40.*sous-sol/, /21:10.*22:40.*sous-sol/] },
     I3: { dodge: [/rue des Lilas, rue du Port/, /rue du Port, rue des Lilas/], explain: [/rue du Port.*31 décembre.*19/, /rue des Lilas.*31 décembre.*19/] },
   }
 

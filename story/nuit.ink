@@ -143,7 +143,7 @@ Si tu dois aller quelque part, c'est maintenant.
   Y a beaucoup de poteaux. Celui-là, il est près de moi. #from:leo
 * [T'es descendu quand ? #cost:4 #do:reply:leo #key:leo_quand]
   T'es descendu quand ? #from:moi
-  Je suis descendu au parking à {v_L3 == 1:23:10|23:35}, une seule fois, et j'y suis resté. #from:leo #phrase:L3
+  J'étais à la salle jusqu'à {v_L3 == 1:23:10|23:35}. Depuis, je suis au parking. #from:leo #phrase:L3
   J'ai regardé l'heure en arrivant. Y avait que ça à regarder. #from:leo
 * [Attends-moi deux minutes. #cost:4 #do:reply:leo #key:leo_attends]
   Attends-moi deux minutes. #from:moi
@@ -211,7 +211,7 @@ Inès n'écrira plus. Tu peux oublier l'arrêt Observatoire.
 
 === check_hist
 Tu remontes ta conversation avec Léo.
-En septembre, Léo : « Quiz perdu. On est trois enfants et pas un pour sauver l'autre : ma sœur Camille buzzait pour rien, mon frère Hugo dormait. » #fact:quiz
+En septembre, Léo : « Quiz perdu. Chez nous on est trois enfants, et ça suffit pas : ma sœur Camille buzzait pour rien, mon frère Hugo dormait. » #fact:quiz
 { e_L2 == "odd":
   { v_L2 == 1:
     En octobre, Léo : « Camille a bien atterri à Montréal. » Mardi : « Camille est rentrée. La voiture a déjà une rayure. » #fact:famille
@@ -224,15 +224,15 @@ En septembre, Léo : « Quiz perdu. On est trois enfants et pas un pour sauver l
 Jeudi, Léo : « Chef, t'as toujours mon chargeur. » Toi : « je te le rends samedi ». #fact:chargeur
 { e_I2 == "odd":
   { v_I2 == 1:
-    Ce soir, 21:10, toi : « je danse avec mon ciré sur le dos, nulle part où le laisser ». 22:40 : « trouvé, c'était au sous-sol ». #fact:soiree
+    Ce soir, 21:10, toi à Léo : « je vois nulle part où laisser mon ciré ». 22:40 : « trouvé, c'était au sous-sol, après deux portes et un vélo ». #fact:soiree
   - else:
-    Ce soir, 21:10, toi : « je voulais nos quatre grimaces sur une bande de papier, avec le rideau et tout, y a rien ». 22:40 : « trouvé, c'était au sous-sol ». #fact:soiree
+    Ce soir, 21:10, toi à Léo : « je vois nulle part la cabine à portraits, avec le rideau ». 22:40 : « trouvé, c'était au sous-sol, après deux portes et un vélo ». #fact:soiree
   }
 - else:
   { confirme(e_I2, v_I2) == 1:
-    Ce soir, 22:40, toi : « je voulais nos quatre grimaces sur une bande de papier, avec le rideau et tout. le bar confirme : cette année, y a un babyfoot à la place ». #fact:soiree
+    Ce soir, 22:40, toi à Léo : « j'ai demandé au bar où est la cabine à portraits, avec le rideau. ça existe plus cette année, ils ont mis un babyfoot à la place ». #fact:soiree
   - else:
-    Ce soir, 22:40, toi : « je danse avec mon ciré sur le dos, nulle part où le laisser. le bar confirme : cette année, y a un babyfoot à la place ». #fact:soiree
+    Ce soir, 22:40, toi à Léo : « j'ai demandé au bar où laisser mon ciré. ça existe plus cette année, ils ont mis un babyfoot à la place ». #fact:soiree
   }
 }
 -> DONE
@@ -240,7 +240,7 @@ Jeudi, Léo : « Chef, t'as toujours mon chargeur. » Toi : « je te le rends sa
 === check_photo
 La photo d'Inès s'ouvre par le haut, lentement.
 Au plafond, une guirlande. La moitié des ampoules participe. #fact:guirlande
-Selfie sous la banderole « Fête d'hiver 2026 » : paillettes aux joues, bracelet {confirme(e_I1, v_I1) == 1:vert|orange}, clin d'œil raté. {e_I1 == "odd":Fichier daté du 14 juillet 2019.|Fichier sans date.} #fact:selfie
+Selfie : paillettes aux joues, bracelet {confirme(e_I1, v_I1) == 1:vert|orange}, clin d'œil raté. Sur la banderole, « Fête d'hiver 2026 » ; le fichier, lui, {e_I1 == "odd":est daté du 14 juillet 2019|n'a pas de date}. #fact:selfie
 Dans l'autre main, un gobelet marqué « pas à moi ». #fact:gobelet
 -> DONE
 
@@ -260,7 +260,7 @@ Vocal de Léo, enregistré à 23:25. Six secondes, dont deux de poche, et pas un
     Des dizaines de voix chantent, la moins juste tout près du téléphone. Quelqu'un hurle : « Encore une ! » #fact:son #caption:[foule qui chante, tout près, puis un cri]
   }
 }
-À la fin, quelqu'un éternue. Personne ne dit « à tes souhaits ». #fact:eternuement #caption:[éternuement]
+Sous le vocal, l'appli demande : « Satisfait de ce vocal ? » #fact:avis
 -> DONE
 
 === check_carte
@@ -268,9 +268,9 @@ La carte charge. Le campus apparaît, morceau par morceau.
 Rue du Port : le parking. Rue des Lilas, à l'autre bout du campus : la bibliothèque. #fact:rues
 Parking : deux niveaux sous la rue. {confirme(e_L1, v_L1) == 1:Le plus profond|Le plus proche de la surface} est fermé pour travaux, pas l'autre. #fact:niveau
 { e_L1 == "odd":
-  Léo : son point est sur la salle des fêtes. Position de 23:02. #fact:position
+  Léo : son point est sur la salle des fêtes. Position relevée à 23:02. #fact:position
 - else:
-  Léo : son point est sur le parking. Position de 23:46. #fact:position
+  Léo : son point est sur le parking. Position relevée à 23:46. #fact:position
 }
 Salle des fêtes : 3,9 étoiles. « Bien, mais fort. » #fact:etoiles
 { e_I3 == "odd":
@@ -311,7 +311,7 @@ Les travaux, les travaux. Tu viens pour moi ou pour le chantier ? Descends. #fro
 -> DONE
 
 === esquive_I2
-{v_I2 == 1:ton ciré, ton ciré|tes grimaces, tes grimaces}. on va pas en parler toute la nuit. tu viens ou pas #from:ines
+{v_I2 == 1:ton ciré, ton ciré|ta cabine, ta cabine}. on va pas en parler toute la nuit. tu viens ou pas #from:ines
 -> DONE
 
 === esquive_I3

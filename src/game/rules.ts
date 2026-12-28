@@ -58,7 +58,7 @@ export const ECO_EXIT_COST = 4
 export const CONFRONT_COST = 12
 
 const TIMED_BATTERY = 100
-const UNTIMED_BATTERY = 75
+const UNTIMED_BATTERY = 82
 const DRAIN_PER_SECOND = 0.1
 const ECO_DRAIN_PER_SECOND = 0.05
 /** 00:12: seven and a half real minutes after 23:47. */
@@ -82,7 +82,7 @@ export const FACTS: Record<string, FactInfo> = {
   gobelet: { source: 'photo', about: [] },
   duree: { source: 'vocal', about: ['L3'] },
   son: { source: 'vocal', about: ['L3'] },
-  eternuement: { source: 'vocal', about: [] },
+  avis: { source: 'vocal', about: [] },
   rues: { source: 'carte', about: ['I3'] },
   niveau: { source: 'carte', about: ['L1'] },
   position: { source: 'carte', about: ['L1', 'L3'] },

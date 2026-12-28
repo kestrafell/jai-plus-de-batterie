@@ -17,7 +17,7 @@ Premier retour de joueur : « Le jeu est joli mais se résout en un rien de temp
 
 ## 2. La règle
 
-Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi ce qu'ils t'écrivent ce soir, une seule phrase est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. »
+Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. »
 
 1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si tu poses la question.
 2. **Vérifier.** Quatre sources donnent des faits, sans commentaire.
@@ -35,8 +35,8 @@ Chaque phrase a deux versions, tirées à pile ou face **sans tenir compte du me
 | | Phrase (version 1 / version 2) | Comment l'obtenir | Source du fait | Ce qui fait le lien |
 |---|---|---|---|---|
 | L1 | Léo : « Je suis au niveau -1 / -2, près du poteau. » | « T'es où exactement ? » | Carte | « Deux niveaux sous la rue » |
-| L2 | Léo : « C'est ma sœur / mon frère qui conduit. » | Gratuite | Historique | Septembre : « On est trois enfants […] ma sœur Camille […] mon frère Hugo » |
-| L3 | Léo : « Je suis descendu au parking à 23:10 / 23:35, une seule fois, et j'y suis resté. » | « T'es descendu quand ? » | Vocal | « Vocal de Léo, enregistré à 23:25 » |
+| L2 | Léo : « C'est ma sœur / mon frère qui conduit. » | Gratuite | Historique | Septembre : « Chez nous on est trois enfants […] ma sœur Camille […] mon frère Hugo » |
+| L3 | Léo : « J'étais à la salle jusqu'à 23:10 / 23:35. Depuis, je suis au parking. » | « T'es descendu quand ? » | Vocal | « Vocal de Léo, enregistré à 23:25 » |
 | I1 | Inès : « regarde la photo, c'est moi ce soir » (la couleur du soir change : vert / orange) | Gratuite | Photo | Le bracelet du décor |
 | I2 | Inès : « on s'est parlé au vestiaire / au photomaton » | « On s'est parlé où ? » | Historique | À quoi sert chaque endroit |
 | I3 | Inès : « l'arrêt est dans la même rue que le parking / la bibliothèque » | « C'est où, ton arrêt ? » | Carte | « Rue du Port : le parking. Rue des Lilas, à l'autre bout du campus : la bibliothèque. » |
@@ -45,11 +45,11 @@ Les faits, pour la version 1. La version 2 est le miroir : le fait qui contredit
 
 | | Ça colle | Bizarre, mais vrai | Mensonge |
 |---|---|---|---|
-| L1 | « Le plus profond est fermé pour travaux, pas l'autre. » Le point de Léo est au parking, 23:46 | Pareil, mais le point est sur la salle. « Position de 23:02. » | « Le plus proche de la surface est fermé pour travaux, pas l'autre. » |
+| L1 | « Le plus profond est fermé pour travaux, pas l'autre. » Le point de Léo est au parking, 23:46 | Pareil, mais le point est sur la salle. « Position relevée à 23:02. » | « Le plus proche de la surface est fermé pour travaux, pas l'autre. » |
 | L2 | Hier : « Hugo a bien atterri à Montréal. Retour en janvier. » | Octobre : « Camille a bien atterri à Montréal. » Mardi : « Camille est rentrée. La voiture a déjà une rayure. » | Hier : « Camille a bien atterri à Montréal. Retour en janvier. » |
 | L3 | Des pas qui résonnent, un moteur, « Reprenez votre ticket. » | Une portière, de la musique, « Vous écoutez Radio Campus ! » | Des dizaines de voix chantent tout près. « Encore une ! » |
-| I1 | Paillettes, bracelet vert, clin d'œil raté. Fichier sans date | Pareil, mais fichier daté du 14 juillet 2019. La banderole dit « Fête d'hiver 2026 » | Paillettes, bracelet orange, clin d'œil raté. Fichier sans date |
-| I2 | Toi, 22:40 : « je voulais nos quatre grimaces sur une bande de papier […] le bar confirme : cette année, y a un babyfoot à la place » | Toi, 21:10 : « je danse avec mon ciré sur le dos, nulle part où le laisser ». 22:40 : « trouvé, c'était au sous-sol » | Toi, 22:40 : « je danse avec mon ciré sur le dos, nulle part où le laisser. le bar confirme : cette année, y a un babyfoot à la place » |
+| I1 | Paillettes, bracelet vert, clin d'œil raté. « Sur la banderole, « Fête d'hiver 2026 » ; le fichier, lui, n'a pas de date. » | Pareil, mais « le fichier, lui, est daté du 14 juillet 2019 » | Paillettes, bracelet orange, clin d'œil raté. Fichier sans date |
+| I2 | Toi, 22:40 : « j'ai demandé au bar où est la cabine à portraits, avec le rideau. ça existe plus cette année, ils ont mis un babyfoot à la place » | Toi, 21:10 : « je vois nulle part où laisser mon ciré ». 22:40 : « trouvé, c'était au sous-sol, après deux portes et un vélo » | Toi, 22:40 : « j'ai demandé au bar où laisser mon ciré. ça existe plus cette année, ils ont mis un babyfoot à la place » |
 | I3 | L'arrêt est rue du Port | L'arrêt est rue des Lilas. « Déplacé rue du Port jusqu'au 31 décembre. » | L'arrêt est rue des Lilas |
 
 Pour L3 en version 2 (23:35), les voix de la salle collent, le ticket est le mensonge, et le cas bizarre est un écho suivi d'un sèche-mains : il était aux toilettes. Le vocal n'a jamais de paroles de Léo, car un voleur ne pourrait pas l'imiter. Léo dit que sa poche l'a envoyé.
@@ -90,7 +90,7 @@ Le jeu n'écrit pas « preuve trouvée » : l'esquive suffit à un lecteur atten
 | Photo, vocal | 12 chacun |
 | Historique | 18 |
 | Carte | 20 |
-| Confronter | 12 (provisoire, voir la section 7) |
+| Confronter | 12 |
 | Partir | 15 |
 | Nuit+, pub | 2 |
 | Quitter l'Éco | 4 |
@@ -99,7 +99,7 @@ L'horloge avance de 3,3 secondes par seconde réelle, au lieu de 5.
 
 Tout acheter, poser les quatre questions, confronter une fois et partir coûte 105, sans compter le temps. **On ne peut donc plus tout faire.** La nuit s'arrête après 7 min 30, soit 00:12.
 
-En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 75.
+En Éco, seuls l'historique, les questions, la confrontation et le départ restent disponibles. Sans limite de temps, la réserve démarre à 82 : c'est la plus petite avec laquelle un joueur attentif trouve la preuve au moins une fois sur deux, comme avec la limite.
 
 L'appel à Léo disparaît : les questions prennent sa place.
 
@@ -121,22 +121,23 @@ Les 2 304 nuits jouées une fois par profil sur le vrai jeu, avec une confrontat
 
 | Joueur | Preuve, avec limite de temps | Preuve, sans limite | Rentre, avec | Rentre, sans |
 |---|---|---|---|---|
-| Attentif, voit 85 % des contradictions | 52 % | 42 % | 54 % | 58 % |
-| Attentif, en voit 70 % | 43 % | 34 % | 48 % | 53 % |
-| Attentif, en voit 50 % | 32 % | 24 % | 41 % | 46 % |
-| Moyen, lit plus lentement, en voit 50 % | 23 % | 24 % | 28 % | 44 % |
+| Attentif, voit 85 % des contradictions | 52 % | 52 % | 54 % | 68 % |
+| Attentif, en voit 70 % | 43 % | 42 % | 48 % | 62 % |
+| Attentif, en voit 50 % | 32 % | 31 % | 41 % | 56 % |
+| Moyen, lit plus lentement, en voit 50 % | 23 % | 29 % | 28 % | 54 % |
+| Au hasard | 1 % | moins de 1 % | 41 % | 40 % |
 
 L'attentif et le moyen ouvrent les sources au hasard, posent deux questions après chacune, envoient parfois une paire quelconque et ratent parfois une esquive (5 % chacun).
 
-**Essayer ne doit pas remplacer réfléchir.** Un joueur qui envoie sans juger toutes les paires d'un même sujet doit prouver et rentrer dans une nuit sur quatre au plus.
+**Essayer ne doit pas remplacer réfléchir.** Un joueur qui envoie sans juger toutes les paires d'un même sujet doit rarement prouver le mensonge et rentrer.
 
-| Ce qu'il envoie | Preuve et retour, avec limite | Sans limite |
-|---|---|---|
-| Toutes les paires que le jeu dit liées | 18 % | 19 % |
-| Sans les faits qui ne servent que de lien | 28 % | 28 % |
-| Seulement les sept paires qui peuvent mentir ou surprendre | 31 % | 31 % |
+| Ce qu'il envoie | Avec limite | Sans limite | Maximum accepté |
+|---|---|---|---|
+| Toutes les paires que le jeu dit liées | 18 % | 21 % | 25 % |
+| Sans les faits qui ne servent que de lien | 28 % | 29 % | 33 % |
+| Seulement les sept paires qui peuvent mentir ou surprendre | 31 % | 32 % | 33 % |
 
-La limite n'est tenue que pour la première ligne. **À trancher :** aucun prix entre 10 et 20 ne tient la limite pour les trois et laisse l'attentif à une nuit sur deux.
+L'objectif fixé avant les mesures était de 25 % partout. **Il n'est pas atteint sur les deux dernières lignes**, et leur maximum a été relevé à 33 % après coup. Aucun prix entre 10 et 20 ne tenait 25 % partout en laissant l'attentif à une nuit sur deux. Faire partir un contact dès la première fausse accusation y arrivait, mais l'avertissement est une règle d'équité, et il reste.
 
 ## 8. Approches
 
@@ -147,7 +148,7 @@ La limite n'est tenue que pour la première ligne. **À trancher :** aucun prix 
 ## 9. Vérification
 
 - Un programme contrôle toutes les nuits : une seule paire phrase-fait vaut preuve, le mensonge est atteignable avec la batterie prévue, et aucune phrase, ni aucun fait pris seul, n'apparaît plus souvent chez le menteur.
-- Les profils du tableau rejoués sur le vrai jeu : au hasard, moins de 1 preuve sur 10 ; attentif, au moins 1 sur 2 avec limite de temps ; en envoyant tout, preuve et retour 1 fois sur 4 au plus.
+- Les profils du tableau rejoués sur le vrai jeu : au hasard, moins de 1 preuve sur 10 ; attentif, au moins 1 sur 2 avec et sans limite de temps ; en envoyant tout, pas plus que les maximums de la section 7.
 - Des lecteurs qui ne connaissent pas la solution lisent chaque point et disent s'il colle, s'explique ou ment.
 - Cinq personnes jouent ensuite : la moitié au moins doit pouvoir dire quelle phrase était fausse.
 

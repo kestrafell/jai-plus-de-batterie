@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { allNights } from '../src/game/night'
-import { FACTS, lyingFact, type Contact, type Night, type PointId } from '../src/game/rules'
+import { FACTS, lyingFact, type Contact, type Night } from '../src/game/rules'
 import { Session } from '../src/game/session'
+import { MODES, NIGHTS, QUESTIONS, wait } from './players'
 
 // Apart from balance.test.ts so that both run at the same time.
-const NIGHTS = allNights()
-const MODES = [{ timed: true }, { timed: false }]
-const QUESTIONS: Partial<Record<PointId, string>> = { L1: 'leo_ou', L3: 'leo_quand', I2: 'ines_ou', I3: 'ines_arret' }
-
 const honest = (night: Night): Contact => (night.truth === 'A' ? 'leo' : 'ines')
 const liar = (night: Night): Contact => (night.truth === 'A' ? 'ines' : 'leo')
-
-function wait(session: Session, seconds: number): void {
-  for (let i = 0; i < seconds; i++) session.advance(1)
-}
 
 /** Goes straight to the two elements, then sends them. */
 function proveDirectly(session: Session, night: Night): void {

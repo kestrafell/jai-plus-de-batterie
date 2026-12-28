@@ -181,10 +181,10 @@ describe('actions', () => {
 
   it('shows but refuses what costs the whole battery, except leaving', () => {
     const s = session(false)
-    // 75 - 20 - 18 - 12 - 12 - 4 - 4 = 5, then a notice priced 2.
-    for (const key of ['carte', 'hist', 'photo', 'vocal', 'leo_ou', 'ines_ou', 'ouvrir_nuit_0']) s.act(key)
-    expect(s.view().state.battery).toBe(3)
-    for (const key of ['leo_quand', 'ines_arret']) {
+    // 82 - 20 - 18 - 12 - 12 - 4 x 4 - 2.
+    for (const key of ['carte', 'hist', 'photo', 'vocal', 'leo_ou', 'ines_ou', 'leo_quand', 'leo_attends', 'ouvrir_nuit_0']) s.act(key)
+    expect(s.view().state.battery).toBe(2)
+    for (const key of ['ines_numero', 'ines_arret']) {
       expect(option(s, key), key).toMatchObject({ enabled: false, reason: 'Pas assez de batterie' })
     }
     expect(s.view().confronting.ines).toEqual({ cost: CONFRONT_COST, enabled: false, reason: 'Pas assez de batterie' })
@@ -199,7 +199,7 @@ describe('actions', () => {
     const s = session(timed)
     run(s, 15)
     const warnings = () => ['partir_leo', 'partir_ines'].map((key) => option(s, key)!.warning)
-    const spending = timed ? ['carte', 'hist', 'photo', 'vocal'] : ['carte', 'hist', 'photo', 'leo_ou', 'leo_quand']
+    const spending = timed ? ['carte', 'hist', 'photo', 'vocal'] : ['carte', 'hist', 'photo', 'vocal', 'leo_ou']
     for (const key of spending) {
       expect(warnings()).toEqual([undefined, undefined])
       s.act(key)
@@ -243,14 +243,14 @@ describe('without a time limit', () => {
     const s = session(false)
     s.act('leo_attends')
     s.toggleEco()
-    expect(s.view().state).toMatchObject({ eco: true, battery: 71 })
+    expect(s.view().state).toMatchObject({ eco: true, battery: 78 })
     for (const key of ['hist', 'photo', 'vocal', 'carte', 'ouvrir_nuit_0']) {
       expect(option(s, key), key).toMatchObject({ enabled: true })
       expect(option(s, key), key).not.toHaveProperty('reason')
     }
     s.act('photo')
     s.toggleEco()
-    expect(s.view().state).toMatchObject({ eco: false, sources: ['photo'], battery: 59 })
+    expect(s.view().state).toMatchObject({ eco: false, sources: ['photo'], battery: 66 })
   })
 
   it('delivers by number of actions, and never the last call', () => {
@@ -336,7 +336,7 @@ describe('phrases and facts', () => {
 })
 
 describe('confronting', () => {
-  /** Without a time limit: the history, then where they met. 53 left. */
+  /** Without a time limit: the history, then where they met. 60 left. */
   const ready = (night = NIGHT, timed = false) => {
     const s = session(timed, night)
     run(s, 15)
@@ -434,7 +434,7 @@ describe('confronting', () => {
       s.confront('leo', 'L2', fact)
     }
     const view = s.view()
-    expect(view.state).toMatchObject({ ending: 'vu', battery: 53 - 4 * CONFRONT_COST })
+    expect(view.state).toMatchObject({ ending: 'vu', battery: 60 - 4 * CONFRONT_COST })
     expect(said(view, 'leo').slice(-2)).toEqual(texts('parti_leo'))
     expect(view.epilogue.map((line) => line.text)).toEqual(texts('fin_vu'))
   })

@@ -17,9 +17,9 @@ const withHistory = check(g, 'hist', 18)
 const proven = confront(withHistory, 'I2', 'soiree')
 
 describe('battery and time', () => {
-  it('starts at 100 with a time limit and 75 without', () => {
+  it('starts at 100 with a time limit and 82 without', () => {
     expect(newGame(A, true).battery).toBe(100)
-    expect(newGame(A, false).battery).toBe(75)
+    expect(newGame(A, false).battery).toBe(82)
   })
 
   it('drains with time, half as fast in eco mode', () => {
@@ -98,7 +98,7 @@ describe('eco mode', () => {
     const eco = toggleEco(free)
     expect(eco.eco).toBe(true)
     for (const id of Object.keys(costs) as Source[]) expect(canCheck(eco, id, costs[id])).toBe(true)
-    expect(toggleEco(eco)).toMatchObject({ eco: false, battery: 75 })
+    expect(toggleEco(eco)).toMatchObject({ eco: false, battery: 82 })
     expect(toggleEco({ ...eco, battery: 1 })).toMatchObject({ eco: false, battery: 1 })
   })
 })
