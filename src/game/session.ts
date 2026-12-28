@@ -147,11 +147,13 @@ export class Session {
     const phrase = this.phrases[to].find(({ id }) => id === phraseId)
     const fact = this.facts.find(({ id }) => id === factId)
     if (!phrase || !fact || !rules.canConfront(this.state, phraseId, factId)) return false
+    const patience = this.state.patience[to]
     this.state = rules.confront(this.state, phraseId, factId)
     const answer = rules.answerTo(this.state.night, phraseId, factId)
     this.write(to, this.story.confront(phrase, fact, answer))
-    if (answer === 'unrelated') {
-      const reaction = this.state.patience[to] === 0 ? 'parti' : 'averti'
+    const left = this.state.patience[to]
+    if (left < patience) {
+      const reaction = left === 0 ? 'parti' : 'averti'
       this.write(to, this.story.play(`${reaction}_${to}`))
     }
     this.settle()
@@ -199,7 +201,8 @@ export class Session {
   private confronting(who: Contact): View['confronting'][Contact] {
     const { state } = this
     const cost = rules.CONFRONT_COST
-    if (state.ending || !state.arrived[who] || state.patience[who] === 0) {
+    if (!state.ending && !state.arrived[who]) return { cost, enabled: false, reason: 'Pas encore de message' }
+    if (state.ending || state.patience[who] === 0) {
       return { cost, enabled: false, reason: 'Personne ne te répondra' }
     }
     return { cost, ...availability(rules.canAfford(state, cost)) }

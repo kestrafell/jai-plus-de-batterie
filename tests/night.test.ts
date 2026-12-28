@@ -41,15 +41,14 @@ describe('the nights', () => {
 describe('answers', () => {
   it('one pair dodges and two explain, on every night', () => {
     for (const night of NIGHTS) {
-      const count: Record<Answer, number> = { dodge: 0, explain: 0, agree: 0, compare: 0, unrelated: 0 }
+      const count: Record<Answer, number> = { dodge: 0, explain: 0, agree: 0, unrelated: 0 }
       for (const point of POINTS) {
         for (const fact of Object.keys(FACTS)) count[answerTo(night, point, fact)]++
       }
       expect(count.dodge).toBe(1)
       expect(count.explain).toBe(2)
-      expect(count.compare).toBe(2)
-      // Seven pairs of the same point, less the three above.
-      expect(count.agree).toBe(4)
+      // Eleven pairs on the same subject, less the three above.
+      expect(count.agree).toBe(8)
       expect(answerTo(night, night.lie, lyingFact(night))).toBe('dodge')
     }
   })
@@ -65,16 +64,24 @@ describe('answers', () => {
     expect(answerTo(odd, 'L1', 'position')).toBe('explain')
   })
 
-  it('compares only with the other phrases of the liar', () => {
+  it('never names the liar by answering differently to the lying fact elsewhere', () => {
     const night: Night = { truth: 'A', lie: 'I3', oddLiar: 'I1', oddHonest: 'L3', versions }
     expect(answerTo(night, 'I3', 'arret')).toBe('dodge')
-    expect(answerTo(night, 'I1', 'arret')).toBe('compare')
-    expect(answerTo(night, 'I2', 'arret')).toBe('compare')
+    expect(answerTo(night, 'I1', 'arret')).toBe('unrelated')
+    expect(answerTo(night, 'I2', 'arret')).toBe('unrelated')
     expect(answerTo(night, 'L1', 'arret')).toBe('unrelated')
     expect(answerTo(night, 'I1', 'selfie')).toBe('explain')
     expect(answerTo(night, 'I2', 'soiree')).toBe('agree')
     expect(answerTo(night, 'I2', 'selfie')).toBe('unrelated')
     expect(answerTo(night, 'I2', 'gobelet')).toBe('unrelated')
     expect(answerTo(night, 'I2', 'toString')).toBe('unrelated')
+  })
+
+  it('agrees with a phrase about the same thing that is not contradicted', () => {
+    for (const night of NIGHTS) {
+      for (const [point, fact] of [['L2', 'quiz'], ['L3', 'duree'], ['L3', 'position'], ['I3', 'rues']] as const) {
+        expect(answerTo(night, point, fact)).toBe('agree')
+      }
+    }
   })
 })

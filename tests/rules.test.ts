@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arrive, canAfford, canCheck, canConfront, canLeave, check, confront, hear, leave, newGame, spend, tick, toggleEco,
+  CONFRONT_COST, arrive, canAfford, canCheck, canConfront, canLeave, check, confront, hear, leave, newGame, spend, tick, toggleEco,
   type GameState, type Night, type Source,
 } from '../src/game/rules'
 
@@ -105,15 +105,22 @@ describe('eco mode', () => {
 
 describe('confronting', () => {
   it('proves the lie with the fact that contradicts it', () => {
-    expect(proven).toMatchObject({ proven: true, battery: 72, sent: ['I2+soiree'], patience: { leo: 2, ines: 2 } })
+    expect(proven).toMatchObject({ proven: true, battery: 82 - CONFRONT_COST, sent: ['I2+soiree'], patience: { leo: 2, ines: 2 } })
   })
 
-  it('costs battery only, for an odd detail, a fact that fits or the lying fact elsewhere', () => {
-    const all = (['photo', 'vocal'] as const).reduce((s, id) => check(s, id, 12), hear(hear(withHistory, 'I1'), 'L3'))
-    for (const [phrase, fact] of [['I1', 'selfie'], ['L3', 'son'], ['I1', 'soiree']] as const) {
-      expect(confront(all, phrase, fact)).toMatchObject({
-        proven: false, battery: all.battery - 10, patience: { leo: 2, ines: 2 },
-      })
+  const all = (['photo', 'vocal'] as const).reduce((s, id) => check(s, id, 12), hear(hear(withHistory, 'I1'), 'L3'))
+
+  it('costs battery only for an odd detail, which the contact can explain', () => {
+    expect(confront(all, 'I1', 'selfie')).toMatchObject({
+      proven: false, battery: all.battery - CONFRONT_COST, patience: { leo: 2, ines: 2 },
+    })
+  })
+
+  it('costs patience too when the phrase was true, or the fact is about something else', () => {
+    for (const [phrase, fact, patience] of [
+      ['L3', 'son', { leo: 1, ines: 2 }], ['L2', 'quiz', { leo: 1, ines: 2 }], ['I1', 'soiree', { leo: 2, ines: 1 }],
+    ] as const) {
+      expect(confront(all, phrase, fact)).toMatchObject({ proven: false, battery: all.battery - CONFRONT_COST, patience })
     }
   })
 
@@ -129,14 +136,14 @@ describe('confronting', () => {
   })
 
   const wrong = (s: GameState, phrase: 'L2' | 'I2', ...facts: string[]) => facts.reduce((acc, id) => confront(acc, phrase, id), s)
-  const noLeo = wrong(withHistory, 'L2', 'quiz', 'chargeur')
+  const noLeo = wrong(withHistory, 'L2', 'famille', 'chargeur')
 
-  it('removes a contact, and their destination, after two unrelated facts', () => {
+  it('removes a contact, and their destination, after two false accusations', () => {
     expect(wrong(withHistory, 'L2', 'quiz').patience.leo).toBe(1)
-    expect(noLeo).toMatchObject({ patience: { leo: 0, ines: 2 }, battery: 62, ending: null })
+    expect(noLeo).toMatchObject({ patience: { leo: 0, ines: 2 }, battery: 82 - 2 * CONFRONT_COST, ending: null })
     expect(canLeave(noLeo, 'leo')).toBe(false)
     expect(canLeave(noLeo, 'ines')).toBe(true)
-    expect(confront(noLeo, 'L2', 'famille')).toBe(noLeo)
+    expect(confront(noLeo, 'L2', 'quiz')).toBe(noLeo)
   })
 
   it.each([true, false])('ends the night when both are gone, timed: %s', (timed) => {

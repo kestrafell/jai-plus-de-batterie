@@ -35,7 +35,6 @@ const ANSWER_KNOTS: Record<Answer, (phrase: PointId) => string> = {
   dodge: (phrase) => `esquive_${phrase}`,
   explain: (phrase) => `explique_${phrase}`,
   agree: (phrase) => `accord_${speakerOf(phrase)}`,
-  compare: (phrase) => `compare_${speakerOf(phrase)}`,
   unrelated: (phrase) => `rapport_${speakerOf(phrase)}`,
 }
 

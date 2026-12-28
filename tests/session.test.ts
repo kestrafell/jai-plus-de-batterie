@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Contact, Night, PointId } from '../src/game/rules'
+import { CONFRONT_COST, type Contact, type Night, type PointId } from '../src/game/rules'
 import { Session, type View } from '../src/game/session'
 import { Story } from '../src/story/story'
 
@@ -169,7 +169,7 @@ describe('actions', () => {
       expect(option(s, key), key).toMatchObject({ enabled: true })
       expect(option(s, key), key).not.toHaveProperty('reason')
     }
-    expect(s.view().confronting.leo).toEqual({ cost: 10, enabled: true })
+    expect(s.view().confronting.leo).toEqual({ cost: CONFRONT_COST, enabled: true })
     for (const key of ['photo', 'vocal', 'carte', 'ouvrir_nuit_0']) {
       expect(option(s, key), key).toMatchObject({ enabled: false, reason: 'Indisponible en Éco' })
     }
@@ -187,7 +187,7 @@ describe('actions', () => {
     for (const key of ['leo_quand', 'ines_arret']) {
       expect(option(s, key), key).toMatchObject({ enabled: false, reason: 'Pas assez de batterie' })
     }
-    expect(s.view().confronting.ines).toEqual({ cost: 10, enabled: false, reason: 'Pas assez de batterie' })
+    expect(s.view().confronting.ines).toEqual({ cost: CONFRONT_COST, enabled: false, reason: 'Pas assez de batterie' })
     expect(option(s, 'partir_leo')).toMatchObject({ enabled: true })
     const before = s.view()
     s.act('ines_arret')
@@ -327,7 +327,7 @@ describe('phrases and facts', () => {
     s.act('hist')
     const { facts, map, threads } = s.view()
     expect(facts.map(({ id }) => id))
-      .toEqual(['niveau', 'position', 'etoiles', 'arret', 'quiz', 'famille', 'chargeur', 'soiree'])
+      .toEqual(['rues', 'niveau', 'position', 'etoiles', 'arret', 'quiz', 'famille', 'chargeur', 'soiree'])
     for (const { source, text } of facts) {
       expect(['carte', 'hist']).toContain(source)
       expect((source === 'carte' ? map : threads.leo).map((line) => line.text)).toContain(text)
@@ -350,7 +350,7 @@ describe('confronting', () => {
     const before = s.view()
     expect(s.confront('ines', 'I2', 'soiree')).toBe(true)
     const view = s.view()
-    expect(view.state).toMatchObject({ proven: true, battery: before.state.battery - 10, patience: { ines: 2 } })
+    expect(view.state).toMatchObject({ proven: true, battery: before.state.battery - CONFRONT_COST, patience: { ines: 2 } })
     const added = view.threads.ines.slice(before.threads.ines.length).filter(({ text }) => !texts('ines_1').includes(text))
     expect(added.map(({ from }) => from)).toEqual(['moi', 'moi', 'ines'])
     expect(added[0].text).toContain(before.phrases.ines[0].text)
@@ -377,17 +377,21 @@ describe('confronting', () => {
     expect(s.view()).toEqual(before)
   })
 
-  it('answers an odd detail, a fact that fits and the lying fact elsewhere, without losing patience', () => {
+  it('explains an odd detail without losing patience', () => {
     const s = session()
     run(s, 120)
-    for (const key of ['hist', 'photo', 'ines_ou']) s.act(key)
-    for (const [to, phrase, fact, knot] of [
-      ['ines', 'I1', 'selfie', 'explique_I1'], ['leo', 'L2', 'famille', 'accord_leo'], ['ines', 'I1', 'soiree', 'compare_ines'],
-    ] as const) {
-      expect(s.confront(to, phrase, fact)).toBe(true)
-      expect(lastFrom(s, to)).toBe(texts(knot)[0])
-    }
+    s.act('photo')
+    expect(s.confront('ines', 'I1', 'selfie')).toBe(true)
+    expect(lastFrom(s, 'ines')).toBe(texts('explique_I1')[0])
     expect(s.view().state).toMatchObject({ proven: false, patience: { leo: 2, ines: 2 } })
+  })
+
+  it('takes a fact that fits as an accusation, then warns', () => {
+    const s = ready(NIGHT, true)
+    run(s, 60)
+    s.confront('leo', 'L2', 'famille')
+    expect(said(s.view(), 'leo').slice(-2)).toEqual([texts('accord_leo')[0], ...texts('averti_leo')])
+    expect(s.view().state).toMatchObject({ proven: false, patience: { leo: 1, ines: 2 } })
   })
 
   it('warns after an unrelated fact and loses the contact after the second', () => {
@@ -398,7 +402,7 @@ describe('confronting', () => {
     expect(said(s.view(), 'ines').slice(-2)).toEqual(texts('parti_ines'))
     const view = s.view()
     expect(view.confronting).toEqual({
-      leo: { cost: 10, enabled: true }, ines: { cost: 10, enabled: false, reason: 'Personne ne te répondra' },
+      leo: { cost: CONFRONT_COST, enabled: true }, ines: { cost: CONFRONT_COST, enabled: false, reason: 'Personne ne te répondra' },
     })
     expect(s.confront('ines', 'I2', 'soiree')).toBe(false)
     for (const key of ['ines_arret', 'partir_ines']) expect(keys(s)).not.toContain(key)
@@ -408,7 +412,10 @@ describe('confronting', () => {
   })
 
   it('waits for a contact who has not written yet', () => {
-    expect(session().view().confronting).toMatchObject({ leo: { enabled: true }, ines: { enabled: false } })
+    expect(session().view().confronting).toEqual({
+      leo: { cost: CONFRONT_COST, enabled: true },
+      ines: { cost: CONFRONT_COST, enabled: false, reason: 'Pas encore de message' },
+    })
   })
 
   it('refuses once the night is over', () => {
@@ -421,13 +428,13 @@ describe('confronting', () => {
 
   it('ends on an unseen message when both contacts are gone', () => {
     const s = ready()
-    // 53 - 4 x 10: Léo's phrase came with the first action.
+    // Léo's phrase came with the first action.
     for (const fact of ['quiz', 'chargeur']) {
       s.confront('ines', 'I2', fact)
       s.confront('leo', 'L2', fact)
     }
     const view = s.view()
-    expect(view.state).toMatchObject({ ending: 'vu', battery: 13 })
+    expect(view.state).toMatchObject({ ending: 'vu', battery: 53 - 4 * CONFRONT_COST })
     expect(said(view, 'leo').slice(-2)).toEqual(texts('parti_leo'))
     expect(view.epilogue.map((line) => line.text)).toEqual(texts('fin_vu'))
   })

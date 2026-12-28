@@ -26,7 +26,7 @@ const FREE = [
 ]
 const ANSWERS = [
   ...POINTS.flatMap((point) => [`esquive_${point}`, `explique_${point}`]),
-  ...CONTACTS.flatMap((who) => [`accord_${who}`, `compare_${who}`, `rapport_${who}`]),
+  ...CONTACTS.flatMap((who) => [`accord_${who}`, `rapport_${who}`]),
 ]
 const ENDINGS = ['fin_rentre', 'fin_eteint', 'fin_hasard', 'fin_arnaque', 'fin_vu', 'ecran_eteint']
 
@@ -115,7 +115,7 @@ describe('facts', () => {
   }
 
   describe.each(POINTS)('of %s', (point) => {
-    const ids = Object.keys(FACTS).filter((id) => FACTS[id].point === point)
+    const ids = Object.keys(FACTS).filter((id) => FACTS[id].about.includes(point) && !['quiz', 'duree', 'rues'].includes(id) && !(point === 'L3' && id === 'position'))
     const words = (state: string, version: 1 | 2) => ids.map((id) => factText(stateOf(point, state, version), id)).join('\n')
 
     it('contradict one version with the very words that fit the other', () => {
@@ -130,10 +130,32 @@ describe('facts', () => {
     })
   })
 
+  // What changes between the two versions of a phrase, in all its spellings.
+  const KEYWORDS: Record<PointId, RegExp> = {
+    L1: /-\s?[12]|premier|deuxième|second/i, L2: /sœur|frère/i, L3: /23:|parking|salle/i,
+    I1: /ce soir|\bhier\b/i, I2: /vestiaire|photomaton|photo/i, I3: /parking|bibliothèque/i,
+  }
+
+  it.each(POINTS)('about %s, never repeat the word that tells its versions apart', (point) => {
+    for (const version of VERSIONS) {
+      const night = lying(point, version)
+      const text = factText(night, lyingFact(night))
+      expect(text).not.toMatch(KEYWORDS[point])
+    }
+  })
+
+  it('give the link on screen, the same on every night', () => {
+    for (const night of [NIGHT, NIGHTS[NIGHTS.length - 1]]) {
+      expect(factText(night, 'quiz')).toMatch(/trois enfants.*ma sœur Camille.*mon frère Hugo/)
+      expect(factText(night, 'duree')).toMatch(/23:25/)
+      expect(factText(night, 'rues')).toMatch(/Rue du Port : le parking\. Rue des Lilas.* : la bibliothèque/)
+    }
+  })
+
   it('caption every sound with what makes the difference', () => {
     const captions = (state: string, version: 1 | 2) =>
       new Story(stateOf('L3', state, version)).play('check_vocal').find(({ fact }) => fact === 'son')!.caption
-    expect(captions('ok', 1)).toMatch(/barrière/)
+    expect(captions('ok', 1)).toMatch(/machine/)
     expect(captions('lie', 1)).toMatch(/foule/)
     expect(captions('odd', 1)).toMatch(/radio/)
     expect(captions('odd', 2)).toMatch(/sèche-mains/)
@@ -153,12 +175,12 @@ describe('answers', () => {
 
   // The words shared with the screen: a dodge names the fact, an explanation points to it.
   const ON_SCREEN: Record<PointId, { dodge: [RegExp, RegExp]; explain: [RegExp, RegExp] }> = {
-    L1: { dodge: [/niveau -1.*travaux/, /niveau -2.*travaux/], explain: [/Position de 23:02/, /Position de 23:02/] },
-    L2: { dodge: [/Montréal.*ma sœur/, /Montréal.*mon frère/], explain: [/octobre.*mardi elle/, /octobre.*mardi il/] },
-    L3: { dodge: [/chante/, /barrière/], explain: [/Radio Campus/, /sèche-mains/] },
-    I1: { dodge: [/orange, vert.*bracelet/, /vert, orange.*bracelet/], explain: [/2019.*banderole.*2026/, /2019.*banderole.*2026/] },
-    I2: { dodge: [/vestiaire/, /photomaton/], explain: [/21:10.*22:40.*sous-sol/, /21:10.*22:40.*sous-sol/] },
-    I3: { dodge: [/bibliothèque.*carte/, /parking.*carte/], explain: [/31\/12.*19/, /31\/12.*19/] },
+    L1: { dodge: [/travaux/, /travaux/], explain: [/23:02.*béton/, /23:02.*béton/] },
+    L2: { dodge: [/Camille, Montréal/, /Hugo, Montréal/], explain: [/Octobre.*Mardi.*Camille/, /Octobre.*Mardi.*Hugo/] },
+    L3: { dodge: [/chante/, /machine.*ticket/], explain: [/portière.*Radio Campus/, /sèche-mains/] },
+    I1: { dodge: [/orange, vert.*bracelet/, /vert, orange.*bracelet/], explain: [/juillet 2019.*banderole.*2026/, /juillet 2019.*banderole.*2026/] },
+    I2: { dodge: [/ciré/, /grimaces/], explain: [/21:10.*22:40.*sous-sol/, /21:10.*22:40.*sous-sol/] },
+    I3: { dodge: [/rue des Lilas, rue du Port/, /rue du Port, rue des Lilas/], explain: [/rue du Port.*31 décembre.*19/, /rue des Lilas.*31 décembre.*19/] },
   }
 
   it.each(POINTS)('about %s, dodge the lie and explain the odd detail with what is on screen', (point) => {
@@ -174,7 +196,7 @@ describe('answers', () => {
     }
   })
 
-  it.each(CONTACTS.flatMap((who) => ['accord', 'compare', 'rapport'].map((kind) => `${kind}_${who}`)))('has two wordings of %s', (knot) => {
+  it.each(CONTACTS.flatMap((who) => ['accord', 'rapport'].map((kind) => `${kind}_${who}`)))('has two wordings of %s', (knot) => {
     const story = new Story(NIGHT)
     const [first, second, third] = [1, 2, 3].map(() => texts(story.play(knot)).join(' '))
     expect(first).not.toBe('')
@@ -255,8 +277,8 @@ describe('reading', () => {
 
   it('gives tonight\'s bracelet in the decor', () => {
     const decor = (version: 1 | 2) => read({ ...NIGHT, versions: versionsOf(version) }, 'decor')
-    expect(decor(1)).toMatch(/19 décembre.*23:30.*Bracelet vert.*Hier, c'était orange\./)
-    expect(decor(2)).toMatch(/19 décembre.*23:30.*Bracelet orange.*Hier, c'était vert\./)
+    expect(decor(1)).toMatch(/19 décembre.*23:30.*vert ce soir, orange hier\./)
+    expect(decor(2)).toMatch(/19 décembre.*23:30.*orange ce soir, vert hier\./)
   })
 
   it('credits Nuit+ at the end only once one of its notices has come', () => {
@@ -282,6 +304,10 @@ describe('reading', () => {
   it('fits the scam to the liar', () => {
     expect(read(lying('I1', 1), 'fin_arnaque')).toMatch(/arrêt.*4,90 €/)
     expect(read(lying('L1', 1), 'fin_arnaque')).toMatch(/parking.*4,90 €/)
+  })
+
+  it('finishes from memory with nothing the player may not have read', () => {
+    for (const night of [lying('I1', 1), lying('L1', 1)]) expect(read(night, 'fin_eteint')).not.toMatch(/poteau|banc/)
   })
 
   it('ends without a proof in the same words for both, and names nobody', () => {

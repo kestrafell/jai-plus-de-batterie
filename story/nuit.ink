@@ -11,6 +11,8 @@
 //
 // Le fait qui contredit une version est mot pour mot celui qui colle à l'autre.
 // Lu seul, il n'apprend donc rien. Garder cette règle en changeant un texte.
+// La phrase et le fait ne partagent jamais le mot qui les relie. Le lien est un autre élément à l'écran :
+// le décor pour la photo, #fact:quiz pour les prénoms, #fact:duree pour l'heure, #fact:rues pour l'arrêt.
 //
 // {nuit_0:texte} ne s'affiche que si le joueur a déjà reçu nuit_0.
 //
@@ -49,7 +51,7 @@ VAR fait_cite = ""
 === decor
 Samedi 19 décembre 2026.
 La musique s'est arrêtée à 23:30.
-Bracelet {v_I1 == 1:vert|orange} pour tous ce soir. Hier, c'était {v_I1 == 1:orange|vert}.
+Bracelet échangé à l'entrée : {v_I1 == 1:vert ce soir, orange hier|orange ce soir, vert hier}.
 -> DONE
 
 
@@ -60,7 +62,7 @@ Je suis en bas du parking, bouge pas. #from:leo
 -> DONE
 
 === leo_1
-T'as écouté mon vocal ? #from:leo
+Si t'as reçu un vocal, c'est ma poche qui l'a envoyé. #from:leo
 C'est {v_L2 == 1:ma sœur|mon frère} qui conduit. #from:leo #phrase:L2
 -> DONE
 
@@ -141,7 +143,7 @@ Si tu dois aller quelque part, c'est maintenant.
   Y a beaucoup de poteaux. Celui-là, il est près de moi. #from:leo
 * [T'es descendu quand ? #cost:4 #do:reply:leo #key:leo_quand]
   T'es descendu quand ? #from:moi
-  Je suis descendu à {v_L3 == 1:23:10|23:35}. #from:leo #phrase:L3
+  Je suis descendu au parking à {v_L3 == 1:23:10|23:35}, une seule fois, et j'y suis resté. #from:leo #phrase:L3
   J'ai regardé l'heure en arrivant. Y avait que ça à regarder. #from:leo
 * [Attends-moi deux minutes. #cost:4 #do:reply:leo #key:leo_attends]
   Attends-moi deux minutes. #from:moi
@@ -168,7 +170,7 @@ Léo n'écrira plus. Tu peux oublier le parking.
   enfin, tu m'as parlé de ta batterie. longtemps #from:ines
 * [C'est où, ton arrêt ? #cost:4 #do:reply:ines #key:ines_arret]
   C'est où, ton arrêt ? #from:moi
-  l'arrêt est derrière {v_I3 == 1:le parking|la bibliothèque} #from:ines #phrase:I3
+  l'arrêt est dans la même rue que {v_I3 == 1:le parking|la bibliothèque} #from:ines #phrase:I3
   tu peux pas le rater. moi je l'ai raté deux fois #from:ines
 * [Comment t'as eu mon numéro ? #cost:4 #do:reply:ines #key:ines_numero]
   Comment t'as eu mon numéro ? #from:moi
@@ -209,53 +211,53 @@ Inès n'écrira plus. Tu peux oublier l'arrêt Observatoire.
 
 === check_hist
 Tu remontes ta conversation avec Léo.
-Lundi, Léo : « On a fini avant-derniers au quiz. Y a du progrès. » #fact:quiz
+En septembre, Léo : « Quiz perdu. On est trois enfants et pas un pour sauver l'autre : ma sœur Camille buzzait pour rien, mon frère Hugo dormait. » #fact:quiz
 { e_L2 == "odd":
   { v_L2 == 1:
-    En octobre, Léo : « J'ai qu'une sœur et elle est à Montréal. » Mardi : « Elle est rentrée, elle a déjà pris la voiture. » #fact:famille
+    En octobre, Léo : « Camille a bien atterri à Montréal. » Mardi : « Camille est rentrée. La voiture a déjà une rayure. » #fact:famille
   - else:
-    En octobre, Léo : « J'ai qu'un frère et il est à Montréal. » Mardi : « Il est rentré, il a déjà pris la voiture. » #fact:famille
+    En octobre, Léo : « Hugo a bien atterri à Montréal. » Mardi : « Hugo est rentré. La voiture a déjà une rayure. » #fact:famille
   }
 - else:
-  { confirme(e_L2, v_L2) == 1:
-    Hier, Léo : « J'ai qu'un frère et il est à Montréal jusqu'en janvier. Ma sœur a déjà pris sa chambre. » #fact:famille
-  - else:
-    Hier, Léo : « J'ai qu'une sœur et elle est à Montréal jusqu'en janvier. Mon frère a déjà pris sa chambre. » #fact:famille
-  }
+  Hier, Léo : « {confirme(e_L2, v_L2) == 1:Hugo|Camille} a bien atterri à Montréal. Retour en janvier. On a déjà reçu une photo de neige. » #fact:famille
 }
 Jeudi, Léo : « Chef, t'as toujours mon chargeur. » Toi : « je te le rends samedi ». #fact:chargeur
 { e_I2 == "odd":
-  Ce soir, 21:10, Léo : « Y a pas de {v_I2 == 1:vestiaire|photomaton} cette année. » 22:40, toi : « si, j'ai trouvé, il est au sous-sol ». #fact:soiree
+  { v_I2 == 1:
+    Ce soir, 21:10, toi : « je danse avec mon ciré sur le dos, nulle part où le laisser ». 22:40 : « trouvé, c'était au sous-sol ». #fact:soiree
+  - else:
+    Ce soir, 21:10, toi : « je voulais nos quatre grimaces sur une bande de papier, avec le rideau et tout, y a rien ». 22:40 : « trouvé, c'était au sous-sol ». #fact:soiree
+  }
 - else:
-  Ce soir, 21:10, Léo : « Y a pas de {confirme(e_I2, v_I2) == 1:photomaton|vestiaire} cette année. » 22:40, toi : « j'ai fait tout le bâtiment, y en a pas ». #fact:soiree
+  { confirme(e_I2, v_I2) == 1:
+    Ce soir, 22:40, toi : « je voulais nos quatre grimaces sur une bande de papier, avec le rideau et tout. le bar confirme : cette année, y a un babyfoot à la place ». #fact:soiree
+  - else:
+    Ce soir, 22:40, toi : « je danse avec mon ciré sur le dos, nulle part où le laisser. le bar confirme : cette année, y a un babyfoot à la place ». #fact:soiree
+  }
 }
 -> DONE
 
 === check_photo
 La photo d'Inès s'ouvre par le haut, lentement.
 Au plafond, une guirlande. La moitié des ampoules participe. #fact:guirlande
-{ e_I1 == "odd":
-  Selfie devant la banderole « Fête d'hiver 2026 ». Bracelet {v_I1 == 1:vert|orange} au poignet. Fichier daté du 14 juillet 2019. #fact:selfie
-- else:
-  Selfie devant la banderole « Fête d'hiver 2026 ». Bracelet {confirme(e_I1, v_I1) == 1:vert|orange} au poignet. Aucune date dans le fichier. #fact:selfie
-}
+Selfie sous la banderole « Fête d'hiver 2026 » : paillettes aux joues, bracelet {confirme(e_I1, v_I1) == 1:vert|orange}, clin d'œil raté. {e_I1 == "odd":Fichier daté du 14 juillet 2019.|Fichier sans date.} #fact:selfie
 Dans l'autre main, un gobelet marqué « pas à moi ». #fact:gobelet
 -> DONE
 
 === check_vocal
-Vocal de Léo, enregistré à 23:25. Il n'y dit pas un mot.
-Le vocal dure six secondes, dont deux de poche. #fact:duree #caption:[tissu qui frotte]
+Tu colles le téléphone à ton oreille.
+Vocal de Léo, enregistré à 23:25. Six secondes, dont deux de poche, et pas un mot de lui. #fact:duree #caption:[tissu qui frotte]
 { e_L3 == "odd":
   { v_L3 == 1:
-    À 23:25 : de la musique très fort, puis une voix bien réveillée : « Il est 23:25 sur Radio Campus ! » #fact:son #caption:[musique, puis une voix de radio]
+    Une portière claque, la musique monte d'un coup, puis une voix ravie : « Vous écoutez Radio Campus ! » #fact:son #caption:[portière, musique, puis une voix de radio]
   - else:
-    À 23:25 : des pas qui résonnent, une porte qui claque, puis un sèche-mains qui donne tout. #fact:son #caption:[pas qui résonnent, porte, puis sèche-mains]
+    Des pas qui résonnent, une porte qui grince, puis un sèche-mains qui donne tout ce qu'il a. #fact:son #caption:[pas qui résonnent, porte, puis sèche-mains]
   }
 - else:
   { confirme(e_L3, v_L3) == 1:
-    À 23:25 : des pas qui résonnent, un moteur qui cale, puis une barrière de parking qui bipe. #fact:son #caption:[pas qui résonnent, moteur, puis bip de barrière]
+    Des pas qui résonnent, un moteur qui cale, puis une machine très polie : « Reprenez votre ticket. » #fact:son #caption:[pas qui résonnent, moteur, puis une voix de machine]
   - else:
-    À 23:25 : des dizaines de voix chantent faux, puis quelqu'un au micro : « Encore une, la salle ! » #fact:son #caption:[foule qui chante, puis une voix au micro]
+    Des dizaines de voix chantent, la moins juste tout près du téléphone. Quelqu'un hurle : « Encore une ! » #fact:son #caption:[foule qui chante, tout près, puis un cri]
   }
 }
 À la fin, quelqu'un éternue. Personne ne dit « à tes souhaits ». #fact:eternuement #caption:[éternuement]
@@ -263,7 +265,8 @@ Le vocal dure six secondes, dont deux de poche. #fact:duree #caption:[tissu qui 
 
 === check_carte
 La carte charge. Le campus apparaît, morceau par morceau.
-Parking : niveau -{3 - confirme(e_L1, v_L1)} fermé pour travaux, l'autre est ouvert. #fact:niveau
+Rue du Port : le parking. Rue des Lilas, à l'autre bout du campus : la bibliothèque. #fact:rues
+Parking : deux niveaux sous la rue. {confirme(e_L1, v_L1) == 1:Le plus profond|Le plus proche de la surface} est fermé pour travaux, pas l'autre. #fact:niveau
 { e_L1 == "odd":
   Léo : son point est sur la salle des fêtes. Position de 23:02. #fact:position
 - else:
@@ -271,9 +274,9 @@ Parking : niveau -{3 - confirme(e_L1, v_L1)} fermé pour travaux, l'autre est ou
 }
 Salle des fêtes : 3,9 étoiles. « Bien, mais fort. » #fact:etoiles
 { e_I3 == "odd":
-  Arrêt Observatoire : derrière {v_I3 == 1:la bibliothèque|le parking}. Note : déplacé derrière {v_I3 == 1:le parking|la bibliothèque} jusqu'au 31/12. #fact:arret
+  Arrêt Observatoire : {v_I3 == 1:rue des Lilas|rue du Port}. Note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décembre. #fact:arret
 - else:
-  Arrêt Observatoire : derrière {confirme(e_I3, v_I3) == 1:le parking|la bibliothèque}. Note : abri repeint le 01/12, merci de ne pas toucher. #fact:arret
+  Arrêt Observatoire : {confirme(e_I3, v_I3) == 1:rue du Port|rue des Lilas}. Note : abri repeint le 1er décembre, ne pas toucher. #fact:arret
 }
 -> DONE
 
@@ -288,18 +291,18 @@ Et moi, j'ai ça. {fait_cite} #from:moi
 // Le mensonge : la personne nomme le fait, et refuse d'y répondre.
 
 === esquive_L1
-Le niveau -{v_L1}, les travaux, on s'en fiche. Descends. #from:leo
+Les travaux, les travaux. Tu viens pour moi ou pour le chantier ? Descends. #from:leo
 -> DONE
 
 === esquive_L2
-Montréal, Montréal. Tu veux le passeport de {v_L2 == 1:ma sœur|mon frère} ou tu veux rentrer ? #from:leo
+{v_L2 == 1:Camille|Hugo}, Montréal, la neige. Tu veux visiter le Canada ou tu veux rentrer ? Descends. #from:leo
 -> DONE
 
 === esquive_L3
 { v_L3 == 1:
-  Ça chante, ça chante. On va pas refaire toute la soirée. Descends. #from:leo
+  Ça chante, et alors ? On va pas refaire toute la soirée. Descends. #from:leo
 - else:
-  Une barrière qui bipe, et alors ? On va pas y passer la nuit. Descends. #from:leo
+  Une machine qui parle de ticket, et alors ? On va pas y passer la nuit. Descends. #from:leo
 }
 -> DONE
 
@@ -308,76 +311,56 @@ Montréal, Montréal. Tu veux le passeport de {v_L2 == 1:ma sœur|mon frère} ou
 -> DONE
 
 === esquive_I2
-{v_I2 == 1:vestiaire, pas de vestiaire|photomaton, pas de photomaton}, on s'en fiche. viens #from:ines
+{v_I2 == 1:ton ciré, ton ciré|tes grimaces, tes grimaces}. on va pas en parler toute la nuit. tu viens ou pas #from:ines
 -> DONE
 
 === esquive_I3
-{v_I3 == 1:bibliothèque, parking|parking, bibliothèque}, tu vas pas me réciter la carte. viens #from:ines
+{v_I3 == 1:rue des Lilas, rue du Port|rue du Port, rue des Lilas}, tu vas pas me réciter le plan. viens #from:ines
 -> DONE
 
 // Le détail bizarre : la personne l'explique avec ce que le joueur a sous les yeux.
 
 === explique_L1
-Position de 23:02, chef. À 23:02, j'étais encore à la salle. J'ai bougé depuis, le point non. #from:leo
+Regarde l'heure : 23:02. J'étais encore à la salle. Le parking, c'est du béton, chef, le GPS passe pas au travers. #from:leo
 -> DONE
 
 === explique_L2
-{ v_L2 == 1:
-  Ça, c'était en octobre. Lis la suite, chef : mardi elle était rentrée, et elle avait déjà pris la voiture. #from:leo
-- else:
-  Ça, c'était en octobre. Lis la suite, chef : mardi il était rentré, et il avait déjà pris la voiture. #from:leo
-}
+Octobre, c'est vieux. Mardi, je t'écris que {v_L2 == 1:Camille est rentrée|Hugo est rentré}. La rayure, c'est pas moi. #from:leo
 -> DONE
 
 === explique_L3
 { v_L3 == 1:
-  C'est l'autoradio, chef. Le monsieur le dit lui-même : « sur Radio Campus ». #from:leo
+  C'est l'autoradio, chef. T'entends la portière, et après ça dit « Radio Campus ». #from:leo
 - else:
   C'est les toilettes de la salle, chef. T'as déjà vu un sèche-mains dans un parking ? #from:leo
 }
 -> DONE
 
 === explique_I1
-mon téléphone se croit en 2019. la banderole derrière moi dit 2026, fie-toi à la banderole #from:ines
+mon téléphone se croit en juillet 2019. la banderole dit fête d'hiver 2026, c'est elle qui a raison #from:ines
 -> DONE
 
 === explique_I2
-ça c'est léo à 21:10. à 22:40 tu lui réponds que tu l'as trouvé, au sous-sol. ben voilà, c'était là #from:ines
+à 21:10 t'avais pas encore trouvé. à 22:40, si : au sous-sol. ben c'est là qu'on s'est parlé #from:ines
 -> DONE
 
 === explique_I3
-lis la note : déplacé jusqu'au 31/12. on est le 19, donc il est où je te dis #from:ines
+lis la note : déplacé {v_I3 == 1:rue du Port|rue des Lilas} jusqu'au 31 décembre. on est le 19 #from:ines
 -> DONE
 
-// Le fait va avec la phrase.
+// Le fait va avec la phrase : la personne disait vrai, et le prend mal. averti_* ou parti_* suit toujours.
 
 === accord_leo
 { cycle:
-  - Ben oui. Ça va avec ce que je t'ai dit. #from:leo
-  - Voilà. Toi, moi et ton écran, on est tous d'accord. #from:leo
+  - Ça colle avec ce que je t'ai dit. Et tu me traites de menteur ? #from:leo
+  - Relis. Ça va très bien avec ma phrase. Tu m'accuses d'avoir raison ? #from:leo
 }
 -> DONE
 
 === accord_ines
 { cycle:
-  - oui. et ça va très bien avec ce que je t'ai dit #from:ines
-  - ben oui. on est d'accord, toi, moi et ton téléphone #from:ines
-}
--> DONE
-
-// Le fait du mensonge, mais avec une autre phrase.
-
-=== compare_leo
-{ cycle:
-  - Et tu compares ça à quoi, au juste ? #from:leo
-  - Attends. Tu mets ça en face de quoi, là ? #from:leo
-}
--> DONE
-
-=== compare_ines
-{ cycle:
-  - et tu compares ça à quoi, au juste #from:ines
-  - attends, tu mets ça en face de quoi, là #from:ines
+  - ça colle avec ce que je t'ai dit. et tu m'accuses quand même #from:ines
+  - relis, ça va très bien avec ma phrase. merci pour la confiance #from:ines
 }
 -> DONE
 
@@ -432,12 +415,12 @@ Tu y repenseras sous la douche, un mardi.
 
 === fin_eteint
 { verite == "A":
-  Ton écran s'éteint dans l'escalier. Tu finis de mémoire : en bas, puis le poteau.
-  Le premier poteau n'est pas le bon. Le quatrième, si.
-  Léo dort déjà dans la voiture. {v_L2 == 1:Sa sœur|Son frère} soupire et démarre.
+  Ton écran s'éteint dans l'escalier. Tu finis de mémoire : l'escalier, puis le parking.
+  La première voiture n'est pas la bonne. La quatrième, si.
+  Léo dort déjà à l'arrière. {v_L2 == 1:Sa sœur|Son frère} soupire et démarre.
 - else:
-  Ton écran s'éteint à mi-chemin. Tu finis de mémoire : tout droit, puis le banc.
-  Inès lève la main. « J'allais commencer à parler au banc. »
+  Ton écran s'éteint à mi-chemin. Tu finis de mémoire : l'arrêt Observatoire, toujours tout droit.
+  Inès lève la main. « J'allais commencer à parler au panneau. »
   Le N4 arrive. Il a des prises. Elles ne marchent pas.
 }
 -> DONE

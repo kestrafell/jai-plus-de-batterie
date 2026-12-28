@@ -32,7 +32,7 @@ export interface Fact {
   text: string
 }
 
-export type Answer = 'dodge' | 'explain' | 'agree' | 'compare' | 'unrelated'
+export type Answer = 'dodge' | 'explain' | 'agree' | 'unrelated'
 
 export interface GameState {
   night: Night
@@ -55,7 +55,7 @@ export interface GameState {
 
 /** The only prices that do not come from Ink. */
 export const ECO_EXIT_COST = 4
-export const CONFRONT_COST = 10
+export const CONFRONT_COST = 12
 
 const TIMED_BATTERY = 100
 const UNTIMED_BATTERY = 75
@@ -67,26 +67,27 @@ const PATIENCE = 2
 
 interface FactInfo {
   source: Source
-  /** The phrase it is about, if any. */
-  point?: PointId
+  /** The phrases it is about: together, they fit or they clash. Empty for the facts of no use. */
+  about: PointId[]
 }
 
 /** Every fact of the story, by its #fact tag. */
 export const FACTS: Record<string, FactInfo> = {
-  quiz: { source: 'hist' },
-  famille: { source: 'hist', point: 'L2' },
-  chargeur: { source: 'hist' },
-  soiree: { source: 'hist', point: 'I2' },
-  guirlande: { source: 'photo' },
-  selfie: { source: 'photo', point: 'I1' },
-  gobelet: { source: 'photo' },
-  duree: { source: 'vocal' },
-  son: { source: 'vocal', point: 'L3' },
-  eternuement: { source: 'vocal' },
-  niveau: { source: 'carte', point: 'L1' },
-  position: { source: 'carte', point: 'L1' },
-  etoiles: { source: 'carte' },
-  arret: { source: 'carte', point: 'I3' },
+  quiz: { source: 'hist', about: ['L2'] },
+  famille: { source: 'hist', about: ['L2'] },
+  chargeur: { source: 'hist', about: [] },
+  soiree: { source: 'hist', about: ['I2'] },
+  guirlande: { source: 'photo', about: [] },
+  selfie: { source: 'photo', about: ['I1'] },
+  gobelet: { source: 'photo', about: [] },
+  duree: { source: 'vocal', about: ['L3'] },
+  son: { source: 'vocal', about: ['L3'] },
+  eternuement: { source: 'vocal', about: [] },
+  rues: { source: 'carte', about: ['I3'] },
+  niveau: { source: 'carte', about: ['L1'] },
+  position: { source: 'carte', about: ['L1', 'L3'] },
+  etoiles: { source: 'carte', about: [] },
+  arret: { source: 'carte', about: ['I3'] },
 }
 
 /** For each point, the fact that would contradict its phrase. */
@@ -122,11 +123,10 @@ export const lyingFact = (night: Night): string => LYING_FACTS[night.lie]
 
 /** What a contact answers to one of their phrases, faced with a fact. */
 export function answerTo(night: Night, phrase: PointId, factId: string): Answer {
-  const contradicts = factId === lyingFact(night)
-  if (contradicts && phrase === night.lie) return 'dodge'
-  if (contradicts && speakerOf(phrase) === speakerOf(night.lie)) return 'compare'
-  if (FACTS[factId]?.point !== phrase) return 'unrelated'
-  return pointState(night, phrase) === 'odd' && factId === ODD_FACTS[phrase] ? 'explain' : 'agree'
+  const state = pointState(night, phrase)
+  if (state === 'lie' && factId === LYING_FACTS[phrase]) return 'dodge'
+  if (state === 'odd' && factId === ODD_FACTS[phrase]) return 'explain'
+  return Object.hasOwn(FACTS, factId) && FACTS[factId].about.includes(phrase) ? 'agree' : 'unrelated'
 }
 
 export function canAfford(s: GameState, cost: number): boolean {
@@ -185,12 +185,12 @@ export function check(s: GameState, source: Source, cost: number): GameState {
   return { ...spend(s, cost), sources: [...s.sources, source] }
 }
 
-/** Only an unrelated fact costs patience. */
+/** Accusing someone who told the truth costs patience, unless the detail is odd enough to ask. */
 export function confront(s: GameState, phrase: PointId, factId: string): GameState {
   if (!canConfront(s, phrase, factId)) return s
   const answer = answerTo(s.night, phrase, factId)
   const who = speakerOf(phrase)
-  const patience = answer === 'unrelated' ? { ...s.patience, [who]: s.patience[who] - 1 } : s.patience
+  const patience = answer === 'agree' || answer === 'unrelated' ? { ...s.patience, [who]: s.patience[who] - 1 } : s.patience
   const alone = patience.leo === 0 && patience.ines === 0
   return {
     ...spend(s, CONFRONT_COST),
