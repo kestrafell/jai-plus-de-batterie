@@ -228,9 +228,9 @@ test('the accusation sends back to the questions as long as one is left, whoever
     await page.goto(BASE_URL + night)
     await button(page, 'Jouer').click()
     await wait(page, 16)
-    for (const [who, source, hint, questions] of [
-      [/^Léo/, /historique de Léo/, 'Pose-lui d\'autres questions, il t\'en dira plus.', [/T'es où/, /descendu quand/, /deux minutes/]],
-      [/^Inès/, /photo d'Inès/, 'Pose-lui d\'autres questions, elle t\'en dira plus.', [/parlé où/, /ton arrêt/, /mon numéro/]],
+    for (const [who, source, questions] of [
+      [/^Léo/, /historique de Léo/, [/T'es où/, /descendu quand/, /deux minutes/]],
+      [/^Inès/, /photo d'Inès/, [/parlé où/, /ton arrêt/, /mon numéro/]],
     ]) {
       await press(page, who)
       // Brings a first phrase.
@@ -240,7 +240,7 @@ test('the accusation sends back to the questions as long as one is left, whoever
         const told = page.locator('.confront:visible .ask-more')
         assert.equal(await told.isVisible(), asked < questions.length)
         if (asked < questions.length) {
-          assert.equal(await told.innerText(), hint)
+          assert.equal(await told.innerText(), 'Il te reste des questions à lui poser.')
           const last = await page.locator('.confront:visible .choices').first().locator('.choice').last().boundingBox()
           assert.ok((await told.boundingBox()).y >= last.y + last.height)
         }
