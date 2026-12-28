@@ -77,6 +77,10 @@ const buyAll = async (page) => {
   await press(page, /photo d'Inès/)
   await press(page, 'Retour')
 }
+/** The festival. Zoé is there: Karim lies about his car, the account about its shuttle. The two personal phrases are strange. */
+const ZOE_THERE = '?nuit=festival-Z-VK-NF-PZ.PK-121212'
+/** Zoé and Karim say the same false thing about the car. */
+const SAME_LIE = '?nuit=festival-F-VZ-VK-PF-111111'
 const onEntry = (page) => button(page, 'Jouer').waitFor()
 const onLock = (page) => button(page, /^Léo/).waitFor()
 /** Lets the browser finish what a Back or a Forward started. */
@@ -137,4 +141,5 @@ async function runAll(file, tests) {
 module.exports = {
   BASE_URL, settle, wait, button, press, open, start, reserve, ending, text, focused, onEntry, onLock, travel, setVisibility, runAll,
   ask, choice, accuseButton, sendButton, accuse, prove, buyAll, LEO_LIES, INES_LIES,
+  ZOE_THERE, SAME_LIE,
 }

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
+import { EPISODES } from '../src/episodes'
 import { bus } from '../src/episodes/bus'
 import { campusMap, endPanel, liarPanel, portrait, streetScene, type Plan } from '../src/episodes/bus/art'
 import { readPlan } from '../src/episodes/bus/map'
@@ -166,6 +167,12 @@ describe('the drawings', () => {
     // Signs are drawings inside a drawing, which hides them too.
     expect(all.match(/<svg(?! class="sign")/g)).toHaveLength(all.match(/<svg[^>]* aria-hidden="true"/g)!.length)
   })
+})
+
+it.each(EPISODES)('$id has a cover, the shape of the others', ({ look }) => {
+  expect(/viewBox="([^"]+)"/.exec(look.cover())?.[1]).toBe(/viewBox="([^"]+)"/.exec(EPISODES[0].look.cover())?.[1])
+  // The player waits, like in the game: no mood, nobody else.
+  expect(look.cover()).not.toMatch(/<text|undefined|NaN/)
 })
 
 it('nothing is left of the dot matrix', () => {

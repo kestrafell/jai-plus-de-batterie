@@ -20,7 +20,8 @@ test('entry page says what it is and gives the rule', async (page) => {
   ])
   assert.match(shown, /Il est 23:47, la fête est finie\. Ton téléphone est à 1 %\./)
   assert.match(shown, /Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide\./)
-  assert.doesNotMatch(shown, /dernier bus/)
+  // The title of the night is on its cover only.
+  assert.equal(shown.match(/dernier bus/g).length, 2)
   assert.equal(await ending(page), 'Bouge pas')
 })
 

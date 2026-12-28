@@ -141,10 +141,12 @@ test('messages come and pop on a browser without checkVisibility', async (page) 
 })
 
 test('the player stands exactly between the two places', async (page) => {
-  await open(page)
+  await start(page)
+  await onLock(page)
   for (const [version, height] of [['tall', 200], ['short', 92]]) {
     const { player, signs, middle } = await page.evaluate(([name, px]) => {
       const scene = document.querySelector('.scene')
+      scene.style.flex = 'none'
       scene.style.height = `${px}px`
       const centre = (element) => {
         const { left, width } = element.getBoundingClientRect()
