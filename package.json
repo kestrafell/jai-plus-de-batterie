@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "ink": "node tools/compile-ink.mjs",
+    "check": "npm run ink && tsc -p .",
     "dev": "npm run ink && vite",
     "build": "npm run ink && vite build",
     "preview": "vite preview",

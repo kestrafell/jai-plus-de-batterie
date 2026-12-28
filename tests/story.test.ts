@@ -12,7 +12,7 @@ const THREADS = ['leo', 'ines', 'actions'] as const
 const NEUTRAL = [
   'leo_0', 'leo_1', 'leo_2', 'leo_3', 'ines_0', 'ines_1', 'ines_2', 'ines_3',
   'nuit_0', 'nuit_1', 'pub_0', 'dernier_appel',
-  'averti_leo', 'averti_ines', 'parti_leo', 'parti_ines', 'chance',
+  'averti_leo', 'averti_ines', 'parti_leo', 'parti_ines', 'chance', 'ecran_eteint',
 ]
 const ENDINGS = ['fin_arnaque', 'fin_rentre', 'fin_eteint', 'fin_vu']
 const KNOTS = [
@@ -172,6 +172,19 @@ describe('reading', () => {
       "c'est inès, de la soirée", "viens à l'arrêt observatoire, le N4 passe encore",
     ])
     expect(texts(story.play('chance'))).toEqual(['Tu as eu de la chance.'])
+  })
+
+  it('credits Nuit+ at the end only once one of its notices has come', () => {
+    const story = new Story({ truth: 'B', wrong: 'hist' })
+    expect(texts(story.play('fin_rentre')).join(' ')).not.toMatch(/Nuit\+/)
+    story.play('nuit_0')
+    expect(texts(story.play('fin_rentre')).join(' ')).toMatch(/Le N4 arrive\. Nuit\+ avait raison/)
+  })
+
+  it('makes a call that is answered speak for Léo', () => {
+    const call = texts(new Story(night).play('check_appel')).join(' ')
+    expect(call).toMatch(/Ça décroche tout de suite\. Il souffle/)
+    expect(call).toMatch(/Quelqu'un qui se cache n'aurait pas décroché\./)
   })
 
   it('uses an option once and leaves the other threads alone', () => {

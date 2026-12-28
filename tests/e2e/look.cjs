@@ -238,6 +238,129 @@ for (const [size, large] of [[{ width: 360, height: 740 }, false], [{ width: 320
   })
 }
 
+test('the first lock screen says what to do, until a conversation is opened', async (page) => {
+  await start(page, '?nuit=A-hist')
+  const goal = page.getByText('Ouvre une conversation pour répondre, vérifier ou partir.')
+  const check = async (moment, buttons) => {
+    assert.ok(await goal.isVisible(), moment)
+    assert.equal(await hidden(goal), 0, `${moment}: the goal`)
+    for (const name of buttons) assert.equal(await hidden(button(page, name)), 0, `${moment}: ${name}`)
+    for (const name of buttons.slice(0, 2)) {
+      assert.equal(await hidden(button(page, name), '.scroller'), 0, `${moment}: ${name}, in the list`)
+    }
+  }
+  const all = [/^Léo/, /^Inès/, /Ouvrir la carte/, /Mode Éco/]
+  await check('start', [all[0]])
+  await wait(page, 12)
+  await check('both contacts', all)
+  await wait(page, 78)
+  await check('every notice', all)
+  await press(page, /Mode Éco/)
+  await check('Éco', [...all.slice(0, 3), /Quitter l'Éco/])
+  // The map is not a conversation.
+  await press(page, /Quitter l'Éco/)
+  await press(page, /Ouvrir la carte/)
+  await press(page, 'Retour')
+  assert.ok(await goal.isVisible())
+  await press(page, /^Inès/)
+  await press(page, 'Retour')
+  assert.equal(await goal.isVisible(), false)
+})
+
+test('both contacts look equally like buttons, and their messages stand apart', async (page) => {
+  await start(page, '?nuit=A-hist')
+  await wait(page, 82)
+  const looks = await page.locator('.card').evaluateAll((cards) => cards.map((card) => {
+    const { boxShadow } = getComputedStyle(card.querySelector('.bubble'))
+    const { content, width, right } = getComputedStyle(card.querySelector('.bubble'), '::after')
+    return { boxShadow, content, width, right }
+  }))
+  assert.equal(looks.length, 2)
+  assert.deepEqual(looks[0], looks[1])
+  assert.notEqual(looks[0].boxShadow, 'none')
+  assert.notEqual(looks[0].content, 'none')
+  for (const card of await page.locator('.card').all()) {
+    const [first, second] = await card.locator('.excerpt > *').evaluateAll((messages) =>
+      messages.map((message) => message.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })))
+    const gap = second.top - first.bottom
+    assert.ok(gap >= 3 && gap <= 10, `${gap} px between two messages`)
+  }
+})
+
+/** Where each line of the conversation starts, from the top of what is visible, and whether the end is in view. */
+const reading = (page) => page.locator('.log:visible').evaluate((log) => {
+  const { top } = log.getBoundingClientRect()
+  return {
+    starts: [...log.children].map((line) => Math.round(line.getBoundingClientRect().top - top)),
+    height: log.clientHeight,
+    atEnd: log.scrollHeight - log.scrollTop - log.clientHeight < 2,
+  }
+})
+for (const height of [740, 640]) {
+  test(`what was just bought shows from its first line: 360x${height}`, async (page) => {
+    await page.setViewportSize({ width: 360, height })
+    await start(page, '?nuit=B-hist')
+    // Past the first notice, so that no banner comes in between.
+    await wait(page, 26)
+    await press(page, /^Léo/)
+    let overflowed = false
+    for (const name of [/vocal de Léo/, /historique de Léo/, /Appeler Léo/]) {
+      const { starts: { length } } = await reading(page)
+      await press(page, name)
+      await page.waitForTimeout(250)
+      const { starts, height: visible, atEnd } = await reading(page)
+      assert.ok(starts[length] >= 0 && starts[length] < visible - 24, `${name}: starts at ${starts[length]} of ${visible}`)
+      overflowed ||= !atEnd
+      // Either the end is in view, or the first new line is at the top.
+      assert.ok(atEnd || starts[length] <= 16, `${name}: starts at ${starts[length]}, end out of view`)
+    }
+    assert.ok(overflowed, 'no result was too long')
+  })
+
+  test(`a message that comes does not move what is being read: 360x${height}`, async (page) => {
+    await page.setViewportSize({ width: 360, height })
+    await start(page, '?nuit=B-hist')
+    await wait(page, 26)
+    await press(page, /^Léo/)
+    for (const name of [/vocal de Léo/, /historique de Léo/]) await press(page, name)
+    await page.locator('.log:visible').evaluate((log) => { log.scrollTop = 20 })
+    // The bubbles have finished popping.
+    await page.waitForTimeout(300)
+    const before = await reading(page)
+    assert.equal(before.atEnd, false)
+    // Up to 46 s: Léo writes at 45.
+    await wait(page, 18)
+    const after = await reading(page)
+    assert.ok(after.starts.length > before.starts.length)
+    assert.deepEqual(after.starts.slice(0, before.starts.length), before.starts)
+    // At the end of the conversation, the next message comes into view. Léo writes at 120.
+    await page.locator('.log:visible').evaluate((log) => { log.scrollTop = log.scrollHeight })
+    await page.waitForTimeout(100)
+    await wait(page, 75)
+    const end = await reading(page)
+    assert.ok(end.starts.length > after.starts.length)
+    assert.ok(end.atEnd)
+  })
+}
+
+test('below the price, with the answers open, the departure stays in view', async (page) => {
+  await start(page, '?nuit=B-hist')
+  await press(page, /Ouvrir la carte/)
+  await press(page, 'Retour')
+  await wait(page, 26)
+  // The banners come and change while the conversation is open.
+  await press(page, /^Inès/)
+  while (await reserve(page) >= 20) await wait(page, 3)
+  assert.ok((await reading(page)).atEnd, 'before')
+  await page.locator('summary:visible').click()
+  await settle(page)
+  const leave = button(page, /^Aller/)
+  assert.ok(await leave.getByText(/s'éteindra en route/).isVisible())
+  assert.equal(await hidden(leave), 0)
+  await page.waitForTimeout(100)
+  assert.ok((await reading(page)).atEnd, 'the last message went out of view')
+})
+
 const LEAVE = { leo: /Aller au parking/, ines: /Aller à l'arrêt/ }
 /** How each ending is reached. */
 const ENDINGS = [

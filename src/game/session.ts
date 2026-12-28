@@ -11,7 +11,8 @@ export interface View {
   threads: Record<MessageThread, Line[]>
   /** What the map check showed. */
   map: Line[]
-  options: (Option & { enabled: boolean; reason?: string })[]
+  /** `reason` says why it is refused, `warning` what it leads to. */
+  options: (Option & { enabled: boolean; reason?: string; warning?: string })[]
   /** Empty until the end. */
   epilogue: Line[]
 }
@@ -179,7 +180,10 @@ export class Session {
 
   private finish(walk: Line[] = []): void {
     const { ending, lucky, night } = this.state
-    const knots = [`fin_${ending}`, ...(lucky ? ['chance'] : []), `explique_${night.wrong}`]
+    const stopped = walk.length > 0 && ending === 'vu'
+    const knots = [
+      ...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`, ...(lucky ? ['chance'] : []), `explique_${night.wrong}`,
+    ]
     this.epilogue = [...walk, ...knots.flatMap((knot) => this.story.play(knot))]
   }
 
@@ -215,7 +219,10 @@ export class Session {
           break
         case 'leave':
           // Never disabled for battery: it may die on the way.
-          if (rules.canLeave(state, action.to)) offers.push({ ...option, thread, enabled: true })
+          if (rules.canLeave(state, action.to)) {
+            const warning = state.battery < cost ? { warning: 'Ton téléphone s\'éteindra en route.' } : {}
+            offers.push({ ...option, thread, enabled: true, ...warning })
+          }
           break
       }
     }

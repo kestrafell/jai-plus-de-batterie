@@ -12,7 +12,56 @@ test('entry page says what it is and gives the rule', async (page) => {
   const shown = await text(page)
   assert.match(shown, /Un jeu\. Environ 3 minutes\./)
   assert.match(shown, /Cinq vérifications\. Une seule se trompe\. Deux qui concordent font une preuve\./)
+  assert.match(shown, /Il est 23:47, la fête est finie\. Ton téléphone est à 1 %\./)
+  assert.match(shown, /Ouvre les conversations, vérifie, puis choisis qui rejoindre avant que la barre soit vide\./)
+  assert.doesNotMatch(shown, /dernier bus/)
   assert.equal(await ending(page), 'Bouge pas')
+})
+
+test('the licences are one tap away, and Back returns to the entry', async (page) => {
+  await open(page)
+  await page.getByRole('link', { name: 'Licences' }).click()
+  await page.waitForURL(/licences\.txt$/)
+  assert.match(await text(page), /Bouge pas, code.*Patrick Hand, la police de ce jeu/)
+  assert.equal(await page.evaluate(() => document.characterSet), 'UTF-8')
+  await travel(page, 'goBack')
+  await onEntry(page)
+  await button(page, 'Jouer').click()
+  await onLock(page)
+})
+
+for (const eco of [false, true]) test(`below the price, the departure says what will happen${eco ? ', in Éco too' : ''}`, async (page) => {
+  await start(page, '?nuit=B-hist')
+  await wait(page, 10)
+  await press(page, /Ouvrir la carte/)
+  await press(page, 'Retour')
+  // Éco drains so slowly that the night would end first.
+  while (await reserve(page) > 24) await wait(page, 5)
+  if (eco) await press(page, /Mode Éco/)
+  await press(page, /^Inès/)
+  const leave = button(page, /Aller à l'arrêt/)
+  const warning = leave.getByText("Ton téléphone s'éteindra en route.")
+  const size = (await leave.boundingBox()).height
+  // At exactly 20 left, there is just enough.
+  while (await reserve(page) > 20) {
+    assert.equal(await warning.count(), 0)
+    await wait(page, 1)
+  }
+  while (await reserve(page) >= 20) await wait(page, 1)
+  assert.ok(await warning.isVisible())
+  assert.ok(await leave.isEnabled())
+  assert.equal((await leave.boundingBox()).height, size, 'the button grew under the finger')
+  await leave.click()
+  assert.equal(await ending(page), 'Vu')
+  assert.match(await text(page), /Tu marches vers l'arrêt.*Ton écran s'éteint en route\. Sans preuve, tu n'oses pas continuer\. Vu\./)
+})
+
+test('a night that ends without a walk does not speak of one', async (page) => {
+  await start(page, '?nuit=B-hist')
+  await wait(page, 320)
+  assert.equal(await ending(page), 'Vu')
+  assert.doesNotMatch(await text(page), /en route/)
+  assert.ok(await page.getByRole('heading', { name: 'Les cinq vérifications' }).isVisible())
 })
 
 test('two agreeing clues lead home, without luck', async (page) => {

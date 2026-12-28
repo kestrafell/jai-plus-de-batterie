@@ -24,7 +24,8 @@ function offline(): Plugin {
         ['inkjs, inclus dans ce jeu', 'node_modules/inkjs/LICENSE.md'],
         ['Patrick Hand, la police de ce jeu', 'node_modules/@fontsource/patrick-hand/LICENSE'],
       ]
-      writeFileSync(join(out, 'licences.txt'),
+      // The mark at the start makes a browser read UTF-8, even when the host does not say so.
+      writeFileSync(join(out, 'licences.txt'), '\ufeff' +
         licences.map(([title, path]) => `===== ${title} =====\n\n${read(path)}\n`).join('\n'))
 
       const files = readdirSync(out, { recursive: true, withFileTypes: true })
@@ -49,6 +50,8 @@ function offline(): Plugin {
 export default defineConfig({
   // Relative links, so that dist/ works from any folder.
   base: './',
+  // The oldest Safari with container queries, which the style sheet needs.
+  build: { target: 'safari16.0' },
   plugins: [offline()],
   test: { include: ['tests/**/*.test.ts'] },
 })

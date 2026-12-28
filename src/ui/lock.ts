@@ -7,10 +7,12 @@ import { CONTACTS, appendLines, type GameActions, type Screen, type ThreadId } f
 
 /** What the card of a contact repeats from the thread. */
 const CARD_LINES = 2
+const GOAL = 'Ouvre une conversation pour répondre, vérifier ou partir.'
 
 /** The locked phone: latest messages, notifications, map and Éco. */
 export function lockScreen(actions: GameActions): Screen {
   const heading = h('h1', { class: 'sr-only', tabindex: '-1' }, 'Écran verrouillé')
+  const goal = h('p', { class: 'goal' }, GOAL)
   const leo = contactCard('leo', actions)
   const ines = contactCard('ines', actions)
   const nuit = noticeCard('nuit', 'Nuit+', actions)
@@ -27,11 +29,13 @@ export function lockScreen(actions: GameActions): Screen {
   return {
     element: h('section', { class: 'screen lock' },
       heading,
-      h('div', { class: 'scroller' }, fromMarkup(streetScene()), leo.element, ines.element, nuit.element, pub.element),
+      h('div', { class: 'scroller' }, fromMarkup(streetScene()), goal, leo.element, ines.element, nuit.element, pub.element),
       dock),
     dock,
     reads: ['nuit', 'pub'],
     focus(from) {
+      // Back from a conversation: the player knows.
+      if (from === 'leo' || from === 'ines') goal.hidden = true
       const card = from === 'leo' ? leo.element : from === 'ines' ? ines.element : heading
       card.focus()
     },
@@ -63,18 +67,18 @@ const isMap = ({ action }: Offer) => action.kind === 'check' && action.id === 'c
 function contactCard(who: Contact, actions: GameActions) {
   const { name, detail } = CONTACTS[who]
   const status = h('span', { class: 'unread' })
-  const text = h('span', { class: 'excerpt' })
+  const messages = Array.from({ length: CARD_LINES }, () => h('span', { class: 'message' }))
   const element = button({ class: `card ${who}` }, () => actions.go(who),
     fromMarkup(portrait(who)),
     h('span', { class: 'bubble' }, fromMarkup(bubbleTail()),
       h('span', { class: 'card-head' }, h('b', {}, name), ' ', h('span', { class: 'detail' }, detail), ' ', status),
-      ' ', text))
+      ' ', h('span', { class: 'excerpt' }, ...messages.flatMap((message) => [message, ' ']))))
   return {
     element,
     update({ state, threads }: View, unread: number) {
       element.hidden = !state.arrived[who]
       const written = threads[who].filter((line) => line.from === who).slice(-CARD_LINES)
-      setText(text, written.map((line) => line.text).join('\n'))
+      messages.forEach((message, i) => setText(message, written[i]?.text ?? ''))
       setText(status, state.patience[who] === 0 ? 'n\'écrit plus' : unread > 1 ? `${unread} nouveaux` : unread ? '1 nouveau' : '')
     },
   }

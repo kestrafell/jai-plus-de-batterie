@@ -2,7 +2,7 @@
 
 Un jeu narratif pour téléphone, en français. Une partie dure environ 3 minutes.
 
-Tu as raté le dernier bus. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l'une des deux ment. Vérifier coûte de la batterie.
+Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l'une des deux ment. Vérifier coûte de la batterie.
 
 Le jeu tourne dans le navigateur. Il n'a ni compte, ni serveur, ni collecte de données. Après une première visite, il fonctionne sans réseau.
 
@@ -28,10 +28,12 @@ Ouvrir `dist/index.html` par un double clic ne marche pas : il faut passer par u
 
 ```sh
 npm test
+npm run check
 npm run build && npm run e2e
 ```
 
 - `npm test` vérifie les règles, les textes et l'équilibre du jeu.
+- `npm run check` vérifie les types. Il compile d'abord `story/nuit.ink`, sans quoi `npx tsc -p .` échoue sur une copie neuve.
 - `npm run e2e` joue dans Chromium la version construite dans `dist/`. Il demande Playwright et son navigateur, installés à part : ils ne font pas partie des dépendances du projet.
 - `npm run e2e access` ne lance que les tests d'accessibilité et de jeu sans réseau.
 
@@ -89,4 +91,4 @@ Le jeu est réussi si au moins quatre personnes disent avoir hésité, et si au 
 - Le jeu inclut [inkjs](https://github.com/y-lohse/inkjs), sous licence MIT, © 2017 inkle Ltd. et les contributeurs d'inkjs.
 - Le jeu inclut la police [Patrick Hand](https://fontsource.org/fonts/patrick-hand), sous licence SIL Open Font License 1.1.
 
-La construction copie ces quatre licences dans `dist/licences.txt`. Laisser ce fichier en ligne avec le jeu.
+La construction copie ces quatre licences dans `dist/licences.txt`. La page d'accueil y mène : laisser ce fichier en ligne avec le jeu.

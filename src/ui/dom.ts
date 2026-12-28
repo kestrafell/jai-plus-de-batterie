@@ -35,14 +35,14 @@ export function button(attributes: Record<string, string>, onClick: () => void, 
 
 export type Offer = View['options'][number]
 
-export type PricedOffer = Pick<Offer, 'text' | 'cost' | 'enabled' | 'reason'>
+export type PricedOffer = Pick<Offer, 'text' | 'cost' | 'enabled' | 'reason' | 'warning'>
 
 export interface PricedButton {
   element: HTMLButtonElement
   update(offer: PricedOffer, note?: string): void
 }
 
-/** A button with its price at the right edge and, when refused, the reason. */
+/** A button with its price at the right edge and, when there is one, the reason of a refusal or a warning. */
 export function pricedButton(kind: string, onPress: () => void): PricedButton {
   const label = h('span', { class: 'label' })
   const note = h('span', { class: 'note' })
@@ -57,9 +57,9 @@ export function pricedButton(kind: string, onPress: () => void): PricedButton {
   )
   return {
     element,
-    update({ text, cost, enabled, reason }, extra = '') {
+    update({ text, cost, enabled, reason, warning }, extra = '') {
       setText(label, text)
-      setText(note, reason ?? extra)
+      setText(note, reason ?? warning ?? extra)
       setText(amount, cost === 0 ? '0' : `−${cost}`)
       setText(spoken, cost === 0 ? 'gratuit' : `prix ${cost}`)
       // Not the disabled attribute: it would drop the focus and hide the reason.

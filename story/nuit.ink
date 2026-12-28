@@ -6,6 +6,8 @@
 // verite : "A", Léo est Léo. "B", Inès est réelle.
 // p_* : ce que montre chaque vérification, "A" ou "B". Une seule contredit verite.
 //
+// {nuit_0:texte} ne s'affiche que si le joueur a déjà reçu nuit_0.
+//
 // Hors des check_*, explique_* et fin_*, un texte ne dépend jamais de ces variables.
 
 VAR verite = "A"
@@ -52,7 +54,7 @@ regarde la photo, ça ira plus vite #from:ines
 -> DONE
 
 === ines_2
-si ton plan c'est le parking, je suis passée devant, y a personne #from:ines
+si ton plan c'est le parking, je suis passée devant, j'ai vu personne #from:ines
 -> DONE
 
 === ines_3
@@ -200,7 +202,7 @@ Tu remontes aux fois où Léo te cherchait. Mardi : « chef t'es où ? » Jeudi 
 Un selfie flou, la moitié d'un visage. Derrière, la guirlande de la salle.
 { p_photo == "A":
   Dans un coin, un logo : une petite voiture et « VTC, réservez vite ».
-  C'est rare, un selfie avec un logo.
+  On ne met pas de logo sur un selfie. On en met sur une pub.
 - else:
   Au poignet, le bracelet de la fête. Vert, comme le tien.
   Les bracelets d'hier étaient orange.
@@ -215,7 +217,7 @@ Vocal, 0:06. Tu colles le téléphone à ton oreille. #caption:[souffle, puis un
 - else:
   « Ouais c'est moi, je suis en bas, descends. » #from:leo #caption:[voix de Léo]
   Un klaxon, deux coups brefs. Tu relances son vocal de la semaine dernière. #caption:[klaxon, deux coups brefs]
-  Le même klaxon. Deux coups brefs. #caption:[vieux vocal : même klaxon, deux coups brefs]
+  Le même klaxon. Deux coups brefs. On dirait un vieux vocal, renvoyé ce soir. #caption:[vieux vocal : même klaxon, deux coups brefs]
 }
 -> DONE
 
@@ -223,7 +225,7 @@ Vocal, 0:06. Tu colles le téléphone à ton oreille. #caption:[souffle, puis un
 La carte charge. Le campus apparaît, puis le point de Léo.
 { p_carte == "A":
   Il est dans le parking. Il fait trois mètres à gauche, trois mètres à droite.
-  Quelqu'un tourne en rond pour se réchauffer.
+  Il tourne en rond pour se réchauffer.
 - else:
   Il est sur la salle des fêtes. Le parking est de l'autre côté du campus.
   Dernier déplacement : il y a trois heures.
@@ -233,8 +235,8 @@ La carte charge. Le campus apparaît, puis le point de Léo.
 === check_appel
 Ça sonne. #caption:[tonalité, deux fois]
 { p_appel == "A":
-  Ça décroche. Quelqu'un souffle, comme après un escalier. #caption:[respiration essoufflée, quatre secondes]
-  Quatre secondes, puis plus rien. Au moins, il a décroché. #caption:[l'appel coupe]
+  Ça décroche tout de suite. Il souffle, comme après un escalier. #caption:[respiration essoufflée, quatre secondes]
+  Quatre secondes, puis ça coupe. Quelqu'un qui se cache n'aurait pas décroché. #caption:[l'appel coupe]
 - else:
   Appel refusé. #caption:[deux bips courts, appel refusé]
   peux pas parler #from:leo #caption:[vibration, nouveau message]
@@ -279,7 +281,7 @@ La carte charge. Le campus apparaît, puis le point de Léo.
 
 === explique_appel
 { verite == "A":
-  Léo n'avait presque plus de réseau. L'appel a sauté, alors il a écrit.
+  Léo n'avait presque plus de réseau. Son téléphone a rejeté l'appel, alors il a écrit.
 - else:
   C'était le voleur. Il a soufflé sans rien dire, en espérant que ça suffise.
 }
@@ -306,7 +308,7 @@ La carte charge. Le campus apparaît, puis le point de Léo.
   Il t'en tend une. « T'as mis du temps. » Dans la voiture, sa sœur soupire.
 - else:
   Il y a bien un banc mouillé. Il y a bien une Inès, qui t'a gardé le côté sec.
-  Le N4 arrive. Nuit+ avait raison, il va devenir insupportable.
+  Le N4 arrive. {nuit_0:Nuit+ avait raison, il va devenir insupportable.}
 }
 Tu rentres. Ton téléphone affiche encore 1 %.
 -> DONE
@@ -321,6 +323,11 @@ Tu rentres. Ton téléphone affiche encore 1 %.
   Inès lève la main. « J'allais commencer à parler au banc. »
   Le N4 arrive. Il a des prises. Elles ne marchent pas.
 }
+-> DONE
+
+// Entre le départ et fin_vu, quand la batterie lâche en route sans preuve.
+=== ecran_eteint
+Ton écran s'éteint en route. Sans preuve, tu n'oses pas continuer.
 -> DONE
 
 === fin_vu

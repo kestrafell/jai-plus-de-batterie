@@ -233,6 +233,33 @@ describe('actions', () => {
     expect(s.view().state).toMatchObject({ ending, battery: 0, lucky: false })
   })
 
+  it.each([true, false])('warns on both departures below their price, and only there, timed: $0', (timed) => {
+    const s = session(timed)
+    run(s, 10)
+    const warnings = () => ['partir_leo', 'partir_ines'].map((key) => option(s, key)!.warning)
+    for (const key of ['appel', 'hist', 'leo_ou', 'leo_attends', 'ines_ou']) {
+      expect(warnings()).toEqual([undefined, undefined])
+      s.act(key)
+    }
+    if (timed) while (s.view().state.battery >= 20) run(s, 1)
+    else s.act('ines_numero')
+    const warning = 'Ton téléphone s\'éteindra en route.'
+    expect(warnings()).toEqual([warning, warning])
+    s.toggleEco()
+    expect(warnings()).toEqual([warning, warning])
+    expect(option(s, 'partir_leo')).toMatchObject({ enabled: true })
+  })
+
+  it('says why a walk without a proof stops on the way', () => {
+    const s = session(false)
+    for (const key of ['appel', 'hist', 'leo_ou', 'leo_attends', 'ines_ou', 'ines_numero', 'partir_leo']) s.act(key)
+    const walk = new Story(NIGHT).choose('actions', 'partir_leo').map((line) => line.text)
+    expect(s.view().epilogue.map((line) => line.text)).toEqual([
+      ...walk, 'Ton écran s\'éteint en route. Sans preuve, tu n\'oses pas continuer.',
+      ...texts('fin_vu'), ...texts('explique_hist'),
+    ])
+  })
+
   it('changes nothing after the end', () => {
     const s = session()
     run(s, 10)

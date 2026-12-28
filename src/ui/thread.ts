@@ -40,6 +40,9 @@ export function senderOf({ from, text }: Line): string {
   return text.startsWith(`${SENDERS[from]} :`) ? '' : SENDERS[from]
 }
 
+/** Room above the first new line, for its outline and the face beside it. */
+const ABOVE_NEW = 8
+
 const isContact = (from: Line['from']): from is Contact => from === 'leo' || from === 'ines'
 
 /** Adds the lines not shown yet: a thread only grows. */
@@ -86,9 +89,12 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
   replyList.addEventListener('scroll', showMore)
   new ResizeObserver(showMore).observe(replyList)
   new ResizeObserver(showMore).observe(replies)
+  let acting = false
   const act = (key: string) => {
-    atBottom = true
-    return actions.act(key)
+    acting = true
+    const accepted = actions.act(key)
+    acting = false
+    return accepted
   }
   const updateChecks = offerList(checks, 'check', act)
   const updateReplies = offerList(replies, 'reply', (key) => {
@@ -101,11 +107,32 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
 
   // The log follows its last message, unless the player went up to read.
   let atBottom = true
-  const scrollDown = () => { log.scrollTop = log.scrollHeight }
+  const noteBottom = () => { atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 24 }
+  const scrollDown = () => {
+    log.scrollTop = log.scrollHeight
+    noteBottom()
+  }
+  let height = 0
   log.addEventListener('scroll', () => {
-    atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 24
+    // Resized since then: the observer below decides, from where the player was before.
+    if (log.clientHeight === height) noteBottom()
   })
-  new ResizeObserver(() => { if (atBottom) scrollDown() }).observe(log)
+  new ResizeObserver(() => {
+    height = log.clientHeight
+    if (atBottom) scrollDown()
+    else noteBottom()
+  }).observe(log)
+  /** What the player asked for shows from its first line. What comes on its own never moves the text being read out of view. */
+  const showNew = (first: HTMLElement) => {
+    // Not the rectangles: a bubble that pops is smaller at first.
+    const start = first.offsetTop - log.offsetTop - ABOVE_NEW
+    const fits = log.scrollHeight - log.clientHeight <= start
+    if (acting && !fits) {
+      log.scrollTop = start
+      noteBottom()
+    } else if (acting || (atBottom && fits)) scrollDown()
+    else noteBottom()
+  }
 
   return {
     element: h('section', { class: `screen thread ${who}` },
@@ -121,6 +148,7 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
       scrollDown()
     },
     update({ state, threads, options }) {
+      const shown = log.children.length
       appendLines(log, threads[who])
       updateChecks(options.filter((offer) => isCheckOf(who, offer)))
       const answers = options.filter(({ action }) =>
@@ -132,7 +160,8 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
       // Holds the place of the departure, so that nothing moves under the finger.
       noLeave.hidden = departures.length > 0
       setText(noLeave, state.patience[who] === 0 ? 'Plus personne ne t\'attend là-bas.' : 'Tu ne sais pas encore où aller.')
-      if (atBottom) scrollDown()
+      const first = log.children[shown]
+      if (first) showNew(first as HTMLElement)
     },
   }
 }

@@ -128,6 +128,41 @@ test('320 px with text at 200 %: nothing is cut and leaving stays within reach',
   await check('end')
 })
 
+test('320 px with text at 200 %: the warning on the departure is whole', async (page) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(installMeasures)
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
+  await open(page, '?nuit=B-hist')
+  await page.getByLabel(/Sans limite de temps/).check()
+  await press(page, 'Jouer')
+  assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [], 'first lock screen')
+  await press(page, /^Léo/)
+  await press(page, /Appeler Léo/)
+  await press(page, /vocal de Léo/)
+  await press(page, 'Retour')
+  await press(page, /^Inès/)
+  await press(page, /photo d'Inès/)
+  await page.locator('summary:visible').click()
+  await settle(page)
+  await press(page, /On s'est parlé où/)
+  assert.equal(await reserve(page), 17)
+  const check = async (mode) => {
+    await page.locator('summary:visible').click()
+    await settle(page)
+    const warning = button(page, /^Aller/).getByText(/s'éteindra en route/)
+    await warning.scrollIntoViewIfNeeded()
+    assert.ok(await warning.isVisible())
+    assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [], mode)
+  }
+  await check('usual')
+  await press(page, 'Retour')
+  await press(page, /Mode Éco/)
+  await press(page, /^Inès/)
+  await page.locator('summary:visible').click()
+  await settle(page)
+  await check('Éco')
+})
+
 // ---------- Contrast ----------
 
 /** Measures this screen as it is, then in high contrast. Returns the words measured. */
@@ -369,6 +404,12 @@ testReturning('after one visit, the game starts at once and plays without a netw
     return files.filter((_, i) => !answers[i])
   })
   assert.deepEqual(missing, [])
+  await page.goto(site.url)
+  await page.getByRole('link', { name: 'Licences' }).click()
+  await page.waitForURL(/licences\.txt$/)
+  assert.match(await text(page), /Bouge pas, code/)
+  await page.goBack()
+  await onEntry(page)
 })
 
 testReturning('a page that is refused or stuck gives way to the one kept', async (page, site) => {

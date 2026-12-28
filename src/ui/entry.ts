@@ -20,9 +20,9 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
     fromMarkup(streetScene()),
     h('h1', { tabindex: '-1' }, 'Bouge pas'),
     h('p', {}, 'Un jeu. Environ 3 minutes.'),
-    h('p', {}, 'Tu as raté le dernier bus. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l\'une des deux ment.'),
+    h('p', {}, 'Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l\'une des deux ment.'),
     h('p', { class: 'rule' }, 'Cinq vérifications. Une seule se trompe. Deux qui concordent font une preuve.'),
-    h('p', { class: 'hint' }, 'Chaque bouton affiche son prix en batterie.'),
+    h('p', { class: 'hint' }, 'Ouvre les conversations, vérifie, puis choisis qui rejoindre avant que la barre soit vide. Chaque bouton affiche son prix.'),
     button({ class: 'go' }, onPlay, 'Jouer'),
     h('fieldset', {},
       h('legend', {}, 'Réglages'),
@@ -36,6 +36,8 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
         (checked) => { settings.sound = checked }),
     ),
     h('p', { class: 'hint' }, seenEndings(settings)),
+    // Written by the build: there is no such file in development.
+    ...(import.meta.env.PROD ? [h('p', { class: 'hint' }, h('a', { href: 'licences.txt' }, 'Licences'))] : []),
   )
 }
 

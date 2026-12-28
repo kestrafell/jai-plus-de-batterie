@@ -1,11 +1,11 @@
 # Bouge pas : document de conception
 
 Version 1, 28 décembre 2026. Statut : validé le 28 décembre 2026.
-Les choix marqués **[proposé]** viennent de Claude et ont été acceptés avec le document.
+Les choix marqués **[proposé]** ont été proposés pendant la conception et acceptés avec le document.
 
 ## 1. Intention
 
-Tu as raté le dernier bus. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l'une des deux ment. Vérifier coûte de la batterie.
+Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te disent où aller, et l'une des deux ment. Vérifier coûte de la batterie.
 
 La question du jeu : **à qui faire confiance quand vérifier coûte cher ?**
 Le mensonge est le sujet. La batterie est la contrainte.
@@ -61,7 +61,7 @@ Chacune s'utilise une fois par partie et accuse l'un des deux contacts. **Sur le
 | Ouvrir la photo d'Inès | 8 | non | 20 % | Le logo d'un VTC dans un coin | Le bracelet de la fête, à la bonne couleur |
 | Écouter le vocal de Léo | 10 | non | 20 % | Écho de parking, son rire habituel | Le même klaxon que dans un vieux vocal |
 | Ouvrir la carte | 15 | non | 10 % | Le point de Léo bouge dans le parking | Le point de Léo n'a pas bougé depuis trois heures |
-| Appeler Léo | 20 | non | 10 % | Il décroche quatre secondes, essoufflé | Appel refusé, puis « peux pas parler » |
+| Appeler Léo | 20 | non | 10 % | Il décroche tout de suite, essoufflé, puis ça coupe | Appel refusé, puis « peux pas parler » |
 
 Le jeu tire la piste fausse selon ces risques, dont le total fait 100 %. Elle affiche alors le texte de l'autre colonne. L'écran de fin l'explique :
 
@@ -120,9 +120,9 @@ Les conditions sont lues dans cet ordre.
 | **Rentré, éteint** | Partir vers la bonne personne avec moins de 20 et une preuve : tu finis de mémoire |
 | **Vu** | Tout le reste : batterie à 0 ou 00:12 atteint sans être parti, ou bon départ avec moins de 20 et sans preuve |
 
-On peut toujours partir avec moins de 20 : la batterie tombe alors à 0 en route.
+On peut toujours partir avec moins de 20 : la batterie tombe alors à 0 en route. Le bouton l'annonce : « Ton téléphone s'éteindra en route. » Si la fin est **Vu**, l'écran de fin dit pourquoi : « Ton écran s'éteint en route. Sans preuve, tu n'oses pas continuer. »
 
-L'écran de fin montre la vérité, les pistes trouvées, les pistes manquées et celle qui était fausse. Si le joueur est rentré sans preuve, il le dit : « Tu as eu de la chance. »
+L'écran de fin montre la vérité, les vérifications trouvées, les manquées et celle qui était fausse. Si le joueur est rentré sans preuve, il le dit : « Tu as eu de la chance. »
 
 ## 5. Écrans
 

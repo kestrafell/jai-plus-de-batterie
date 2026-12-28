@@ -216,6 +216,7 @@ button, summary {
 .page h1:focus:not(:focus-visible) { outline: none; }
 .rule { border-top: var(--line); border-bottom: var(--line); padding: 0.5rem 0; }
 .hint { font-size: 1.125rem; }
+.hint a { display: inline-block; padding: 0.5rem 0; color: inherit; }
 
 .go, .priced.leave {
   background: var(--go);
@@ -362,7 +363,24 @@ legend { padding: 0; font-size: 1.75rem; }
 .card .bubble { display: block; }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; font-size: 1.0625rem; }
 .unread { margin-left: auto; text-decoration: underline; text-underline-offset: 0.15em; }
-.excerpt { display: block; white-space: pre-line; }
+.excerpt, .message { display: block; }
+.message:not(:empty) + .message:not(:empty) { margin-top: 0.3rem; }
+/* Something to press: it stands off the page, with an arrow. */
+.card .excerpt { padding-right: 1.5rem; }
+.card .bubble { box-shadow: 4px 5px 0 var(--ink); }
+.card:active .bubble { transform: translate(3px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+.card .bubble::after {
+  content: "";
+  position: absolute;
+  right: 1.125rem;
+  top: calc(50% + 0.25rem);
+  width: 0.75rem;
+  height: 0.75rem;
+  border: solid var(--ink);
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg);
+}
+.goal { font-size: 1.125rem; text-wrap: balance; }
 
 /* Machines do not speak in bubbles. */
 .notice { border: var(--line); padding: 0.375rem 0.75rem 0.5rem; }
@@ -514,7 +532,9 @@ legend { padding: 0; font-size: 1.75rem; }
 [data-eco] .log > :first-child { margin-top: auto; }
 [data-eco] .notice.empty { margin: -0.625rem 0 0; padding: 0; }
 [data-eco] .card { min-height: 2.75rem !important; text-decoration: underline; text-underline-offset: 0.2em; }
-[data-eco] .bubble::before { display: none; }
+[data-eco] .card .excerpt { padding: 0; }
+[data-eco] .card .bubble { box-shadow: none; transform: none; }
+[data-eco] .bubble::before, [data-eco] .bubble::after { display: none; }
 [data-eco] .reply-window::before { border-radius: 0; }
 [data-eco] .log .sender {
   position: static;
@@ -525,6 +545,9 @@ legend { padding: 0; font-size: 1.75rem; }
 }
 [data-eco] .log .sender::after { content: " :"; }
 [data-eco] .caption { display: block; background: none; border: 0; padding: 0; margin: 0; color: var(--text); }
+/* The warning fits under the label without a taller button. */
+[data-eco] .priced.leave { font-size: min(1.125rem, 9vw); }
+[data-eco] .leave .note { font-size: 0.875rem; }
 [data-eco] .price { width: min(3.25rem, 21vw); height: 2.25rem; border-radius: 0; font-size: 1rem; }
 
 /* ---------- Reduced motion ---------- */
