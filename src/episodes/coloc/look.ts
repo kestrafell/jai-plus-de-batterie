@@ -8,8 +8,8 @@ const OWNERS: Record<Contact, string> = { malo: 'de Malo', jeanne: 'de Jeanne', 
 const HIDDEN: Record<Contact, string> = { malo: 'chez la voisine', jeanne: 'dans la sacoche', idriss: 'à la laverie' }
 
 /** The three moments, the earliest first: all are before midnight, so that the hours sort as they are written. */
-const inOrder = ({ values = {} }: Night) => Object.keys(HIDDEN)
-  .map((who) => ({ who, shown: values[`heure_${who}`], real: values[`juste_${who}`] }))
+const inOrder = ({ values = {}, truth = {} }: Night) => Object.keys(HIDDEN)
+  .map((who) => ({ who, shown: values[`heure_${who}`], real: truth[who] }))
   .sort((one, other) => one.real.localeCompare(other.real))
 
 /** What the wrong phone showed and what time it was, then the real order: what someone mistook who went to the wrong place. */

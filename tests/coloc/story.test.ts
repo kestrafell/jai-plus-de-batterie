@@ -7,7 +7,7 @@ import { FLAVOURS } from '../../src/game/night'
 import { answerTo } from '../../src/game/rules'
 import { Story, type Line } from '../../src/story/story'
 import { questionsOf } from '../players'
-import { eventOf, NUMBERS } from './hours'
+import { eventOf, lengthOf, numberOf } from './hours'
 
 const { facts: FACTS, points } = coloc
 const NIGHTS = coloc.allNights()
@@ -26,7 +26,7 @@ const factText = (night: Night, id: string) =>
   full(new Story(coloc, night).play(`check_${FACTS[id].source}`).find(({ fact }) => fact === id)!)
 const present = (right: Contact) => NIGHTS.find((night) => night.right === right)!
 const wrongAt = (who: Contact, way: 'avance' | 'retard') => NIGHTS.find((night) => night.lies[0] === HOURS[who]
-  && (night.values![`heure_${who}`] > night.values![`juste_${who}`]) === (way === 'avance'))!
+  && (night.values![`heure_${who}`] > night.truth![who]) === (way === 'avance'))!
 
 const INK = readFileSync(new URL('../../story/coloc.ink', import.meta.url), 'utf8')
 const KNOTS = new Map([...INK.matchAll(/^=== (\w+)\n(.*?)(?=^===|(?![^]))/gms)]
@@ -54,7 +54,7 @@ describe('what the texts can know', () => {
 
   it('and nobody is called a liar, nor accused, on any screen of the night', () => {
     const { title, intro, rule, words, sources, endings } = coloc
-    const screens = [title, ...intro, ...rule, words.goal, words.over, ...words.left, words.invite('Malo'), words.once('Malo'), words.closed('Malo'),
+    const screens = [title, ...intro, ...rule, words.goal, words.over, ...words.left, words.once('Malo'), words.closed('Malo'),
       words.none, ...sources.map(({ name }) => name), ...Object.values(endings), ...KNOTS.values()].join('\n')
     expect(screens).not.toMatch(/\b(men[ts]\w*|menteu\w*|mensonge|accus\w*|suspect\w*|coupable|trahi\w*|arnaqu(e|é)\b)/i)
     expect(screens).not.toMatch(/—|–/)
@@ -75,16 +75,16 @@ describe('the hours on screen', () => {
 
   const parts: Record<Contact, [fact: string, sum: (text: string) => number]> = {
     malo: ['tram', (text) => {
-      const [, start, others, gap] = /un premier à (\d\d:\d\d), puis (\S+) autres, un toutes les (\d+) minutes/.exec(text)!
-      return at(start) + (NUMBERS.indexOf(others) + 3) * Number(gap)
+      const [, start, length] = /un premier à (\d\d:\d\d), le dernier (\d h \d\d) après/.exec(text)!
+      return at(start) + lengthOf(length)
     }],
     jeanne: ['affiche', (text) => {
-      const [, start, songs] = /début (\d\d:\d\d), (\S+) morceaux de dix minutes/.exec(text)!
-      return at(start) + (NUMBERS.indexOf(songs) + 3) * 10
+      const [, start, songs, each] = /début (\d\d:\d\d), (\S+) morceaux de (\S+) minutes/.exec(text)!
+      return at(start) + numberOf(songs) * numberOf(each)
     }],
     idriss: ['machine', (text) => {
-      const [, start, hours, minutes] = /Lancée à (\d\d:\d\d).* (\d) h (\d\d) en tout/.exec(text)!
-      return at(start) + Number(hours) * 60 + Number(minutes)
+      const [, start, length] = /Lancée à (\d\d:\d\d).* (\d h \d\d) en tout/.exec(text)!
+      return at(start) + lengthOf(length)
     }],
   }
   const at = (hour: string) => Number(hour.slice(0, 2)) * 60 + Number(hour.slice(3))
@@ -96,12 +96,12 @@ describe('the hours on screen', () => {
       const text = factText(night, fact)
       expect(sum(text)).toBe(eventOf(night, who))
       expect(text.match(/\d\d:\d\d/g)).toHaveLength(1)
-      for (const hour of [clockTime(eventOf(night, who)), night.values![`juste_${who}`], night.values![`heure_${who}`]]) expect(text).not.toContain(hour)
+      for (const hour of [clockTime(eventOf(night, who)), night.truth![who], night.values![`heure_${who}`]]) expect(text).not.toContain(hour)
     }
   })
 
   it('leave no other reason than the phone: on time, without a pause, once', () => {
-    expect(factText(NIGHT, 'tram')).toMatch(/sens unique.*c'est tout\. Tous à l'heure/)
+    expect(factText(NIGHT, 'tram')).toMatch(/sens unique.*plus rien ensuite\. Tous à l'heure/)
     expect(factText(NIGHT, 'affiche')).toMatch(/enchaînés.*Commencé pile\. Un seul rappel/)
     expect(factText(NIGHT, 'machine')).toMatch(/une seule machine a tourné, celle d'Idriss.*sans pause/)
     expect(read(NIGHT, 'decor')).toMatch(/une heure d'avance.*Lisbonne a une heure de retard.*tout le reste est à l'heure/)
@@ -142,7 +142,7 @@ describe('the answers', () => {
       expect(ahead[0]).toMatchObject({ from: 'moi', text: 'Tu me dis « PHRASE »' })
       const reply = ahead.slice(2)
       expect(reply.map(({ from }) => from)).toEqual([who])
-      expect(reply[0].text).toMatch(/heure/)
+      expect(reply[0].text).toMatch(/pas la bonne heure/)
       expect(reply[0].text).not.toMatch(/\d|avance|retard|\btôt\b|\btard\b|clé|lisbonne|vacances|hiver|été\b|changé/i)
     }
   })
@@ -165,13 +165,21 @@ describe('the answers', () => {
     }
   })
 
+  it('agree to every pair that goes together, and to no other', () => {
+    const FITS: Record<PointId, string[]> = { HM: ['tram'], OM: ['four'], HJ: ['affiche'], OJ: ['affiche', 'horloge'], HI: ['machine'], OI: ['machine', 'montre'] }
+    for (const point of Object.keys(points)) {
+      const night = NIGHTS.find(({ lies, odds }) => lies[0] !== point && odds.length === 0)!
+      expect(Object.keys(FACTS).filter((fact) => answerTo(coloc, night, point, fact) === 'agree').sort(), point).toEqual(FITS[point])
+    }
+  })
+
   it('that do not help are honest: the time comes from a computer, the key was on the door', () => {
     const { to } = questionsOf(coloc)
     for (const who of CONTACTS) {
       const story = new Story(coloc, NIGHT)
       expect(Object.values(to).filter((asked) => asked === who)).toHaveLength(3)
-      expect(story.choose(who, `${who}_heure`).map(full).join(' ')).toMatch(/que toi.*ordi.*(tél|téléphone) charge/i)
-      expect(story.choose(who, `${who}_trouvee`).map(full).join(' ')).toMatch(/sur la porte.*quelqu'un venait d'ouvrir/i)
+      expect(story.choose(who, `${who}_heure`).map(full).join(' ')).toMatch(/ordi.*(tél|téléphone).*charge/i)
+      expect(story.choose(who, `${who}_trouvee`).map(full).join(' ')).toMatch(/sur la porte/i)
     }
   })
 })
@@ -254,7 +262,7 @@ describe('the ends', () => {
   it('say by luck that a phone was wrong, without a name', () => {
     for (const right of CONTACTS) {
       const told = end(present(right), 'fin_hasard', right, 0)
-      expect(told).toMatch(/Un des trois téléphones n'était pas à l'heure/)
+      expect(told).toMatch(/Un des trois téléphones n'avait pas la bonne heure/)
       expect(told).not.toMatch(/Malo|Jeanne|Idriss/)
     }
   })
@@ -269,9 +277,9 @@ describe('the ends', () => {
         expect(told.who).toBe(who)
         expect(told.title).toContain(way === 'avance' ? 'une heure d\'avance' : 'une heure de retard')
         expect(told.title).toContain(coloc.contacts.find(({ id }) => id === who)!.name)
-        const real = CONTACTS.map((id) => night.values![`juste_${id}`]).sort()
+        const real = CONTACTS.map((id) => night.truth![id]).sort()
         const hours = told.story.match(/\d\d:\d\d/g)!
-        expect(hours.slice(0, 2)).toEqual([night.values![`heure_${who}`], night.values![`juste_${who}`]])
+        expect(hours.slice(0, 2)).toEqual([night.values![`heure_${who}`], night.truth![who]])
         expect(hours.slice(2)).toEqual(real)
         // The last place named is the one with the key.
         expect(told.story).toMatch({ malo: /chez la voisine à [\d:]+\.$/, jeanne: /dans la sacoche à [\d:]+\.$/, idriss: /à la laverie à [\d:]+\.$/ }[night.right]!)

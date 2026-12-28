@@ -240,7 +240,7 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       const count = countAccusations(episode, view)
       const exhausted = count?.left === 0
       accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason: exhausted ? count.words : count && reason ? `${reason}. ${count.words}` : reason },
-        count?.words ?? episode.words.invite(name))
+        count?.words ?? episode.words.invite?.(name))
       const first = log.children[shown]
       if (first && log.clientHeight > 0) {
         showNew(first as HTMLElement)

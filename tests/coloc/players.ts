@@ -69,6 +69,53 @@ export const blindSender: Player = (session, night, rng) => {
   session.act(`partir_${likeliest(announced(session), isFound ? [who] : CONTACTS.filter((other) => other !== who))}`)
 }
 
+const minutesIn = (text: string) => {
+  const [hours, minutes] = /\d\d:\d\d/.exec(text)![0].split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+/** Opens the source that dates the hour of this person. The minutes from the start of the event to that hour, if it could be opened. */
+function gapOf(session: Session, who: Contact): number | undefined {
+  session.act(sourceOf(hourOf(who)))
+  const { phrases, facts: found } = session.view()
+  const fact = found.find(({ id }) => id === points[hourOf(who)].lyingFact)
+  return fact && minutesIn(phrases[who].find(({ id }) => id === hourOf(who))!.text) - minutesIn(fact.text)
+}
+
+/** Never reads how long an event lasted: sends the first hour that is not at the usual distance from its start. */
+export const usualGap = (least: number, most: number): Player => (session, _night, rng) => {
+  const readAll = reader(session, 15)
+  hearAll(session, readAll)
+  const order = announced(session)
+  for (const who of shuffled(rng, CONTACTS)) {
+    const gap = gapOf(session, who)
+    readAll(10)
+    if (gap === undefined || (gap >= least && gap <= most)) continue
+    session.confront(who, hourOf(who), points[hourOf(who)].lyingFact)
+    readAll(5)
+    session.act(`partir_${latest(order, who, gap < least)}`)
+    return
+  }
+  session.act(`partir_${order[2]}`)
+}
+
+/** Knows no usual distance: opens the three, and sends the one furthest from the two others. */
+export const oddGap: Player = (session) => {
+  const readAll = reader(session, 15)
+  hearAll(session, readAll)
+  const order = announced(session)
+  const gaps = CONTACTS.map((who) => {
+    const gap = gapOf(session, who) ?? 0
+    readAll(10)
+    return { who, gap }
+  }).sort((one, other) => one.gap - other.gap)
+  const isLeast = gaps[1].gap - gaps[0].gap > gaps[2].gap - gaps[1].gap
+  const { who } = gaps[isLeast ? 0 : 2]
+  session.confront(who, hourOf(who), points[hourOf(who)].lyingFact)
+  readAll(5)
+  session.act(`partir_${latest(order, who, isLeast)}`)
+}
+
 interface Skill {
   /** Characters read per second. */
   reading: number
@@ -78,13 +125,15 @@ interface Skill {
   fooled: number
   /** Once two phones are cleared, takes the third for the wrong one without a sum: then guesses which way it is wrong. */
   eliminates: boolean
+  /** Knows from other nights that the kitchen dates nothing, and that no question helps. */
+  planned?: boolean
 }
 
 /**
  * Opens the sources in any order, with two questions after each, and does the sum when an hour and its event are both there.
  * Sends the first thing that seems wrong. Without any wrong phone in mind at the end, trusts the last hour announced.
  */
-const counting = ({ reading, counts, fooled, eliminates }: Skill): Player => (session, night, rng) => {
+const counting = ({ reading, counts, fooled, eliminates, planned = false }: Skill): Player => (session, night, rng) => {
   const view = () => session.view()
   const readAll = reader(session, reading)
   hearAll(session, readAll)
@@ -144,8 +193,9 @@ const counting = ({ reading, counts, fooled, eliminates }: Skill): Player => (se
     }
   }
 
-  const questions = shuffled(rng, Object.keys(questionsOf(coloc).to))
-  for (const { id } of shuffled(rng, coloc.sources)) {
+  const questions = planned ? [] : shuffled(rng, Object.keys(questionsOf(coloc).to))
+  const useful = planned ? CONTACTS.map((who) => sourceOf(hourOf(who))) : coloc.sources.map(({ id }) => id)
+  for (const id of shuffled(rng, useful)) {
     buy(id, Math.max(home, prices.confront))
     for (const question of questions.splice(0, 2)) buy(question, prices.confront)
     judge()
@@ -164,10 +214,11 @@ const counting = ({ reading, counts, fooled, eliminates }: Skill): Player => (se
     if (!found) return order[2]
     if (!found.counted) return likeliest(order, [found.who])
     // The sum also says which way. On an innocent phone, it can only say something at random.
-    const isBehind = night.lies[0] === hourOf(found.who) ? night.values![`juste_${found.who}`] > night.values![`heure_${found.who}`] : rng() < 0.5
+    const isBehind = night.lies[0] === hourOf(found.who) ? night.truth![found.who] > night.values![`heure_${found.who}`] : rng() < 0.5
     return latest(order, found.who, rng() < counts ? isBehind : !isBehind)
   }
 }
 
 export const careful = (counts: number, eliminates = false) => counting({ reading: 15, counts, fooled: 0.2, eliminates })
+export const planner = counting({ reading: 15, counts: 0.85, fooled: 0.2, eliminates: false, planned: true })
 export const average = counting({ reading: 10, counts: 0.5, fooled: 0.3, eliminates: false })

@@ -26,6 +26,8 @@ export interface Night {
   flavour: number
   /** What else its texts say, by the name of the Ink variable: written as the player will read it. */
   values?: Record<string, string>
+  /** What only the end screen may say. Never given to the texts. */
+  truth?: Record<Contact, string>
 }
 
 /** A night of the full list, with how likely it is compared with the others. */
@@ -109,8 +111,8 @@ export interface Words {
   over: string
   /** In a conversation, by how many are left. */
   left: string[]
-  /** Under the button that opens the sending screen, when each person has their own. */
-  invite(name: string): string
+  /** Under the button that opens the sending screen. Only for a night with one to send to each person: the others say how many are left. */
+  invite?(name: string): string
   /** At the top of the sending screen. */
   once(name: string): string
   /** Why nothing more can be sent: to this person, then to anyone. */

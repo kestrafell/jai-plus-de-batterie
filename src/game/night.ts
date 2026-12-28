@@ -21,17 +21,23 @@ export function allVersions(points: readonly PointId[]): Night['versions'][] {
 export const allSubsets = (points: readonly PointId[]): PointId[][] =>
   points.reduce<PointId[][]>((subsets, point) => subsets.flatMap((subset) => [subset, [...subset, point]]), [[]])
 
+/** One of these, as likely as its weight, then one number out of `count`, all as likely. Calls rng once. */
+export function drawWeighted<T extends { weight: number }>(list: readonly T[], count: number, rng: () => number): { drawn: T; index: number } {
+  const total = list.reduce((sum, { weight }) => sum + weight, 0)
+  let left = rng() * total * count
+  // The last one takes what rounding leaves.
+  const drawn = list.find(({ weight }) => {
+    if (left < weight * count) return true
+    left -= weight * count
+    return false
+  }) ?? list[list.length - 1]
+  return { drawn, index: Math.min(Math.floor(left / drawn.weight), count - 1) }
+}
+
 /** One of these nights, as likely as its weight, with one of the flavours, all as likely. Calls rng once. */
 export function drawFrom(nights: readonly WeightedNight[], rng: () => number): Night {
-  const total = nights.reduce((sum, { weight }) => sum + weight, 0)
-  let left = rng() * total * FLAVOURS
-  // The last one takes what rounding leaves.
-  const drawn = nights.find(({ weight }) => {
-    if (left < weight * FLAVOURS) return true
-    left -= weight * FLAVOURS
-    return false
-  }) ?? nights[nights.length - 1]
-  return withFlavour(drawn, Math.min(Math.floor(left / drawn.weight), FLAVOURS - 1))
+  const { drawn, index } = drawWeighted(nights, FLAVOURS, rng)
+  return withFlavour(drawn, index)
 }
 
 /** The night itself, without its weight in the list. */

@@ -9,7 +9,8 @@ const PLACES = { malo: 'Chez la voisine', jeanne: 'La sacoche du vélo', idriss:
 export const coloc: Episode = {
   id: 'coloc',
   title: 'La coloc',
-  intro: ['Il est 23:50, tu es devant ta porte. Une clé pour quatre, et elle a changé de cachette trois fois ce soir. Ton téléphone est à 1 %.'],
+  intro: ['Il est 23:50, tu es devant ta porte. Ton téléphone est à 1 %.',
+    'Une clé pour quatre, cachée trois fois ce soir, jamais au même endroit. Entre deux cachettes, quelqu\'un est allé la chercher, a ouvert, et l\'a oubliée sur la porte.'],
   rule: [
     'Tout le monde dit ce qu\'il croit vrai. Chacun te donne l\'heure exacte que son téléphone affichait.',
     'Mais un des trois téléphones a une heure d\'avance, ou une heure de retard.',
@@ -41,10 +42,10 @@ export const coloc: Episode = {
   facts: {
     four: { source: 'cuisine', about: ['OM'] },
     frigo: { source: 'cuisine', about: [] },
-    affiche: { source: 'cour', about: ['HJ'] },
+    affiche: { source: 'cour', about: ['HJ', 'OJ'] },
     horloge: { source: 'cour', about: ['OJ'] },
     public: { source: 'cour', about: [] },
-    machine: { source: 'laverie', about: ['HI'] },
+    machine: { source: 'laverie', about: ['HI', 'OI'] },
     montre: { source: 'laverie', about: ['OI'] },
     avis: { source: 'laverie', about: [] },
     tram: { source: 'tram', about: ['HM'] },
@@ -55,7 +56,6 @@ export const coloc: Episode = {
     goal: 'Ouvre une conversation pour questionner, vérifier, renvoyer une phrase ou partir.',
     over: 'Tu as fait ton envoi. Ouvre une conversation pour partir.',
     left: ['Tu as fait ton envoi. Choisis une cachette.', 'Tu n\'as droit qu\'à un seul envoi.'],
-    invite: (name) => `Renvoie à ${name} une phrase et un fait.`,
     once: () => 'Tu n\'as droit qu\'à un seul envoi, pour toute la nuit.',
     closed: () => 'Tu as fait ton envoi',
     none: 'Tu as fait ton envoi',

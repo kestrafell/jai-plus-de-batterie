@@ -1,4 +1,4 @@
-import { FLAVOURS, allSubsets, withFlavour } from '../../game/night'
+import { FLAVOURS, allSubsets, drawWeighted, withFlavour } from '../../game/night'
 import { clockTime } from '../../game/clock'
 import type { Contact, Night, PointId, WeightedNight } from '../types'
 
@@ -59,27 +59,34 @@ const ORDERS = CONTACTS.flatMap((first) => CONTACTS.filter((who) => who !== firs
 /** Each of the other details is strange one time in two, whatever the rest. */
 const ODDS = allSubsets(CONTACTS.map((who) => PHRASES[who][1]))
 
-const NUMBERS = ['', '', '', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze']
-/** The trams after the first one of the evening, and the minutes between two. */
-const TRAMS = [[4, 20], [3, 30], [5, 20], [6, 15], [4, 30]]
-const PROGRAMMES = [85, 110, 95, 125, 80, 100]
-/** Of ten minutes each. */
-const SONGS = [9, 12, 8, 11, 10]
+/** Minutes from the first tram to the last. */
+const TRAMS = [110, 150, 80, 170, 100, 180, 120, 160, 90, 140]
+const PROGRAMMES = [145, 95, 155, 115, 175, 85, 165, 105]
+/** How many, and the minutes of each: products that anyone does in their head. */
+const SONGS: [count: string, each: string, minutes: number][] = [
+  ['six', 'vingt', 120], ['neuf', 'dix', 90], ['cinq', 'trente', 150], ['huit', 'dix', 80], ['huit', 'vingt', 160],
+  ['cinq', 'vingt', 100], ['neuf', 'vingt', 180], ['onze', 'dix', 110], ['sept', 'vingt', 140],
+]
 
-/** Long enough to start before any wrong hour. Read from the real minute alone: a length says no more than the event itself. */
-const pickAt = <T>(list: readonly T[], minute: number): T => list[(minute / STEP) % list.length]
+/**
+ * How long the event of this real minute lasted: read from it alone, a length says no more than the event itself.
+ * From 80 minutes, so that it starts before any wrong hour, to 180, so that the time from the start to the hour
+ * announced does not give the wrong phone away: half of the lengths are an hour more than the other half.
+ * The lists begin with what still starts after 17:00.
+ */
+const pickAt = <T>(list: readonly T[], minute: number): T => list[((minute - EVENING.start) / STEP) % list.length]
 
 const duration = (minutes: number) => `${Math.floor(minutes / HOUR)} h ${String(minutes % HOUR).padStart(2, '0')}`
 
 /** What dates the event of each person, who hid the key just after it, or as it began. */
 const EVENTS: Record<Contact, (hidden: number) => Record<string, string>> = {
   malo(hidden) {
-    const [others, gap] = pickAt(TRAMS, hidden)
-    return { tram_debut: clockTime(hidden - 2 - others * gap), tram_autres: NUMBERS[others], tram_ecart: String(gap) }
+    const length = pickAt(TRAMS, hidden)
+    return { tram_debut: clockTime(hidden - 2 - length), tram_duree: duration(length) }
   },
   jeanne(hidden) {
-    const songs = pickAt(SONGS, hidden)
-    return { concert_debut: clockTime(hidden - songs * 10), concert_morceaux: NUMBERS[songs] }
+    const [count, each, length] = pickAt(SONGS, hidden)
+    return { concert_debut: clockTime(hidden - length), concert_morceaux: count, concert_minutes: each }
   },
   idriss(hidden) {
     const length = pickAt(PROGRAMMES, hidden)
@@ -98,9 +105,9 @@ function nightOf({ shown, wrong, error, weight }: Case, order: Contact[], odds: 
     flavour: 0,
     values: Object.assign({}, ...order.map((who, rank) => ({
       [`heure_${who}`]: clockTime(shown[rank]),
-      [`juste_${who}`]: clockTime(real[rank]),
       ...EVENTS[who](real[rank]),
     }))),
+    truth: Object.fromEntries(order.map((who, rank) => [who, clockTime(real[rank])])),
     weight,
   }
 }
@@ -111,18 +118,11 @@ let nights: WeightedNight[] | undefined
 export const allNights = (): WeightedNight[] => nights ??= CASES.flatMap((one) =>
   ORDERS.flatMap((order) => ODDS.map((odds) => nightOf(one, order, odds))))
 
-/** The case first, by its weight, then the rest, all as likely, from what is left of the same number. */
+/** The case by its weight, then the rest, all as likely. */
 export function drawNight(rng: () => number): Night {
-  let left = rng() * CASES.reduce((sum, { weight }) => sum + weight, 0)
-  const one = CASES.find(({ weight }) => {
-    if (left < weight) return true
-    left -= weight
-    return false
-  }) ?? CASES[CASES.length - 1]
-  const rest = ORDERS.length * ODDS.length * FLAVOURS
-  const index = Math.min(Math.floor((left / one.weight) * rest), rest - 1)
+  const { drawn, index } = drawWeighted(CASES, ORDERS.length * ODDS.length * FLAVOURS, rng)
   const [order, odds] = [ORDERS[Math.floor(index / (ODDS.length * FLAVOURS))], ODDS[Math.floor(index / FLAVOURS) % ODDS.length]]
-  return withFlavour(nightOf(one, order, odds), index % FLAVOURS)
+  return withFlavour(nightOf(drawn, order, odds), index % FLAVOURS)
 }
 
 const LETTERS: Record<string, Contact> = { M: 'malo', J: 'jeanne', I: 'idriss' }

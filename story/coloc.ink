@@ -34,20 +34,17 @@ VAR e_OJ = "ok"
 VAR e_HI = "ok"
 VAR e_OI = "ok"
 
-// L'heure que chacun annonce, puis l'heure juste. La seconde n'est là que pour l'écran de fin : aucun texte ne s'en sert.
+// L'heure que chacun annonce. L'heure juste n'est jamais donnée aux textes : l'écran de fin la dit.
 VAR heure_malo = "22:20"
 VAR heure_jeanne = "22:00"
 VAR heure_idriss = "21:50"
-VAR juste_malo = "22:20"
-VAR juste_jeanne = "22:00"
-VAR juste_idriss = "21:50"
 
 // Ce qui date les trois événements.
 VAR tram_debut = "20:58"
-VAR tram_autres = "quatre"
-VAR tram_ecart = "20"
+VAR tram_duree = "1 h 20"
 VAR concert_debut = "20:30"
 VAR concert_morceaux = "neuf"
+VAR concert_minutes = "dix"
 VAR machine_debut = "20:20"
 VAR machine_duree = "1 h 25"
 
@@ -87,7 +84,7 @@ yo. la clé existe, c'est déjà ça #from:malo
 === malo_2
 { saveur:
 - 0: la plante de l'escalier s'appelle Bernard. dis-lui bonjour #from:malo
-- 1: je t'aurais bien ouvert, mais avec les mains que j'ai pas là #from:malo
+- 1: je t'ouvrirais bien, mais j'ai le bras un peu court pour ça #from:malo
 - else: courage. moi une fois j'ai attendu un canapé trois jours #from:malo
 }
 -> DONE
@@ -97,7 +94,7 @@ yo. la clé existe, c'est déjà ça #from:malo
 
 === jeanne_0
 Bonsoir. La clé n'est pas perdue, elle est rangée. #from:jeanne
-À {heure_jeanne}, j'ai mis la clé dans la sacoche du vélo. Au concert de la cour, le rappel commençait. #from:jeanne #phrase:HJ
+À {heure_jeanne}, j'ai mis la clé dans la sacoche du vélo. Dans la cour, les musiciens attaquaient le rappel. #from:jeanne #phrase:HJ
 -> DONE
 
 === jeanne_1
@@ -224,7 +221,7 @@ Si tu dois aller quelque part, c'est maintenant.
 === fil_malo
 * [Il est quelle heure chez toi ? #cost:1 #do:reply:malo #key:malo_heure]
   Il est quelle heure chez toi ? #from:moi
-  pareil que toi, je t'écris de l'ordi. mon tél charge dans la salle de bains #from:malo
+  comme toi. là je suis sur l'ordi, mon tél charge dans la salle de bains #from:malo
   { saveur:
   - 0: il a ses habitudes, je pose pas de questions #from:malo
   - 1: c'est la seule prise qui veut bien de lui #from:malo
@@ -232,7 +229,7 @@ Si tu dois aller quelque part, c'est maintenant.
   }
 * [Tu l'as trouvée où, la clé ? #cost:1 #do:reply:malo #key:malo_trouvee]
   Tu l'as trouvée où, la clé ? #from:moi
-  sur la porte, quelqu'un venait d'ouvrir. elle pendait là comme un jambon #from:malo
+  sur la porte. elle pendait là comme un jambon #from:malo
   { saveur:
   - 0: je l'ai prise avec respect #from:malo
   - 1: chez nous c'est portes ouvertes #from:malo
@@ -260,7 +257,7 @@ voilà, ton envoi est parti. maintenant va chercher cette clé #from:malo
 === fil_jeanne
 * [Il est quelle heure chez toi ? #cost:1 #do:reply:jeanne #key:jeanne_heure]
   Il est quelle heure chez toi ? #from:moi
-  La même que toi, dit l'ordinateur. Mon téléphone charge dans le couloir. #from:jeanne
+  Celle de mon ordinateur, et il est sérieux. Mon téléphone charge dans le couloir. #from:jeanne
   { saveur:
   - 0: C'est sa place. Il le sait. #from:jeanne
   - 1: Pas d'écran au lit. C'est affiché. #from:jeanne
@@ -268,7 +265,7 @@ voilà, ton envoi est parti. maintenant va chercher cette clé #from:malo
   }
 * [Tu l'as trouvée où, la clé ? #cost:1 #do:reply:jeanne #key:jeanne_trouvee]
   Tu l'as trouvée où, la clé ? #from:moi
-  Sur la porte, côté palier. Quelqu'un venait d'ouvrir. #from:jeanne
+  Sur la porte, côté palier. À la vue de tous. #from:jeanne
   { saveur:
   - 0: J'ai rédigé une note. Elle fait deux pages. #from:jeanne
   - 1: Avec des miettes dessous. J'enquête. #from:jeanne
@@ -295,7 +292,7 @@ C'était ton seul envoi. Il te reste une clé à trouver. #from:jeanne
 === fil_idriss
 * [Il est quelle heure chez toi ? #cost:1 #do:reply:idriss #key:idriss_heure]
   Il est quelle heure chez toi ? #from:moi
-  La même que toi, dit l'ordinateur de ma sœur. Mon téléphone charge à l'étage. #from:idriss
+  Tard, dit l'ordinateur de ma sœur. Mon téléphone dort à l'étage, sur son chargeur. #from:idriss
   { saveur:
   - 0: Il avait besoin d'être seul. #from:idriss
   - 1: Je l'entends vibrer. Il rêve. #from:idriss
@@ -303,7 +300,7 @@ C'était ton seul envoi. Il te reste une clé à trouver. #from:jeanne
   }
 * [Tu l'as trouvée où, la clé ? #cost:1 #do:reply:idriss #key:idriss_trouvee]
   Tu l'as trouvée où, la clé ? #from:moi
-  Sur la porte. Quelqu'un venait d'ouvrir, elle se balançait encore. #from:idriss
+  Sur la porte. Elle se balançait encore un peu. #from:idriss
   { saveur:
   - 0: C'était assez beau. #from:idriss
   - 1: Je l'ai laissée finir. #from:idriss
@@ -363,7 +360,7 @@ Tu ouvres la photo de Malo.
 
 === check_cour
 Tu agrandis la photo de Jeanne.
-Affiche du concert de ce soir : début {concert_debut}, {concert_morceaux} morceaux de dix minutes, enchaînés, puis le rappel. Au feutre : « Commencé pile. Un seul rappel. » #fact:affiche
+Affiche du concert de ce soir : début {concert_debut}, {concert_morceaux} morceaux de {concert_minutes} minutes, enchaînés, puis le rappel. Au feutre : « Commencé pile. Un seul rappel. » #fact:affiche
 { e_OJ == "odd":
   Au-dessus de la cour, ce soir, l'horloge de l'église marque quatre heures dix. Jeanne a noté dessous : « Arrêtée depuis Pâques. » #fact:horloge
 - else:
@@ -393,7 +390,7 @@ Laverie, ce soir : une seule machine a tourné, celle d'Idriss. Lancée à {mach
 
 === check_tram
 Tu ouvres les horaires du tram.
-Tram de ta rue, sens unique, ce soir : un premier à {tram_debut}, puis {tram_autres} autres, un toutes les {tram_ecart} minutes, et c'est tout. Tous à l'heure. #fact:tram
+Tram de ta rue, sens unique, ce soir : un premier à {tram_debut}, le dernier {tram_duree} après, et plus rien ensuite. Tous à l'heure. #fact:tram
 { saveur:
 - 0: Tarif réduit pour les fantômes, sur présentation du drap. #fact:tarif
 - 1: Les citrouilles voyagent sur les genoux, pas debout. #fact:tarif
@@ -414,14 +411,14 @@ Et moi, j'ai ça. {fait_cite} #from:moi
 
 === esquive_HM
 { saveur:
-- 0: bouge pas, je vais voir mon tél. ah ouais. il est pas à l'heure du tout, et il a même pas l'air gêné #from:malo
-- else: attends, je vais le chercher. bon. mauvaise heure. je l'ai regardé longtemps, il a soutenu mon regard #from:malo
+- 0: bouge pas, je vais voir mon tél. ah ouais. il a pas la bonne heure, et il a même pas l'air gêné #from:malo
+- else: attends, je vais le chercher. bon. il a pas la bonne heure. je l'ai regardé longtemps, il a soutenu mon regard #from:malo
 }
 -> DONE
 
 === esquive_HJ
 { saveur:
-- 0: Je vais vérifier. Voilà. Mon téléphone n'est pas à l'heure. Il sera convoqué demain. #from:jeanne
+- 0: Je vais vérifier. Voilà. Mon téléphone n'a pas la bonne heure. Il sera convoqué demain. #from:jeanne
 - else: Un instant, je me lève. C'est exact, il n'a pas la bonne heure. Et je lui confiais mes réveils. #from:jeanne
 }
 -> DONE
@@ -429,7 +426,7 @@ Et moi, j'ai ça. {fait_cite} #from:moi
 === esquive_HI
 { saveur:
 - 0: Je monte voir. Tu as raison, mon téléphone n'a pas la bonne heure. On va en parler, lui et moi. #from:idriss
-- else: Je reviens de l'étage. Mon téléphone vit dans une autre heure que nous. Ça m'a un peu ému. #from:idriss
+- else: Je reviens de l'étage. Mon téléphone n'a pas la bonne heure. Il ne m'avait rien dit. Ça m'a un peu ému. #from:idriss
 }
 -> DONE
 
@@ -514,7 +511,7 @@ Tu ouvres ta porte. Ton téléphone affiche encore 1 %.
 // Bonne cachette, sans avoir trouvé le téléphone.
 === fin_hasard
 La clé est là. Tu rentres, et ton téléphone affiche encore 1 %.
-Un des trois téléphones n'était pas à l'heure. Tu ne sais pas lequel.
+Un des trois téléphones n'avait pas la bonne heure. Tu n'as pas pu vérifier lequel.
 Demain, quelqu'un arrivera une heure trop tôt, ou trop tard, et ce sera un peu ta faute.
 -> DONE
 

@@ -69,7 +69,7 @@ describe('the ends of the flat', () => {
   })
 
   it('the right place by luck: home without knowing whose phone', () => {
-    expect(leave(start(), 'idriss')).toMatchObject({ ending: 'hasard', told: expect.stringContaining('Tu ne sais pas lequel') })
+    expect(leave(start(), 'idriss')).toMatchObject({ ending: 'hasard', told: expect.stringContaining('pu vérifier lequel') })
   })
 
   it('the wrong place, even with the phone found: a scene there', () => {

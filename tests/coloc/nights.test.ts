@@ -3,7 +3,7 @@ import { coloc } from '../../src/episodes/coloc'
 import { PHRASES } from '../../src/episodes/coloc/nights'
 import type { Contact, Night, WeightedNight } from '../../src/episodes/types'
 import { answerTo } from '../../src/game/rules'
-import { announcedOf, eventOf, minutesOf, realOf } from './hours'
+import { announcedOf, eventOf, minutesOf, realOf, startOf } from './hours'
 
 const NIGHTS = coloc.allNights()
 const CONTACTS = coloc.contacts.map(({ id }) => id)
@@ -32,7 +32,7 @@ function given(show: (night: Night, who: Contact) => string | number, is: (night
 const isWrong = (night: Night, who: Contact) => ownerOf(night) === who
 /** Everything a fact about an hour says. */
 const factOf = ({ values = {} }: Night, who: Contact) =>
-  ({ malo: [values.tram_debut, values.tram_autres, values.tram_ecart], jeanne: [values.concert_debut, values.concert_morceaux],
+  ({ malo: [values.tram_debut, values.tram_duree], jeanne: [values.concert_debut, values.concert_morceaux, values.concert_minutes],
     idriss: [values.machine_debut, values.machine_duree] })[who]!.join(' ')
 
 describe('the nights of the flat', () => {
@@ -127,14 +127,31 @@ describe('the event of each', () => {
     }
   })
 
-  it('started before the hour announced, even a wrong one: nothing shows before the sum', () => {
+  it('started before the hour announced, even a wrong one, and after 17:00: nothing shows before the sum', () => {
     for (const night of NIGHTS) {
       for (const who of CONTACTS) {
-        const start = minutesOf(/\d\d:\d\d/.exec(factOf(night, who))![0])
-        expect(announcedOf(night, who) - start).toBeGreaterThanOrEqual(20)
-        expect(eventOf(night, who) - start).toBeLessThanOrEqual(125)
+        expect(announcedOf(night, who) - startOf(night, who)).toBeGreaterThanOrEqual(20)
+        expect(startOf(night, who)).toBeGreaterThanOrEqual(minutesOf('17:00'))
       }
     }
+  })
+
+  it('started about as long before a wrong hour as before a right one', () => {
+    const gaps = { right: [] as number[], behind: [] as number[], ahead: [] as number[] }
+    for (const night of NIGHTS) {
+      for (const who of CONTACTS) {
+        gaps[isWrong(night, who) ? (isBehind(night) ? 'behind' : 'ahead') : 'right'].push(announcedOf(night, who) - startOf(night, who))
+      }
+    }
+    const [least, most] = [Math.min(...new Set(gaps.right)), Math.max(...new Set(gaps.right))]
+    expect([least, most]).toEqual([80, 182])
+    for (const list of [gaps.behind, gaps.ahead]) {
+      const hidden = list.filter((gap) => gap >= least && gap <= most).length / list.length
+      expect(hidden).toBeGreaterThan(0.35)
+    }
+    // Most of what a right phone shows, a wrong one shows too.
+    const wrong = new Set([...gaps.behind, ...gaps.ahead].map((gap) => Math.round(gap / 10)))
+    expect(gaps.right.filter((gap) => wrong.has(Math.round(gap / 10))).length / gaps.right.length).toBeGreaterThan(0.7)
   })
 
   it('is told in the same words whenever it falls at the same time: its length says nothing more', () => {
