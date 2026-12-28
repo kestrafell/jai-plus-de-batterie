@@ -49,7 +49,7 @@ Il est 23:47, à la sortie d'une fête de campus. Une seconde réelle vaut cinq 
 À chaque partie, le jeu tire l'une des deux à pile ou face. Les premiers messages sont identiques et ne contiennent aucun indice.
 
 - **Vérité A :** Léo est bien Léo. « Inès » est un robot. À l'arrêt, un faux VTC réclame 4,90 € de réservation.
-- **Vérité B :** quelqu'un a volé le téléphone de Léo et écrit à sa place. Au parking, il n'y a personne, juste un message : « envoie 4,90 € pour la barrière ». Inès est réelle, et le N4 circule.
+- **Vérité B :** quelqu'un a volé le téléphone de Léo et écrit à sa place. Au parking, il n'y a personne, juste un papier sur la barrière : « 4,90 € pour ouvrir ». Inès est réelle, et le N4 circule.
 
 ### Les cinq vérifications
 

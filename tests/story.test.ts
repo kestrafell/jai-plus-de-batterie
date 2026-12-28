@@ -159,6 +159,8 @@ describe('across the two truths', () => {
     const scam = (truth: Truth) => texts(new Story({ truth, wrong: 'hist' }).play('fin_arnaque')).join(' ')
     expect(scam('A')).toMatch(/arrêt.*4,90 €/)
     expect(scam('B')).toMatch(/parking.*4,90 €/)
+    // The phone may be out by then, so nothing can arrive on it.
+    expect(scam('B')).not.toMatch(/message/i)
   })
 })
 

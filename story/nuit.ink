@@ -297,7 +297,7 @@ La carte charge. Le campus apparaît, puis le point de Léo.
   Tu paies. Il y va. Sans toi.
 - else:
   Au parking, personne. Pas de Léo, pas de sœur, pas de voiture.
-  Un message : « envoie 4,90 € pour la barrière ».
+  Un papier sur la barrière : « 4,90 € pour ouvrir ».
   Tu paies. La barrière était déjà ouverte.
 }
 -> DONE
@@ -307,7 +307,7 @@ La carte charge. Le campus apparaît, puis le point de Léo.
   Léo est en bas, près d'un poteau, avec un cornet de frites froides.
   Il t'en tend une. « T'as mis du temps. » Dans la voiture, sa sœur soupire.
 - else:
-  Il y a bien un banc mouillé. Il y a bien une Inès, qui t'a gardé le côté sec.
+  Il y a un banc, mouillé. Il y a bien une Inès, qui t'a gardé le côté sec.
   Le N4 arrive. {nuit_0:Nuit+ avait raison, il va devenir insupportable.}
 }
 Tu rentres. Ton téléphone affiche encore 1 %.
