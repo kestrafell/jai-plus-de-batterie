@@ -176,7 +176,7 @@ L'approche Web a été acceptée dans la conversation le 28 décembre 2026.
 - Le code contient l'horloge, la batterie, l'arrivée des messages et l'interface.
 - Site statique, jouable hors connexion après le premier chargement.
 - Les fins vues et les réglages restent dans le navigateur.
-- Code sous MIT, textes et sons sous CC BY-SA 4.0 ou CC0.
+- Tout le jeu (code, textes, dessins, sons) sous GNU GPL, version 3 ou ultérieure, à la demande de l'auteur.
 
 **Laissé au constructeur**
 - Outils, organisation des fichiers, avec ou sans framework.

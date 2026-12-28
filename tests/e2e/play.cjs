@@ -29,7 +29,7 @@ test('the licences are one tap away, and Back returns to the entry', async (page
   await open(page)
   await page.getByRole('link', { name: 'Licences' }).click()
   await page.waitForURL(/licences\.txt$/)
-  assert.match(await text(page), /Bouge pas, code.*Patrick Hand, la police de ce jeu/)
+  assert.match(await text(page), /GPL-3\.0-or-later.*Patrick Hand, la police de ce jeu/)
   assert.equal(await page.evaluate(() => document.characterSet), 'UTF-8')
   await travel(page, 'goBack')
   await onEntry(page)

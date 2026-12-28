@@ -203,9 +203,10 @@ La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et
 
 ## Licences
 
-- Code, sons compris (le code les produit) : MIT, voir `LICENSE-CODE`.
-- Dossier `story/` et tous les textes du jeu : [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr), voir `LICENSE-CONTENT`.
+- Tout le jeu (code, histoire, textes, dessins et sons) est sous [licence GNU GPL](https://www.gnu.org/licenses/gpl-3.0.html), version 3 ou ultérieure. L'avis est dans `COPYRIGHT`, le texte complet dans `LICENSE`.
+- `node tools/onefile.cjs dist bouge-pas.html` fait tenir le jeu construit dans un seul fichier, licences comprises.
+- Qui distribue le jeu construit doit aussi donner accès à ses sources : mettre en ligne le projet, ou son archive, à côté du jeu.
 - Le jeu inclut [inkjs](https://github.com/y-lohse/inkjs), sous licence MIT, © 2017 inkle Ltd. et les contributeurs d'inkjs.
 - Le jeu inclut la police [Patrick Hand](https://fontsource.org/fonts/patrick-hand), sous licence SIL Open Font License 1.1.
 
-La construction copie ces quatre licences dans `dist/licences.txt`. La page d'accueil y mène : laisser ce fichier en ligne avec le jeu.
+La construction copie l'avis et ces trois licences dans `dist/licences.txt`. La page d'accueil y mène : laisser ce fichier en ligne avec le jeu.

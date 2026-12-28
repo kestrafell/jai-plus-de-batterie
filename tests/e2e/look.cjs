@@ -27,6 +27,7 @@ test('the font comes with the game and is used', async (page) => {
   assert.ok(await page.evaluate(() => [...document.fonts].some(({ family, status }) => /^"?Patrick Hand"?$/.test(family) && status === 'loaded')))
   const licences = await page.evaluate(() => fetch('licences.txt').then((answer) => answer.text()))
   assert.match(licences, /Patrick Hand[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/)
+  assert.match(licences, /GPL-3\.0-or-later[\s\S]*GNU GENERAL PUBLIC LICENSE\s+Version 3/)
 })
 
 test('Éco has no drawing, no colour and not the font of the comic', async (page) => {

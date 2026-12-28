@@ -445,7 +445,7 @@ testReturning('after one visit, the game starts at once and plays without a netw
   await page.goto(site.url)
   await page.getByRole('link', { name: 'Licences' }).click()
   await page.waitForURL(/licences\.txt$/)
-  assert.match(await text(page), /Bouge pas, code/)
+  assert.match(await text(page), /GPL-3\.0-or-later/)
   await page.goBack()
   await onEntry(page)
 })

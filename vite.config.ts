@@ -19,8 +19,8 @@ function offline(): Plugin {
     },
     writeBundle() {
       const licences: [string, string][] = [
-        ['Bouge pas, code', 'LICENSE-CODE'],
-        ['Bouge pas, textes', 'LICENSE-CONTENT'],
+        ['Bouge pas', 'COPYRIGHT'],
+        ['La licence de Bouge pas, GPL version 3', 'LICENSE'],
         ['inkjs, inclus dans ce jeu', 'node_modules/inkjs/LICENSE.md'],
         ['Patrick Hand, la police de ce jeu', 'node_modules/@fontsource/patrick-hand/LICENSE'],
       ]
