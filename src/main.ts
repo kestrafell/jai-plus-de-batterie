@@ -5,6 +5,7 @@ import type { Line } from './story/story'
 import { button, h, ignoreDoubleTaps, setText } from './ui/dom'
 import { endScreen } from './ui/end'
 import { entryScreen } from './ui/entry'
+import { trackHistory } from './ui/history'
 import { lockScreen } from './ui/lock'
 import { mapScreen } from './ui/map'
 import { applySettings, loadSettings, saveSettings } from './ui/settings'
@@ -19,10 +20,21 @@ const app = document.getElementById('app')!
 const settings = loadSettings()
 applySettings(settings)
 ignoreDoubleTaps(app)
+
+/** The game being played, if any. */
+let current: { show(screen: ScreenId): void; stop(): void } | null = null
 showEntry()
+const places = trackHistory({
+  onEntry() {
+    current?.stop()
+    showEntry()
+    app.querySelector('h1')!.focus()
+  },
+  onScreen: (screen) => current?.show(screen),
+})
 
 function showEntry(): void {
-  app.replaceChildren(entryScreen(settings, play))
+  app.replaceChildren(entryScreen(settings, () => places.start(play)))
   scrollTo(0, 0)
 }
 
@@ -37,12 +49,14 @@ function play(): void {
   const session = new Session(forcedNight() ?? drawNight(Math.random), settings.timed)
   const actions = {
     act(key: string) {
+      const before = view
       acting = true
       session.act(key)
       acting = false
+      return view !== before
     },
     toggleEco: () => session.toggleEco(),
-    go,
+    go: (next: ScreenId) => (next === 'lock' ? places.back() : places.open(next)),
   }
   const screens: Record<ScreenId, Screen> = {
     lock: lockScreen(actions),
@@ -54,7 +68,7 @@ function play(): void {
   const clock = h('span', { class: 'clock' })
   const level = h('i', { class: 'level' })
   const reserve = h('div', { class: 'reserve', role: 'img' }, level)
-  const banner = button({ class: 'banner' }, () => go(bannerScreen))
+  const banner = button({ class: 'banner' }, () => actions.go(bannerScreen))
   const batteryAlert = h('p', { class: 'sr-only', role: 'status' })
   const announcer = h('div', { class: 'sr-only', role: 'log', 'aria-label': 'Nouveaux messages', 'data-announcer': '' })
   const phone = h('div', { class: 'phone' },
@@ -77,7 +91,7 @@ function play(): void {
   render()
   app.replaceChildren(phone)
   scrollTo(0, 0)
-  go('lock')
+  show('lock')
 
   let last = performance.now()
   const timer = setInterval(() => {
@@ -105,9 +119,11 @@ function play(): void {
     const focused = document.activeElement
     receive()
     render()
-    if (mapOpened) go('map')
+    if (mapOpened) actions.go('map')
     else if (focused instanceof HTMLElement && focused !== document.body && !isShown(focused)) screens[screen].dock.focus()
   })
+
+  current = { show, stop }
 
   function threadIds(): ThreadId[] {
     return Object.keys(view.threads) as ThreadId[]
@@ -123,8 +139,8 @@ function play(): void {
     const left = Math.floor(state.battery)
     level.style.width = `${left}%`
     reserve.setAttribute('aria-label', `Réserve\u00a0: ${left} sur 100`)
-    const crossed = BATTERY_ALERTS.filter((alert) => battery > alert && state.battery <= alert)
-    if (crossed.length > 0) setText(batteryAlert, `Réserve sous ${Math.min(...crossed)}. Il reste ${left}.`)
+    const crossed = BATTERY_ALERTS.some((alert) => battery > alert && state.battery <= alert)
+    if (crossed) setText(batteryAlert, `Batterie : il reste ${left} sur 100.`)
     battery = state.battery
     screens[screen].update(view, unread)
   }
@@ -156,11 +172,13 @@ function play(): void {
       h('span', { class: 'banner-new' }, 'Nouveau'), ' ',
       h('b', {}, senderOf(message)), ' ',
       h('span', { class: 'banner-text' }, message.text))
-    screens[screen].element.querySelector('.top')?.after(banner)
+    // Moving it would take the focus away from it.
+    const title = screens[screen].element.querySelector('.top')
+    if (title && title.nextElementSibling !== banner) title.after(banner)
     banner.hidden = false
   }
 
-  function go(next: ScreenId): void {
+  function show(next: ScreenId): void {
     const from = screen
     screen = next
     if (next === 'lock' || next === bannerScreen) banner.hidden = true
@@ -170,17 +188,23 @@ function play(): void {
     screens[next].focus(from)
   }
 
-  function finish(): void {
+  function stop(): void {
+    current = null
     clearInterval(timer)
     unsubscribe()
     document.removeEventListener('visibilitychange', onVisibility)
     document.documentElement.removeAttribute('data-eco')
+  }
+
+  function finish(): void {
+    stop()
+    places.end()
     const ending = view.state.ending!
     if (!settings.endings.includes(ending)) {
       settings.endings.push(ending)
       saveSettings(settings)
     }
-    const end = endScreen(view, settings, play, showEntry)
+    const end = endScreen(view, settings, () => places.start(play), places.back)
     app.replaceChildren(end.element)
     scrollTo(0, 0)
     end.focus()

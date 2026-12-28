@@ -91,7 +91,8 @@ function noticeCard(thread: ThreadId & ('nuit' | 'pub'), name: string, actions: 
   return {
     element,
     update(view: View) {
-      element.hidden = view.threads[thread].length === 0
+      // Folded, not hidden: a log must already be there to announce its first line.
+      element.classList.toggle('empty', view.threads[thread].length === 0)
       appendLines(log, view.threads[thread])
       updateOffers(view.options.filter(({ action }) => action.kind === 'open' && action.id.startsWith(`${thread}_`)))
     },

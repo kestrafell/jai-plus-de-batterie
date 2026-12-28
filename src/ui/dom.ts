@@ -101,7 +101,7 @@ const DOUBLE_TAP_PX = 24
 export function ignoreDoubleTaps(root: HTMLElement): void {
   let last: { target: Element; time: number; x: number; y: number } | null = null
   root.addEventListener('click', (event) => {
-    const target = (event.target as Element).closest('button')
+    const target = (event.target as Element).closest('button, summary')
     if (!target) return
     const { timeStamp: time, clientX: x, clientY: y } = event
     // A keyboard click has no position.
@@ -109,6 +109,7 @@ export function ignoreDoubleTaps(root: HTMLElement): void {
     if (last && time - last.time < DOUBLE_TAP_MS && (near || target === last.target)) {
       event.preventDefault()
       event.stopImmediatePropagation()
+      last.time = time
       return
     }
     last = { target, time, x, y }

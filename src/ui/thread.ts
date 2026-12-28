@@ -7,8 +7,10 @@ export type ThreadId = keyof View['threads']
 export type ScreenId = 'lock' | Contact | 'map'
 
 export interface GameActions {
-  act(key: string): void
+  /** Tells whether the action was accepted. */
+  act(key: string): boolean
   toggleEco(): void
+  /** To the lock screen, always one step back in the history. */
   go(screen: ScreenId): void
 }
 
@@ -61,12 +63,12 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
   const replyBox = h('details', { class: 'replies' }, h('summary', {}, 'Répondre'), replies)
   const act = (key: string) => {
     atBottom = true
-    actions.act(key)
+    return actions.act(key)
   }
   const updateChecks = offerList(checks, 'check', act)
   const updateReplies = offerList(replies, 'reply', (key) => {
-    replyBox.open = false
-    act(key)
+    // A refused reply stays in sight, with its reason.
+    if (act(key)) replyBox.open = false
   })
   const updateLeave = offerList(leave, 'leave', act)
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },

@@ -17,7 +17,7 @@ export function entryScreen(settings: Settings, onPlay: () => void): HTMLElement
 
   return h('div', { class: 'page entry' },
     h('header', { class: 'shelter' },
-      h('h1', { class: 'display' }, h('span', { class: 'sr-only' }, 'Bouge pas'), dotMatrix('Bouge\npas', 36)),
+      h('h1', { class: 'display', tabindex: '-1' }, h('span', { class: 'sr-only' }, 'Bouge pas'), dotMatrix('Bouge\npas', 36)),
       h('div', { class: 'street', 'aria-hidden': 'true' }, h('i', { class: 'bench' })),
     ),
     h('p', { class: 'kind' }, 'Un jeu. Environ 3 minutes.'),

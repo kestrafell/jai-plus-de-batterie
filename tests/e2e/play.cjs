@@ -30,6 +30,17 @@ const reserve = async (page) => {
 }
 const ending = (page) => page.getByRole('heading', { level: 1 }).textContent()
 const text = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ')
+const focused = (page) => page.evaluate(() => {
+  const { tagName, textContent } = document.activeElement
+  return tagName === 'BODY' ? 'BODY' : textContent.replace(/\s+/g, ' ').trim()
+})
+const onEntry = (page) => button(page, 'Jouer').waitFor()
+const onLock = (page) => button(page, /^Léo/).waitFor()
+/** Lets the browser finish what a Back or a Forward started. */
+const travel = async (page, direction) => {
+  await page[direction]()
+  await page.waitForTimeout(150)
+}
 const setVisibility = (page, state) => page.evaluate((value) => {
   Object.defineProperty(document, 'visibilityState', { value, configurable: true })
   Object.defineProperty(document, 'hidden', { value: value === 'hidden', configurable: true })
@@ -189,7 +200,7 @@ test('ticks keep focus and old messages; new messages are announced', async (pag
   await wait(page, 38)
   assert.equal(await log.locator('[data-kept]').count(), 1)
   assert.equal(await log.getByText("T'as écouté mon vocal").count(), 1)
-  assert.match(await page.evaluate(() => document.activeElement.textContent), /Appeler Léo/)
+  assert.match(await focused(page), /Appeler Léo/)
   // Inès wrote elsewhere: announced, and shown as a way to her thread.
   assert.equal(await page.locator('[data-announcer]').getByText(/arrêt observatoire/).count(), 1)
   await press(page, /^Nouveau/)
@@ -207,6 +218,61 @@ test('ticks keep focus and old messages; new messages are announced', async (pag
   assert.equal(await focusedGroup(), 'Actions')
 })
 
+test('a double tap on « Répondre » sends nothing', async (page) => {
+  await start(page, '?nuit=A-hist')
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  const before = await reserve(page)
+  const box = await page.locator('summary:visible').boundingBox()
+  await page.mouse.dblclick(box.x + 60, box.y + box.height / 2)
+  await settle(page)
+  assert.ok(before - await reserve(page) <= 1)
+  assert.doesNotMatch(await page.getByRole('log', { name: /Léo/ }).innerText(), /Toi/)
+})
+
+test('a refused reply keeps the list open, its reason and the focus', async (page) => {
+  await open(page, '?nuit=A-hist')
+  await page.getByLabel(/Sans limite de temps/).check()
+  await button(page, 'Jouer').click()
+  await press(page, /Ouvrir la carte/)
+  await press(page, 'Retour')
+  await press(page, /^Léo/)
+  for (const name of [/Appeler Léo/, /vocal de Léo/, /historique de Léo/]) await press(page, name)
+  await page.locator('summary:visible').click()
+  await settle(page)
+  await press(page, /T'es où exactement/)
+  await page.locator('summary:visible').click()
+  await settle(page)
+  await press(page, /Attends-moi/)
+  const refused = button(page, /T'es pas Léo/)
+  await page.locator('summary:visible').click()
+  await settle(page)
+  assert.equal(await reserve(page), 2)
+  await refused.click({ force: true })
+  assert.equal(await reserve(page), 2)
+  assert.ok(await refused.getByText('Pas assez de batterie').isVisible())
+  assert.match(await focused(page), /T'es pas Léo/)
+})
+
+test('a new message keeps the focus on the banner', async (page) => {
+  await start(page, '?nuit=A-hist')
+  await press(page, /^Léo/)
+  await wait(page, 10)
+  await button(page, /^Nouveau/).focus()
+  await wait(page, 16)
+  assert.match(await focused(page), /^Nouveau.*le N4 circule/)
+})
+
+test('the first notices land in a log that was already there', async (page) => {
+  await start(page, '?nuit=A-hist')
+  for (const name of ['Nuit+', 'Publicité']) {
+    assert.equal(await page.getByRole('log', { name, exact: true }).count(), 1, name)
+  }
+  await wait(page, 26)
+  assert.equal(await page.getByRole('log', { name: 'Nuit+' }).getByText(/le N4 circule/).count(), 1)
+  assert.equal(await page.locator('[data-announcer]').getByText(/le N4 circule/).count(), 0, 'announced twice')
+})
+
 test('low battery is announced at 50, 25 and 10 only', async (page) => {
   await start(page, '?nuit=A-hist')
   await page.evaluate(() => {
@@ -221,17 +287,140 @@ test('low battery is announced at 50, 25 and 10 only', async (page) => {
   await press(page, /vocal de Léo/)
   await wait(page, 130)
   const said = await page.evaluate(() => window.said)
-  assert.equal(said.length, 3, said.join(' | '))
-  assert.match(said[0], /50/)
-  assert.match(said[1], /25/)
-  assert.match(said[2], /10/)
+  assert.deepEqual(said.map((words) => Number(/\d+/.exec(words)[0])), [49, 24, 9], said.join(' | '))
 })
 
-test('an unknown night is ignored', async (page) => {
-  await start(page, '?nuit=C-rien')
+test('the announcement is true when the reserve is exactly at the threshold', async (page) => {
+  await open(page, '?nuit=A-hist')
+  await page.getByLabel(/Sans limite de temps/).check()
+  await button(page, 'Jouer').click()
   await press(page, /^Léo/)
-  await press(page, /historique de Léo/)
-  assert.match(await text(page), /Tu remontes/)
+  await press(page, /vocal de Léo/)
+  assert.equal(await reserve(page), 50)
+  assert.equal((await page.getByRole('status').textContent()).replace(/\s/g, ' '), 'Batterie : il reste 50 sur 100.')
+})
+
+for (const night of ['A-rien', 'C-hist', 'A-hist-photo', 'a-hist']) test(`an unknown night is ignored: ${night}`, async (page) => {
+  // The draw is then the only source: 0.99 gives truth B and a wrong call.
+  await page.addInitScript(() => { Math.random = () => 0.99 })
+  await start(page, `?nuit=${night}`)
+  await wait(page, 10)
+  await press(page, /^Inès/)
+  await press(page, /Aller à l'arrêt/)
+  assert.equal(await ending(page), 'Rentré')
+  assert.match(await page.getByRole('listitem').filter({ hasText: 'Fausse' }).innerText(), /L'appel/)
+})
+
+test('a second game runs on one clock, from the start', async (page) => {
+  await page.addInitScript(() => {
+    const { setInterval: set, clearInterval: clear } = window
+    window.timers = new Set()
+    window.setInterval = (...args) => { const id = set(...args); window.timers.add(id); return id }
+    window.clearInterval = (id) => { window.timers.delete(id); clear(id) }
+  })
+  await start(page, '?nuit=B-hist')
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  assert.equal(await page.evaluate(() => window.timers.size), 0)
+  await button(page, 'Rejouer').click()
+  await onLock(page)
+  await wait(page, 10)
+  assert.equal(await reserve(page), 96)
+  assert.equal(await page.evaluate(() => window.timers.size), 1)
+})
+
+test('« Accueil et réglages » leads to the entry heading', async (page) => {
+  await start(page, '?nuit=B-hist')
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  await press(page, 'Accueil et réglages')
+  await onEntry(page)
+  assert.equal(await focused(page), 'Bouge pas')
+})
+
+test('Back goes from a thread or the map to the same lock screen, then to the entry', async (page) => {
+  await start(page, '?nuit=A-hist')
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  await press(page, /vocal de Léo/)
+  const before = await reserve(page)
+  await travel(page, 'goBack')
+  await onLock(page)
+  assert.equal(await reserve(page), before)
+  await press(page, /Ouvrir la carte/)
+  await travel(page, 'goBack')
+  await button(page, /Revoir la carte/).waitFor()
+  await travel(page, 'goBack')
+  await onEntry(page)
+  // The abandoned game neither comes back nor ends on its own.
+  await travel(page, 'goForward')
+  await onEntry(page)
+  await wait(page, 310)
+  await onEntry(page)
+  await button(page, 'Jouer').click()
+  await onLock(page)
+  await wait(page, 10)
+  assert.equal(await reserve(page), 96)
+})
+
+test('« Retour » leaves no entries behind', async (page) => {
+  await start(page, '?nuit=A-hist')
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  const length = await page.evaluate(() => history.length)
+  for (const name of [/^Inès/, /^Léo/, /^Inès/]) {
+    await press(page, 'Retour')
+    await press(page, name)
+  }
+  assert.equal(await page.evaluate(() => history.length), length)
+  // The banner goes from one thread to the other: still one step from the lock screen.
+  await wait(page, 36)
+  await press(page, /^Nouveau.*Léo/)
+  await button(page, 'Retour').dblclick()
+  await page.waitForTimeout(150)
+  await onLock(page)
+  await travel(page, 'goBack')
+  await onEntry(page)
+})
+
+test('Back from the end goes to the entry, and Forward revives nothing', async (page) => {
+  await start(page, '?nuit=B-hist')
+  await wait(page, 10)
+  await press(page, /^Léo/)
+  await press(page, /Aller au parking/)
+  await page.waitForTimeout(150)
+  assert.equal(await ending(page), 'Arnaqué')
+  await travel(page, 'goForward')
+  assert.equal(await ending(page), 'Arnaqué')
+  await press(page, 'Rejouer')
+  await onLock(page)
+  await travel(page, 'goForward')
+  await onLock(page)
+  await wait(page, 10)
+  await press(page, /^Inès/)
+  await press(page, /Aller à l'arrêt/)
+  await page.waitForTimeout(150)
+  assert.equal(await ending(page), 'Rentré')
+  await travel(page, 'goBack')
+  await onEntry(page)
+  await travel(page, 'goForward')
+  await onEntry(page)
+})
+
+test('a reload in a thread starts over with a clean history', async (page) => {
+  await start(page, '?nuit=A-hist')
+  await press(page, /^Léo/)
+  await page.reload()
+  await page.waitForTimeout(150)
+  await onEntry(page)
+  await travel(page, 'goForward')
+  await onEntry(page)
+  await button(page, 'Jouer').click()
+  await onLock(page)
+  await travel(page, 'goBack')
+  await onEntry(page)
 })
 
 async function main() {
