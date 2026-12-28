@@ -2,7 +2,7 @@ import type { Contact, PointId } from '../game/rules'
 import type { View } from '../game/session'
 import type { Line } from '../story/story'
 import { portrait } from './art'
-import { button, h, offerList, pricedButton, type Offer } from './dom'
+import { button, cueMore, h, offerList, pricedButton, type Offer } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
 
 export type ThreadId = keyof View['threads']
@@ -52,6 +52,7 @@ export function senderOf({ from, text }: Line): string {
 const ABOVE_NEW = 8
 /** What a contact writes when accused: the answer, then the closing line. */
 const ANSWER_LINES = 2
+const SAFE_RETURN_MS = 1000
 
 const isContact = (from: Line['from']): from is Contact => from === 'leo' || from === 'ines'
 
@@ -107,13 +108,7 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
   const replyList = h('div', { class: 'reply-list' }, replies)
   const replyBox = h('details', { class: 'replies' }, h('summary', {}, 'Répondre'),
     h('div', { class: 'reply-window' }, replyList))
-  const showMore = () => {
-    const left = replyList.scrollHeight - replyList.scrollTop - replyList.clientHeight
-    replyBox.classList.toggle('more', left > 4)
-  }
-  replyList.addEventListener('scroll', showMore)
-  new ResizeObserver(showMore).observe(replyList)
-  new ResizeObserver(showMore).observe(replies)
+  cueMore(replyList, replyBox)
   let acting = false
   const act = (key: string) => {
     acting = true
@@ -126,7 +121,12 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
     // A refused reply stays in sight, with its reason.
     if (act(key)) replyBox.open = false
   })
-  const updateLeave = offerList(leave, 'leave', act)
+  /** When the player came back from the accusation. */
+  let returned = -Infinity
+  const updateLeave = offerList(leave, 'leave', (key) => {
+    // The departure is where « Envoyer » was: one tap too many must not end the night.
+    if (performance.now() - returned >= SAFE_RETURN_MS) act(key)
+  })
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
     checks, replyBox, accuse.element, leave, noLeave)
 
@@ -195,6 +195,7 @@ export function threadScreen(who: Contact, actions: GameActions): Screen {
     reads: [who],
     focus(from) {
       const back = parentOf(from) === who
+      if (back) returned = performance.now()
       // After an accusation, the button is of no more use: the reading starts again from the top.
       if (back && accuse.element.getAttribute('aria-disabled') !== 'true') accuse.element.focus()
       else heading.focus()

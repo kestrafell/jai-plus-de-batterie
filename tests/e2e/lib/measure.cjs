@@ -52,26 +52,48 @@ function installMeasures() {
     return texts
   }
 
-  /** The colours behind an SVG text: what is painted last at each point under it, or the drawing's background. */
-  const behindSvgText = (text) => {
+  const SHAPES = 'path, rect, circle, ellipse'
+  /** The box of the ink, in the units of the text: without the empty room that a line keeps above and below. */
+  const inkBox = (text) => {
+    const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(text)
+    pixel.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`
+    const ink = pixel.measureText(text.textContent)
+    const { x, y } = text.getStartPositionOfChar(0)
+    return { left: x, right: x + text.getComputedTextLength(), top: y - ink.actualBoundingBoxAscent, bottom: y + ink.actualBoundingBoxDescent }
+  }
+
+  /** The lowest contrast of an SVG text: at each point, with what is painted below it, then over it. */
+  const svgTextRatio = (text) => {
     const svg = text.ownerSVGElement
-    const box = text.getBoundingClientRect()
-    const ground = background(svg)
+    const { left, right, top, bottom } = inkBox(text)
+    const toScreen = text.getScreenCTM()
+    const { rgb, alpha } = parse(getComputedStyle(text).fill)
     const points = Array.from({ length: 13 * 5 }, (_, i) => ({
-      at: new DOMPoint(box.left + (box.width * (i % 13)) / 12, box.top + (box.height * Math.floor(i / 13)) / 4),
-      colour: ground,
+      at: new DOMPoint(left + ((right - left) * (i % 13)) / 12, top + ((bottom - top) * Math.floor(i / 13)) / 4).matrixTransform(toScreen),
+      around: background(svg),
+      ink: null,
     }))
-    for (const shape of svg.querySelectorAll('path, rect, circle')) {
-      if (!(shape.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) continue
+    const write = () => {
+      for (const point of points) point.ink ??= over({ rgb, alpha: alpha * opacity(text) }, point.around)
+    }
+    for (const shape of svg.querySelectorAll(SHAPES)) {
+      if (!shape.checkVisibility()) continue
+      if (text.compareDocumentPosition(shape) & Node.DOCUMENT_POSITION_FOLLOWING) write()
       const toShape = shape.getScreenCTM().inverse()
-      const { fill, stroke } = getComputedStyle(shape)
+      const { fill, stroke, fillOpacity, strokeOpacity } = getComputedStyle(shape)
+      const layers = [[fill, fillOpacity, 'isPointInFill'], [stroke, strokeOpacity, 'isPointInStroke']].filter(([paint]) => paint !== 'none')
+        .map(([paint, share, covers]) => ({ colour: { rgb: parse(paint).rgb, alpha: parse(paint).alpha * share * opacity(shape) }, covers }))
       for (const point of points) {
         const inShape = point.at.matrixTransform(toShape)
-        if (fill !== 'none' && shape.isPointInFill(inShape)) point.colour = over(parse(fill), ground)
-        if (stroke !== 'none' && shape.isPointInStroke(inShape)) point.colour = over(parse(stroke), ground)
+        for (const { colour, covers } of layers) {
+          if (!shape[covers](inShape)) continue
+          point.around = over(colour, point.around)
+          if (point.ink) point.ink = over(colour, point.ink)
+        }
       }
     }
-    return points.map(({ colour }) => colour)
+    write()
+    return Math.min(...points.map(({ ink, around }) => ratio(ink, around)))
   }
 
   window.measure = {
@@ -84,7 +106,7 @@ function installMeasures() {
         measured.push({ words, ratio: overPicture(element) ? 0 : Math.min(...behind.map((below) => ratio(over(seen, below), below))) })
       }
       for (const { element, words } of visibleTexts()) {
-        if (element.ownerSVGElement) add(words, element, getComputedStyle(element).fill, behindSvgText(element))
+        if (element.ownerSVGElement) measured.push({ words, ratio: overPicture(element.ownerSVGElement) ? 0 : svgTextRatio(element) })
         else add(words, element, getComputedStyle(element).color, [background(element)])
       }
       for (const element of document.querySelectorAll('body *')) {
@@ -98,7 +120,7 @@ function installMeasures() {
       for (const drawn of document.querySelectorAll('[data-drawn-text]')) {
         if (!drawn.checkVisibility()) continue
         const svg = drawn.ownerSVGElement
-        const others = [...svg.querySelectorAll('path, rect, circle')].filter((shape) => !shape.matches('[data-drawn-text]'))
+        const others = [...svg.querySelectorAll(SHAPES)].filter((shape) => !shape.matches('[data-drawn-text]'))
           .map((shape) => paint(getComputedStyle(shape))).filter((colour) => colour !== 'none')
         const behind = background(svg)
         add('drawn text', drawn, paint(getComputedStyle(drawn)), [behind, ...others.map((colour) => over(parse(colour), behind))])

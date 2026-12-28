@@ -112,6 +112,8 @@ describe('the map', () => {
     for (const plan of PLANS) {
       const words = [...campusMap(plan).matchAll(/<text[^>]*>([^<]*)</g)].map(([, text]) => text)
       expect(words).toEqual(expect.arrayContaining(['Rue du Port', 'Rue des Lilas', 'Parking', 'Bibliothèque', 'Salle des fêtes', 'Toi', 'fermé', plan.leo.time]))
+      // The phrase to check gives a number: the drawing leaves the counting to the player.
+      expect(words.join(' ')).not.toMatch(/-\d|niveau/)
       expect(words.includes('Déplacé')).toBe(plan.stop.movedTo !== null)
     }
   })

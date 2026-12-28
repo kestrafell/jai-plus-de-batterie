@@ -17,7 +17,7 @@ Premier retour de joueur : « Le jeu est joli mais se résout en un rien de temp
 
 ## 2. La règle
 
-Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. Tu ne peux accuser chacun qu'une fois. »
+Page d'entrée : « Deux personnes te disent où aller. L'une ment. Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit. Attention, chacun a aussi un détail bizarre, mais vrai. Tu ne peux les accuser qu'une fois chacun. »
 
 1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si tu poses la question.
 2. **Vérifier.** Quatre sources donnent des faits, sans commentaire.
@@ -113,7 +113,7 @@ L'appel à Léo disparaît : les questions prennent sa place.
 | **Rentré, éteint** | Pareil, avec moins de 15 de batterie | Pareil |
 | **Rentré, sans savoir** (nouvelle) | Bonne personne, sans preuve, avec au moins 15 de batterie | « Tu ne sauras jamais ce qui clochait. » Le mensonge n'est pas dévoilé |
 | **Arnaqué** | Vers le menteur | Qui mentait, sans dire où était la contradiction |
-| **Vu** | Tout le reste | Rien |
+| **Vu** | Tout le reste | Avec preuve : les deux éléments côte à côte, et qui mentait. Sans preuve : rien |
 
 Les quatre dessins de menteurs et de retours resservent. La nouvelle fin reprend la case « Rentré » avec un point d'interrogation dans une bulle.
 

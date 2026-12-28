@@ -9,7 +9,7 @@ Il est 23:47, la fête est finie. Ton téléphone est à 1 %. Deux personnes te 
 1. **Écouter.** Léo et Inès écrivent. Certaines phrases ne viennent que si on pose la question.
 2. **Vérifier.** L'historique, la photo, le vocal et la carte donnent des faits, sans commentaire.
 3. **Accuser.** « Ça ne colle pas » envoie à une personne une de ses phrases et un fait trouvé. Une seule phrase de la nuit est fausse, et un seul fait la contredit. Chacun a aussi un détail bizarre, mais vrai. Une seule accusation par personne.
-4. **Partir.** Il y a cinq fins. Seules « Rentré » et « Rentré, éteint » montrent ce qui ne collait pas.
+4. **Partir.** Il y a cinq fins. La fin montre ce qui ne collait pas quand la preuve est faite, sauf si on a rejoint le menteur.
 
 Le jeu ne dit jamais qu'une preuve est trouvée. Il y a 2 304 nuits, tirées avec la même chance.
 

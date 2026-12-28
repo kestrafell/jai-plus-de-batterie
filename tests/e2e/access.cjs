@@ -287,6 +287,28 @@ for (const eco of [false, true]) test(`contrast: 4.5, and 7 in high contrast, ${
   assert.match(await check('end, with the proof'), /Ce qui ne collait pas.*deux niveaux/)
 })
 
+test('the contrast of a word in a drawing counts what is really painted at its place', async (page) => {
+  await page.addInitScript(installMeasures)
+  await open(page)
+  const ratios = await page.evaluate(() => {
+    const word = '<text x="20" y="40" font-size="20" fill="#000">mot</text>'
+    return Object.fromEntries(Object.entries({
+      plain: word,
+      ellipse: `<ellipse cx="40" cy="35" rx="60" ry="40" fill="#000"/>${word}`,
+      covered: `<rect width="200" height="80" fill="#000"/><rect width="200" height="80" fill="#fff"/>${word}`,
+      // Black at 50 % over white is a grey, over black it stays black.
+      veil: `<rect width="200" height="80" fill="#000" fill-opacity="0.5"/>${word}`,
+      'veil on black': `<rect width="200" height="80" fill="#000"/><rect width="200" height="80" fill="rgb(0 0 0 / 0.5)"/>${word}`,
+      'painted after': `${word}<rect x="25" y="20" width="12" height="30" fill="#fff"/>`,
+      'line under it': `${word}<path d="M0 48H200" stroke="#000" stroke-width="3"/>`,
+    }).map(([name, content]) => {
+      document.body.innerHTML = `<svg width="200" height="80" style="background:#fff">${content}</svg>`
+      return [name, Math.round(measure.contrasts()[0].ratio * 10) / 10]
+    }))
+  })
+  assert.deepEqual(ratios, { plain: 21, ellipse: 1, covered: 21, veil: 5.3, 'veil on black': 1, 'painted after': 1, 'line under it': 21 })
+})
+
 test('the high contrast setting is what the measures switch on', async (page) => {
   await open(page)
   await page.getByLabel(/Contraste élevé/).check()

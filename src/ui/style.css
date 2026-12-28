@@ -473,7 +473,7 @@ legend { padding: 0; font-size: 1.75rem; }
 /* Inside, where the list cannot cut it. */
 .reply:focus-visible { outline-offset: -7px; }
 /* An arrow on the edge, as long as answers are hidden below. */
-.more .reply-window::before {
+.more .reply-window::before, .preview-frame.more::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -486,7 +486,7 @@ legend { padding: 0; font-size: 1.75rem; }
   background: var(--token);
   pointer-events: none;
 }
-.more .reply-window::after {
+.more .reply-window::after, .preview-frame.more::after {
   content: "";
   position: absolute;
   z-index: 1;
@@ -547,6 +547,7 @@ legend { padding: 0; font-size: 1.75rem; }
 }
 .choice:has(:checked) { background: var(--mine); color: var(--mine-text); box-shadow: 4px 5px 0 var(--text); }
 .choice input:checked::before { content: ""; width: 60%; height: 60%; border-radius: 50%; background: var(--text); }
+.preview-frame { position: relative; }
 .preview {
   max-height: 45cqh;
   overflow-y: auto;
@@ -573,18 +574,19 @@ legend { padding: 0; font-size: 1.75rem; }
   .confront .preview { max-height: min(8.5rem, 27cqh); }
   /* The button says what is missing. */
   .confront .part { min-height: 0; }
-  .confront .part.blank, .confront .preview:not(:has(.part:not(.blank))) { display: none; }
+  .confront .part.blank, .confront .preview-frame:not(:has(.part:not(.blank))) { display: none; }
 }
 /* Very large text: only the button stays, and the preview comes whole at the end of the lists. */
 @container phone (width < 16rem) and (height < 38rem) {
   .confront .dock { display: contents; background: none; }
-  .confront .preview { max-height: none; margin: 0 var(--side) 0.75rem; }
+  .confront .preview { max-height: none; }
+  .confront .preview-frame { margin: 0 var(--side) 0.75rem; }
   .confront .foot { position: sticky; bottom: 0; padding: 0.375rem var(--side) 0.5rem; border-top: var(--line); background: var(--surface); }
 }
 
 /* ---------- Map ---------- */
 
-.plan { border: var(--line); border-radius: 4px 6px 3px 5px; overflow: hidden; aspect-ratio: 328 / 412; }
+.plan { border: var(--line); border-radius: 4px 6px 3px 5px; overflow: hidden; aspect-ratio: 328 / 398; }
 .you { padding: 0.625rem 0; }
 
 /* ---------- Éco leaves only text ---------- */
@@ -609,7 +611,7 @@ legend { padding: 0; font-size: 1.75rem; }
 [data-eco] .card .excerpt { padding: 0; }
 [data-eco] .card .bubble { box-shadow: none; transform: none; }
 [data-eco] .bubble::before, [data-eco] .bubble::after { display: none; }
-[data-eco] .reply-window::before { border-radius: 0; }
+[data-eco] :is(.reply-window, .preview-frame)::before { border-radius: 0; }
 [data-eco] .log .sender {
   position: static;
   display: inline;

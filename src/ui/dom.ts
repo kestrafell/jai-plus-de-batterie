@@ -91,6 +91,14 @@ export function offerList(host: HTMLElement, kind: string, onAct: (key: string) 
   }
 }
 
+/** Marks `host` while `box` hides something below, for the arrow of the style sheet. */
+export function cueMore(box: HTMLElement, host: HTMLElement): void {
+  const show = () => host.classList.toggle('more', box.scrollHeight - box.scrollTop - box.clientHeight > 4)
+  box.addEventListener('scroll', show)
+  const sizes = new ResizeObserver(show)
+  for (const element of [box, ...box.children]) sizes.observe(element)
+}
+
 const DOUBLE_TAP_MS = 400
 const DOUBLE_TAP_PX = 24
 

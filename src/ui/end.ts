@@ -12,18 +12,13 @@ const LIARS: Record<Night['truth'], { name: string; story: string }> = {
   B: { name: '« Léo » mentait.', story: 'Quelqu\'un avait volé son téléphone. Inès était bien Inès.' },
 }
 
-/** What each ending tells. The others keep quiet about who lied. */
-const TELLS: Partial<Record<Ending, { liar: true; proof: boolean }>> = {
-  rentre: { liar: true, proof: true },
-  eteint: { liar: true, proof: true },
-  arnaque: { liar: true, proof: false },
-}
-
 /** What happened, then what the player earned: the contradiction, the liar, or nothing. */
 export function endScreen(view: View, settings: Settings, onReplay: () => void, onHome: () => void) {
   const { night } = view.state
   const ending = view.state.ending as Ending
-  const told = TELLS[ending]
+  // A proof tells all, unless the player followed the liar anyway. Without one, only the liar gives themselves away.
+  const showsProof = view.state.proven && ending !== 'arnaque'
+  const namesLiar = showsProof || ending === 'arnaque'
   const epilogue = h('div', { class: 'epilogue' })
   appendLines(epilogue, view.epilogue)
 
@@ -33,8 +28,8 @@ export function endScreen(view: View, settings: Settings, onReplay: () => void, 
     heading,
     fromMarkup(endPanel(ending, night.truth)),
     epilogue,
-    ...(told?.proof ? contradiction(view) : []),
-    ...(told ? [h('h2', {}, liar.name), fromMarkup(liarPanel(night.truth)), h('p', {}, liar.story)] : []),
+    ...(showsProof ? contradiction(view) : []),
+    ...(namesLiar ? [h('h2', {}, liar.name), fromMarkup(liarPanel(night.truth)), h('p', {}, liar.story)] : []),
     button({ class: 'go' }, onReplay, 'Rejouer'),
     button({ class: 'quiet' }, onHome, 'Accueil et réglages'),
     h('p', { class: 'hint' }, seenEndings(settings)),

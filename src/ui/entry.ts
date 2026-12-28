@@ -7,7 +7,7 @@ const RULE = [
   'Deux personnes te disent où aller. L\'une ment.',
   'Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit.',
   'Attention, chacun a aussi un détail bizarre, mais vrai.',
-  'Tu ne peux accuser chacun qu\'une fois.',
+  'Tu ne peux les accuser qu\'une fois chacun.',
 ]
 
 /** The page before the game. Changes the settings it is given, and saves them. */

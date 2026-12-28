@@ -38,10 +38,9 @@ const inesHead = (mood: Mood = 'flat', look = 0) =>
   longHair() + shape('dark-skin', FACE) + features(mood, look)
   + shape('lamp', 'M11 -53l11 6l-3 6l-11 -6z')
 
-/** Léo's sister: his skin, a bun, and no patience left. */
-const sisterHead = () =>
-  disc('ink', 4, -62, 9)
-  + shape('ink', 'M-24 -18C-28 -44 -16 -56 0 -56S28 -44 24 -18z')
+/** Léo's sister or brother, as the night has it: his skin, short hair, and no patience left. */
+const siblingHead = () =>
+  shape('ink', 'M-21 -26C-26 -47 -15 -57 1 -56C17 -56 26 -46 21 -26z')
   + shape('light-skin', 'M-19 -30C-6 -31 6 -36 12 -42C14 -37 17 -33 19 -30C19 -10 12 0 0 0S-19 -10 -19 -30z')
   + features('fed up')
 
@@ -220,7 +219,7 @@ const fries = (x: number, y: number) =>
 
 const homeWithLeo = () =>
   sky('pale') + shape('ground', 'M-10 158H340V230H-10z') + pillar(76)
-  + at(238, 178, car('sky', sisterHead()))
+  + at(238, 178, car('sky', siblingHead()))
   + shape('paper', 'M288 44c-9 -1 -9 -13 1 -13c2 -9 15 -10 18 -2c10 0 10 14 1 15z') + line('M280 57c4 -1 6 -3 7 -5')
   + at(44, 206, player([armDown('left'), { path: `${RIGHT_SHOULDER}C24 -50 30 -50 37 -57`, hand: [39, -59] }], 'smile', 3))
   + at(136, 208, leo([
@@ -246,7 +245,7 @@ const darkStairs = () =>
   sky('hair')
   + shape('pale', 'M176 230V56H340V230z')
   + shape('ground', 'M-10 84H34V110H76V136H118V162H160V188H340V230H-10z')
-  + at(250, 198, car('sky', sisterHead(), leoHead('asleep')), 0.84)
+  + at(250, 198, car('sky', siblingHead(), leoHead('asleep')), 0.84)
   + at(97, 144, player([
     { path: `${LEFT_SHOULDER}C-26 -52 -30 -52 -34 -58`, hand: [-35, -60], holds: `<g class="inverse">${phone(-37, -70, false)}</g>` },
     { path: `${RIGHT_SHOULDER}C28 -58 36 -60 44 -58`, hand: [47, -58] },
@@ -375,39 +374,44 @@ const label = (x: number, y: number, words: string) => `<text x="${x}" y="${y}">
 const hatTop = () => disc('hat', 0, 0, 11) + disc('paper', 0, 0, 4)
 
 /** One level of the car park, seen from the side. A closed one has a barrier across. */
-const level = (y: number, depth: 1 | 2, closed: boolean) =>
-  shape(closed ? 'ground' : 'pale', `M12 ${y}H166V${y + 42}H12z`)
-  + label(18, y + 26, `-${depth}`)
-  + (closed ? stripes(`M46 ${y + 34}H86`, 6) + label(44, y + 19, 'fermé') : '')
+const level = (y: number, closed: boolean) =>
+  shape(closed ? 'ground' : 'pale', `M12 ${y}H78V${y + 42}H12z`)
+  + (closed ? label(22, y + 19, 'fermé') + stripes(`M24 ${y + 34}H66`, 6) : '')
+
+/** Under the street, whose edge is at 41. Léo's point has a column of its own: it never tells his level. */
+const carPark = (closedLevel: 1 | 2) =>
+  level(41, closedLevel === 1) + level(83, closedLevel === 2)
+  + shape('paper', 'M78 41H150V125H78z') + label(87, 60, 'Parking')
 
 /** The stop and its note, for the place at the right end of a street. */
-const stopWithNote = (note: string[]) =>
-  label(194, 24, 'Arrêt Observatoire') + at(222, 112, shelter(), 0.72)
+const stopWithNote = (note: string[], under: boolean) =>
+  label(194, under ? 130 : 24, 'Arrêt Observatoire') + at(222, 112, shelter(), 0.72)
   + shape('pale', 'M260 34H320V102L260 104z') + note.map((words, i) => label(265, 56 + 19 * i, words)).join('')
 
 const STREETS: Record<Street, string[]> = { port: ['rue', 'du Port'], lilas: ['rue des', 'Lilas'] }
 
 /** Two streets, one at each end, and the hall in between. */
 export function campusMap({ closedLevel, leo, stop }: Plan): string {
-  const stopHere = stopWithNote(stop.movedTo ? ['Déplacé', ...STREETS[stop.movedTo]] : ['Abri', 'repeint'])
-  const noStop = tree(206, 100) + tree(238, 88) + tree(274, 102)
-  const [port, lilas] = stop.street === 'port' ? [stopHere, noStop] : [noStop, stopHere]
-  const leoHere = (x: number, y: number, gap: number) =>
-    at(x, y, hatTop()) + label(x + 16, y + 6 - gap, 'Léo') + label(x + 16, y + 6 + gap, leo.time)
-  return drawing('plan-drawing', [0, 0, 328, 412],
+  // Above the last street, and below the first one: there, its name goes under it.
+  const place = (street: Street) => (stop.street === street
+    ? stopWithNote(stop.movedTo ? ['Déplacé', ...STREETS[stop.movedTo]] : ['Abri', 'repeint'], street === 'port')
+    : tree(214, 100) + tree(246, 88) + tree(282, 102))
+  const leoHere = (x: number, y: number) =>
+    at(x, y, hatTop()) + label(x + 15, y - 5, 'Léo') + label(x + 15, y + 17, leo.time)
+  return drawing('plan-drawing', [0, 0, 328, 398],
     patch('ground', 'M-600 -600H960V1000H-600z')
-    + limb('paper', 'M-20 126H350M-20 390H350M168 126V390', 24)
-    + label(16, 132, 'Rue du Port') + label(16, 396, 'Rue des Lilas')
-    + label(12, 21, 'Parking') + level(28, 1, closedLevel === 1) + level(70, 2, closedLevel === 2)
-    + port
-    + at(0, 264, lilas)
+    + limb('paper', 'M-20 26H350M-20 376H350M172 26V376', 24)
+    + label(16, 32, 'Rue du Port') + label(16, 382, 'Rue des Lilas')
+    + carPark(closedLevel)
+    + at(0, 12, place('port'))
+    + at(0, 250, place('lilas'))
     // The hall, with its way out on the path.
-    + label(12, 162, 'Salle des fêtes')
-    + shape('red', 'M12 170H142V244H12z') + shape('paper', 'M24 180H130V234H24z') + line('M12 170L24 180M142 170L130 180M12 244L24 234M142 244L130 234')
-    + at(168, 206, disc('lamp', 0, 0, 10) + disc('paper', 0, 2, 4)) + label(188, 212, 'Toi')
-    + tree(236, 246) + tree(262, 226) + tree(292, 250)
-    // The library: an open book on its front.
-    + label(12, 288, 'Bibliothèque')
-    + shape('sky', 'M12 296H142V372H12z') + shape('paper', 'M77 320C64 310 48 310 38 314V352C48 348 64 348 77 358C90 348 106 348 116 352V314C106 310 90 310 77 320z') + line('M77 320V358')
-    + (leo.at === 'parking' ? leoHere(108, 70, 14) : leoHere(50, 207, 11)))
+    + at(0, -14, label(12, 162, 'Salle des fêtes')
+      + shape('red', 'M12 170H142V244H12z') + shape('paper', 'M24 180H130V234H24z') + line('M12 170L24 180M142 170L130 180M12 244L24 234M142 244L130 234')
+      + at(172, 206, disc('lamp', 0, 0, 10) + disc('paper', 0, 2, 4)) + label(194, 212, 'Toi')
+      + tree(242, 246) + tree(268, 226) + tree(298, 250)
+      // The library: an open book on its front.
+      + label(12, 288, 'Bibliothèque')
+      + shape('sky', 'M12 296H142V372H12z') + shape('paper', 'M77 320C64 310 48 310 38 314V352C48 348 64 348 77 358C90 348 106 348 116 352V314C106 310 90 310 77 320z') + line('M77 320V358'))
+    + (leo.at === 'parking' ? leoHere(93, 92) : leoHere(50, 193)))
 }

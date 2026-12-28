@@ -42,7 +42,7 @@ const ask = async (page, name) => {
 }
 const choice = (page, words) => page.locator('.choice:visible').filter({ hasText: words })
 const accuseButton = (page) => button(page, /^Ça ne colle pas/)
-const sendButton = (page) => button(page, /^Envoyer/)
+const sendButton = (page) => button(page, /^(Envoyer|Relire)/)
 /** From a conversation: chooses a phrase and a fact, sends them, and comes back. */
 const accuse = async (page, phrase, fact) => {
   await press(page, /^Ça ne colle pas/)

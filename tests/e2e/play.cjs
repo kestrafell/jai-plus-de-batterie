@@ -1,7 +1,7 @@
 // Plays the built game in a phone-sized browser, with a simulated clock.
 const assert = require('node:assert/strict')
 const {
-  settle, wait, button, press, open, start, reserve, ending, text, focused, onEntry, onLock, travel, setVisibility, runAll,
+  BASE_URL, settle, wait, button, press, open, start, reserve, ending, text, focused, onEntry, onLock, travel, setVisibility, runAll,
   ask, choice, accuseButton, sendButton, accuse, prove, buyAll, LEO_LIES, INES_LIES,
 } = require('./lib/harness.cjs')
 
@@ -16,7 +16,7 @@ test('entry page says what it is and gives the rule', async (page) => {
     'Deux personnes te disent où aller. L\'une ment.',
     'Parmi les phrases que tu peux leur renvoyer, une seule est fausse : trouve-la, et trouve le fait qui la contredit.',
     'Attention, chacun a aussi un détail bizarre, mais vrai.',
-    'Tu ne peux accuser chacun qu\'une fois.',
+    'Tu ne peux les accuser qu\'une fois chacun.',
   ])
   assert.match(shown, /Il est 23:47, la fête est finie\. Ton téléphone est à 1 %\./)
   assert.match(shown, /Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide\./)
@@ -171,6 +171,41 @@ test('a double tap on « Envoyer » pays once', async (page) => {
   assert.equal(await page.getByRole('log', { name: 'Messages de Léo' }).getByText('Une accusation par soirée').count(), 1)
 })
 
+for (const delay of [450, 600]) test(`a second tap ${delay} ms after sending does not leave for the parking`, async (page) => {
+  await start(page, LEO_LIES)
+  await wait(page, 16)
+  await press(page, /Ouvrir la carte/)
+  await press(page, 'Retour')
+  await press(page, /^Léo/)
+  await ask(page, /T'es où exactement/)
+  await press(page, /^Ça ne colle pas/)
+  await choice(page, /au niveau/).click()
+  await choice(page, /deux niveaux/).click()
+  const { x, y, width, height } = await sendButton(page).boundingBox()
+  const tap = () => page.mouse.click(x + width / 2, y + height / 2)
+  await tap()
+  await accuseButton(page).waitFor()
+  const leave = button(page, /Aller au parking/)
+  const place = await leave.boundingBox()
+  assert.ok(place.y < y + height / 2 && place.y + place.height > y + height / 2, 'the departure is no longer under the finger')
+  await page.clock.runFor(delay)
+  await tap()
+  assert.equal(await ending(page), 'Léo')
+  await page.clock.runFor(1000)
+  assert.deepEqual(await leave.boundingBox(), place)
+  await tap()
+  assert.equal(await ending(page), 'Arnaqué')
+})
+
+test('the night that ends after a proof still says what did not fit', async (page) => {
+  await start(page, LEO_LIES)
+  await wait(page, 16)
+  await prove(page, LEO_LIES)
+  await wait(page, 440)
+  assert.equal(await ending(page), 'Vu')
+  assert.match(await text(page), /Ce qui ne collait pas Léo Je suis au niveau -1.*deux niveaux.*« Léo » mentait/)
+})
+
 test('the accusation says what to do when there is nothing to choose', async (page) => {
   await start(page, LEO_LIES)
   await press(page, /^Léo/)
@@ -294,14 +329,37 @@ test('sending says when too little will be left to arrive with a lit screen', as
   assert.match(await text(page), /Ce qui ne collait pas.*« Léo » mentait/)
 })
 
-test('nothing on the page tells which night it is', async (page) => {
-  await start(page, LEO_LIES)
-  await wait(page, 16)
-  await prove(page, LEO_LIES)
-  // Drawings, words and sounds aside, the page only names phrases and facts, whatever they are worth.
-  const names = await page.evaluate(() => [...document.querySelectorAll('#app *')].flatMap((element) =>
-    [...element.attributes].filter(({ name }) => !['d', 'transform', 'style', 'viewBox'].includes(name)).map(({ value }) => value)))
-  for (const name of names) assert.doesNotMatch(name, /\b(lie|odd|proven|dodge|esquive|explain|truth|useful)\b/i)
+test('before any accusation, the page is built the same whoever lies', async (page) => {
+  /** The page without what the story writes, nor the map, which draws the facts. */
+  const build = () => page.evaluate(() => {
+    const copy = document.querySelector('#app').cloneNode(true)
+    for (const plan of copy.querySelectorAll('.plan')) plan.replaceChildren()
+    const texts = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
+    while (texts.nextNode()) texts.currentNode.data = texts.currentNode.data.trim() ? '…' : ''
+    return copy.innerHTML
+  })
+  const builds = []
+  await open(page)
+  // Each liar with each lie, then other odd details and other versions.
+  for (const night of ['B-L1-L3-I2-121212', 'B-L2-L1-I1-121212', 'B-L3-L2-I3-212121', 'A-I1-I3-L2-121212', 'A-I2-I1-L1-212121', 'A-I3-I2-L3-121212']) {
+    await page.goto(`${BASE_URL}?nuit=${night}`)
+    await button(page, 'Jouer').click()
+    await wait(page, 16)
+    await buyAll(page)
+    for (const [who, questions] of [[/^Léo/, [/T'es où/, /descendu quand/]], [/^Inès/, [/parlé où/, /ton arrêt/]]]) {
+      await press(page, who)
+      for (const question of questions) await ask(page, question)
+      await press(page, /^Ça ne colle pas/)
+      await press(page, 'Retour')
+      await press(page, 'Retour')
+    }
+    await onLock(page)
+    // The bubbles have finished popping.
+    await page.waitForTimeout(250)
+    builds.push(await build())
+  }
+  assert.ok(builds[0].length > 5000)
+  for (const [i, other] of builds.entries()) assert.equal(other === builds[0], true, `night ${i} is built differently`)
 })
 
 test('following the liar ends badly and only names the liar, then a new game starts', async (page) => {

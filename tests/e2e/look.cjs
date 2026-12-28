@@ -446,6 +446,65 @@ for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { 
   })
 }
 
+for (const [size, zoom] of [[{ width: 320, height: 568 }, '200%'], [{ width: 390, height: 844 }, '200%'], [{ width: 360, height: 740 }, '150%']]) {
+  test(`with large text, the pair is shown before it can be sent: ${size.width}x${size.height}, ${zoom}`, async (page) => {
+    await page.setViewportSize(size)
+    await page.addInitScript((value) => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = value }), zoom)
+    await start(page, LEO_LIES)
+    await wait(page, 16)
+    await press(page, /Ouvrir la carte/)
+    await press(page, 'Retour')
+    await press(page, /^Léo/)
+    await ask(page, /T'es où exactement/)
+    await press(page, /^Ça ne colle pas/)
+    const preview = page.getByRole('group', { name: 'Ce que tu vas envoyer' })
+    /** The pixels of the preview that can be seen, and those that could be. */
+    const seen = () => preview.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect()
+      const end = document.querySelector('.confront:not([hidden]) .foot').getBoundingClientRect().top
+      return { shown: Math.round(Math.min(bottom, end) - Math.max(top, 0)), whole: Math.round(bottom - top), room: Math.round(end) }
+    })
+    for (const fact of [/deux niveaux/, /étoiles/]) {
+      await choice(page, /au niveau -1/).click()
+      await choice(page, fact).click()
+      await settle(page)
+      const { shown, whole } = await seen()
+      assert.ok(shown < whole, 'the preview was already in view')
+      const before = await reserve(page)
+      await press(page, /^Relire avant d'envoyer/)
+      await page.waitForTimeout(100)
+      const after = await seen()
+      assert.ok(after.shown >= Math.min(after.whole, after.room) - 12, JSON.stringify(after))
+      assert.ok(before - await reserve(page) <= 1, 'reading is free')
+      assert.equal(await hidden(sendButton(page)), 0)
+      assert.match(await sendButton(page).innerText(), /^Envoyer à Léo/)
+    }
+    await press(page, /^Envoyer/)
+    await accuseButton(page).waitFor()
+    assert.ok(await accuseButton(page).getByText('Léo ne répond plus aux accusations').isVisible())
+  })
+}
+
+test('an arrow says that the preview goes on, until its end', async (page) => {
+  await page.setViewportSize({ width: 740, height: 360 })
+  await start(page, LEO_LIES)
+  await wait(page, 70)
+  await press(page, /^Léo/)
+  await press(page, /historique de Léo/)
+  await press(page, /^Ça ne colle pas/)
+  const frame = page.locator('.preview-frame:visible')
+  const arrow = () => frame.evaluate((element) => getComputedStyle(element, '::before').content !== 'none')
+  await choice(page, /qui conduit/).click()
+  await page.waitForTimeout(100)
+  assert.equal(await arrow(), false)
+  await choice(page, /En septembre/).click()
+  await page.waitForTimeout(100)
+  assert.equal(await arrow(), true)
+  await frame.locator('.preview').evaluate((preview) => { preview.scrollTop = preview.scrollHeight })
+  await page.waitForTimeout(100)
+  assert.equal(await arrow(), false)
+})
+
 test('« Ça ne colle pas » is in view in both conversations from their first message', async (page) => {
   await start(page, LEO_LIES)
   await wait(page, 16)
