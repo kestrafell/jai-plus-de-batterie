@@ -75,7 +75,7 @@ describe('the hours on screen', () => {
 
   const parts: Record<Contact, [fact: string, sum: (text: string) => number]> = {
     malo: ['tram', (text) => {
-      const [, start, length] = /un premier à (\d\d:\d\d), le dernier (\d h \d\d) après/.exec(text)!
+      const [, start, length] = /un premier à (\d\d:\d\d), le dernier (\d h(?: \d\d)?) après/.exec(text)!
       return at(start) + lengthOf(length)
     }],
     jeanne: ['affiche', (text) => {
@@ -83,7 +83,7 @@ describe('the hours on screen', () => {
       return at(start) + numberOf(songs) * numberOf(each)
     }],
     idriss: ['machine', (text) => {
-      const [, start, length] = /Lancée à (\d\d:\d\d).* (\d h \d\d) en tout/.exec(text)!
+      const [, start, length] = /Lancée à (\d\d:\d\d).* (\d h(?: \d\d)?) en tout/.exec(text)!
       return at(start) + lengthOf(length)
     }],
   }

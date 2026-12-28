@@ -136,7 +136,7 @@ describe('the event of each', () => {
     }
   })
 
-  it('started about as long before a wrong hour as before a right one', () => {
+  it('started often as long before a wrong hour as before a right one', () => {
     const gaps = { right: [] as number[], behind: [] as number[], ahead: [] as number[] }
     for (const night of NIGHTS) {
       for (const who of CONTACTS) {

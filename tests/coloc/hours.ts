@@ -8,8 +8,8 @@ export const realOf = ({ truth }: Night, who: Contact) => minutesOf(truth![who])
 const NUMBERS: Record<string, number> = { cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, vingt: 20, trente: 30 }
 export const numberOf = (word: string) => NUMBERS[word]
 export const lengthOf = (duration: string) => {
-  const [, hours, minutes] = /^(\d) h (\d\d)$/.exec(duration)!
-  return Number(hours) * 60 + Number(minutes)
+  const [, hours, minutes] = /^(\d) h(?: (\d\d))?$/.exec(duration)!
+  return Number(hours) * 60 + Number(minutes ?? 0)
 }
 
 /** The first hour of the fact about this person. */

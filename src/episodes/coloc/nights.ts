@@ -76,7 +76,9 @@ const SONGS: [count: string, each: string, minutes: number][] = [
  */
 const pickAt = <T>(list: readonly T[], minute: number): T => list[((minute - EVENING.start) / STEP) % list.length]
 
-const duration = (minutes: number) => `${Math.floor(minutes / HOUR)} h ${String(minutes % HOUR).padStart(2, '0')}`
+/** « 1 h 25 », and « 2 h »: with « 00 », it would look like a time of day. */
+const duration = (minutes: number) =>
+  `${Math.floor(minutes / HOUR)} h${minutes % HOUR === 0 ? '' : ` ${String(minutes % HOUR).padStart(2, '0')}`}`
 
 /** What dates the event of each person, who hid the key just after it, or as it began. */
 const EVENTS: Record<Contact, (hidden: number) => Record<string, string>> = {

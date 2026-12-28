@@ -271,8 +271,8 @@ voilà, ton envoi est parti. maintenant va chercher cette clé #from:malo
   - 1: Avec des miettes dessous. J'enquête. #from:jeanne
   - else: J'ai compté jusqu'à dix. Puis jusqu'à cent. #from:jeanne
   }
-* [Tu as pris le concert en photo ? #cost:1 #do:reply:jeanne #key:jeanne_photo]
-  Tu as pris le concert en photo ? #from:moi
+* [C'était bien, le concert dans la cour ? #cost:1 #do:reply:jeanne #key:jeanne_photo]
+  C'était bien, le concert dans la cour ? #from:moi
   Ce soir, j'ai photographié la cour après le concert, de nuit, sans flash. #from:jeanne #phrase:OJ
   { saveur:
   - 0: Le cadrage est bon. Le voisin, moins. #from:jeanne
