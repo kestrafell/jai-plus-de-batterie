@@ -359,7 +359,7 @@ describe('the ends', () => {
 
   it('tell who the two others were', () => {
     for (const right of CONTACTS) {
-      const others = festival.look.reveal(right)
+      const others = festival.look.reveal(present(right), [])
       expect(others).toHaveLength(2)
       const { name } = festival.contacts.find(({ id }) => id === right)!
       expect(others.map(({ title }) => title).join(' ')).not.toContain(name)

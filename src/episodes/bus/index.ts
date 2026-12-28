@@ -1,5 +1,6 @@
 import story from '../../story/bus.json'
 import type { Episode } from '../types'
+import { ACCUSATIONS } from '../words'
 import { campusMap, cover, endPanel, liarPanel, portrait, streetScene } from './art'
 import { readPlan } from './map'
 import { allNights, drawNight, parseNight } from './nights'
@@ -51,6 +52,7 @@ export const bus: Episode = {
     arret: { source: 'carte', about: ['I3'] },
   },
   accusations: 2,
+  words: ACCUSATIONS,
   prices: { confront: 12, ecoExit: 4 },
   batteries: { timed: 100, untimed: 82 },
   // 23:47 to 00:12, in seven and a half minutes.
@@ -93,7 +95,7 @@ export const bus: Episode = {
       draw: (facts) => campusMap(readPlan(facts)),
     },
     endPanel,
-    reveal: (right) => [right === 'leo'
+    reveal: ({ right }) => [right === 'leo'
       ? { who: 'ines', title: 'Inès mentait.', panel: liarPanel(right), story: 'C\'était un robot. Léo était bien Léo.' }
       : { who: 'leo', title: '« Léo » mentait.', panel: liarPanel(right), story: 'Quelqu\'un avait volé son téléphone. Inès était bien Inès.' }],
   },

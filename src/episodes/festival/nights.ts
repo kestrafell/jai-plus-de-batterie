@@ -1,4 +1,4 @@
-import { FLAVOURS, allVersions, drawFrom, withFlavour } from '../../game/night'
+import { FLAVOURS, allSubsets, allVersions, drawFrom, withFlavour } from '../../game/night'
 import type { Contact, Night, PointId, WeightedNight } from '../types'
 
 /** What each person says: about their own offer, about someone else's, about themselves. */
@@ -20,9 +20,6 @@ const PERSONAL = CONTACTS.map((who) => PHRASES[who][2])
 
 /** A false phrase takes the other version. */
 const told = (truth: 1 | 2, isFalse: boolean): 1 | 2 => (isFalse === (truth === 1) ? 2 : 1)
-
-const allSubsets = (points: PointId[]): PointId[][] =>
-  points.reduce<PointId[][]>((subsets, point) => subsets.flatMap((subset) => [subset, [...subset, point]]), [[]])
 
 const LETTERS: Record<Contact, string> = { zoe: 'Z', karim: 'K', info: 'F' }
 

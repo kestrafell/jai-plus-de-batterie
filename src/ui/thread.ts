@@ -91,13 +91,11 @@ export function decorBox() {
 export const before = (word: 'de' | 'que', name: string): string =>
   /^[AEIOUYÉÈI]/.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`
 
-const LEFT = ['', 'Il te reste une accusation.', 'Il te reste deux accusations.', 'Il te reste trois accusations.']
-
 /** How many accusations are left, in words. Null when there is one for each person: then each conversation says it. */
 export function countAccusations(episode: Episode, { state }: View): { left: number; words: string } | null {
   if (episode.accusations >= episode.contacts.length) return null
   const left = accusationsLeft(episode, state)
-  return { left, words: left > 0 ? LEFT[left] : 'Tu n\'as plus d\'accusation. Choisis qui rejoindre.' }
+  return { left, words: episode.words.left[left] }
 }
 
 /** The conversation with a contact, and all that can be done about it. */
@@ -242,7 +240,7 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       const count = countAccusations(episode, view)
       const exhausted = count?.left === 0
       accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason: exhausted ? count.words : count && reason ? `${reason}. ${count.words}` : reason },
-        count?.words ?? `Accuse ${name} : une phrase, un fait.`)
+        count?.words ?? episode.words.invite(name))
       const first = log.children[shown]
       if (first && log.clientHeight > 0) {
         showNew(first as HTMLElement)

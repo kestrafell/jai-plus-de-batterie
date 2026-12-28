@@ -57,6 +57,7 @@ export class Story {
       variables.$(`v_${point}`, night.versions[point])
       variables.$(`e_${point}`, pointState(night, point))
     }
+    for (const [name, value] of Object.entries(night.values ?? {})) variables.$(name, value)
   }
 
   /** Plays one knot, such as 'decor' or 'fin_vu'. */

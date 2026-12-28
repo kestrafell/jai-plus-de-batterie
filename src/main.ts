@@ -29,6 +29,8 @@ followThemeColour()
 applySettings(settings)
 ignoreDoubleTaps(app)
 
+/** A night whose screens are still to come only shows when its code asks for it. */
+const LISTED = EPISODES.filter((episode) => !episode.draft || episode === askedEpisode())
 /** The game being played, if any. */
 let current: { show(screen: ScreenId): void; stop(): void } | null = null
 /** The night the entry page shows first, until the page closes: the one played last, or the one just opened. */
@@ -61,15 +63,15 @@ function seen(episode: Episode): boolean {
 
 /** An ending of the night before opens a night, whatever that ending. A code opens its own, for the tests. */
 function isOpen(episode: Episode): boolean {
-  const before = EPISODES[EPISODES.indexOf(episode) - 1]
+  const before = LISTED[LISTED.indexOf(episode) - 1]
   return !before || settings.allNights || seen(before) || seen(episode) || episode === askedEpisode()
 }
 
 function showEntry(): void {
   document.title = TITLE
-  const open = EPISODES.filter(isOpen)
+  const open = LISTED.filter(isOpen)
   app.replaceChildren(entryScreen({
-    episodes: EPISODES,
+    episodes: LISTED,
     settings,
     // The one just played, otherwise the first that is still to discover.
     first: preferred ?? askedEpisode() ?? open.find((episode) => !seen(episode)) ?? open.at(-1)!,
@@ -257,7 +259,7 @@ function play(episode: Episode): void {
     stop()
     places.end()
     const ending = view.state.ending!
-    const next = EPISODES[EPISODES.indexOf(episode) + 1]
+    const next = LISTED[LISTED.indexOf(episode) + 1]
     const opens = next && !isOpen(next)
     const known = settings.endings[episode.id]
     if (!known.includes(ending)) {
@@ -269,7 +271,7 @@ function play(episode: Episode): void {
       onHome: places.leave,
       ...(opens ? {
         opened: {
-          number: EPISODES.indexOf(next) + 1,
+          number: LISTED.indexOf(next) + 1,
           onSee() {
             preferred = next
             places.leave()

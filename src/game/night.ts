@@ -17,6 +17,10 @@ export function allVersions(points: readonly PointId[]): Night['versions'][] {
     Object.fromEntries(points.map((point, i) => [point, (bits >> i) & 1 ? 2 : 1])) as Night['versions'])
 }
 
+/** Every choice of some of these phrases, none and all included. */
+export const allSubsets = (points: readonly PointId[]): PointId[][] =>
+  points.reduce<PointId[][]>((subsets, point) => subsets.flatMap((subset) => [subset, [...subset, point]]), [[]])
+
 /** One of these nights, as likely as its weight, with one of the flavours, all as likely. Calls rng once. */
 export function drawFrom(nights: readonly WeightedNight[], rng: () => number): Night {
   const total = nights.reduce((sum, { weight }) => sum + weight, 0)

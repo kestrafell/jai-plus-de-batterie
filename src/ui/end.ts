@@ -21,7 +21,7 @@ export function endScreen(episode: Episode, view: View, settings: Settings, { on
   // With a single lie, whoever follows the liar after finding it only learns who lied.
   const found = ending === 'arnaque' && night.lies.length === 1 ? [] : view.state.proven
   // A whole proof tells all. Otherwise, only the one the player went to gives themselves away.
-  const absent = episode.look.reveal(night.right)
+  const absent = episode.look.reveal(night, view.state.proven)
     .filter(({ who }) => isProven(view.state) || (ending === 'arnaque' && who === went))
   const epilogue = h('div', { class: 'epilogue' })
   appendLines(episode, epilogue, view.epilogue)

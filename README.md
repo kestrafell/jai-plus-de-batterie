@@ -138,7 +138,7 @@ Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fich
 2. `src/episodes/<nuit>/` : la description, le tirage et les dessins. `allNights` donne chaque nuit une fois, avec son poids dans le tirage.
 3. Dans `look`, les dessins : `cover` (la couverture sur l'accueil, de la même forme que les autres), `scene` (une version haute et une version basse), `portrait`, `map`, `endPanel` (une case par fin, selon qui était là et où le joueur est allé) et `reveal` (ce que faisait chaque absent, avec son identifiant dans `who`). Sans dessin, la nuit doit se jouer aussi bien : tout ce que dit une image est écrit à côté.
 4. `accusations` dans la description. S'il y en a moins que de personnes, les écrans disent combien il en reste. Les témoignages viennent seuls : ce sont les phrases d'autres personnes liées au même fait dans `facts`.
-5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`.
+5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`. Tant que ses écrans ne sont pas finis, `draft: true` la garde hors de l'accueil : seule son adresse `?nuit=` l'ouvre.
 
 Les identifiants `lock`, `map`, `actions`, `moi` et `recit` sont réservés. Un identifiant qui est aussi un mot courant du code, comme `plan` ou `app`, est à ajouter à `ORDINARY` dans `tests/episodes.test.ts` : le test ne le cherche alors que là où le code s'en sert pour reconnaître quelqu'un ou quelque chose.
 

@@ -1,5 +1,6 @@
 import story from '../../story/festival.json'
 import type { Episode } from '../types'
+import { ACCUSATIONS } from '../words'
 import { look } from './look'
 import { allNights, drawNight, parseNight } from './nights'
 
@@ -56,6 +57,7 @@ export const festival: Episode = {
     stand: { source: 'plan', about: [] },
   },
   accusations: 2,
+  words: ACCUSATIONS,
   prices: { confront: 4, ecoExit: 4 },
   batteries: { timed: 100, untimed: 74 },
   // 02:10 to 02:35, in seven and a half minutes: before either shuttle.

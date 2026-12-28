@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { EPISODES } from '../src/episodes'
+import type { Night } from '../src/episodes/types'
 import { Story } from '../src/story/story'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -14,6 +15,7 @@ const PLACES = [
   'bibliothèque', 'library', 'vestiaire', 'photomaton', 'observatory',
   'festival', 'camping', 'tentes', 'tents', 'navette', 'shuttle', 'ruisseau', 'stream', 'pins', 'tilleuls', 'verger', 'maïs',
   'grande roue', 'tamponneuses', 'porte sud', 'manège', 'buvette', 'forêt',
+  'coloc', 'voisine', 'sacoche', 'vélo', 'concert', 'distributeur', 'lisbonne',
 ]
 
 /** Ids that are also ordinary words of code. They only count where the code compares with them or looks them up. */
@@ -82,9 +84,15 @@ describe.each(EPISODES.map((episode) => [episode.title, episode] as const))('the
   })
 
   it('has one lie for each person who is not there, and enough accusations to find them all', () => {
-    for (const { right, lies } of episode.allNights()) {
-      expect(lies.map((lie) => points[lie].speaker).sort()).toEqual(ids(contacts).filter((id) => id !== right).sort())
+    const nights = episode.allNights()
+    const speakers = (night: Night) => night.lies.map((lie) => points[lie].speaker).sort()
+    // Where the hours decide, nobody is absent: one phrase is wrong, whoever has the key.
+    if (episode.notebook) {
+      expect(new Set(nights.map(({ lies }) => lies.length))).toEqual(new Set([1]))
+      expect(accusations).toBe(1)
+      return
     }
+    for (const night of nights) expect(speakers(night)).toEqual(ids(contacts).filter((id) => id !== night.right).sort())
     expect(accusations).toBeGreaterThanOrEqual(contacts.length - 1)
   })
 

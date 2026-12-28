@@ -1,5 +1,6 @@
 import type { Arrival, Contact, Episode, Night, PointId, Source, SourceInfo, ThreadId } from '../episodes/types'
 import { ACTIONS, Story, type Line, type Option } from '../story/story'
+import { clockTime } from './clock'
 import * as rules from './rules'
 import type { Fact, GameState, Phrase } from './rules'
 
@@ -179,9 +180,9 @@ export class Session {
     if (!state.arrived[who]) return { cost, enabled: false, reason: 'Pas encore de message' }
     if (state.closed.includes(who)) {
       const { name } = episode.contacts.find(({ id }) => id === who)!
-      return { cost, enabled: false, reason: `${name} ne répond plus aux accusations` }
+      return { cost, enabled: false, reason: episode.words.closed(name) }
     }
-    if (rules.accusationsLeft(episode, state) === 0) return { cost, enabled: false, reason: 'Tu n\'as plus d\'accusation' }
+    if (rules.accusationsLeft(episode, state) === 0) return { cost, enabled: false, reason: episode.words.none }
     return { cost, ...availability(rules.canAfford(state, cost)) }
   }
 
@@ -196,9 +197,7 @@ export class Session {
   private clock(): string {
     const { start, minutes, seconds } = this.episode.clock
     const passed = Math.floor(this.state.elapsed * (minutes / seconds) + EPSILON)
-    const minute = (start + passed) % (24 * 60)
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`
+    return clockTime(start + passed)
   }
 
   private isDue({ seconds, actions }: Arrival): boolean {

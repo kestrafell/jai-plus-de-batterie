@@ -24,6 +24,8 @@ export interface Night {
   versions: Record<PointId, 1 | 2>
   /** Which jokes: 0, 1 or 2. Drawn without looking at the rest, and changes nothing else. */
   flavour: number
+  /** What else its texts say, by the name of the Ink variable: written as the player will read it. */
+  values?: Record<string, string>
 }
 
 /** A night of the full list, with how likely it is compared with the others. */
@@ -95,8 +97,35 @@ export interface Look {
   map: MapLook
   /** `went` is where the player left for, or null when they never did. */
   endPanel(ending: Ending, right: Contact, went: Contact | null): string
-  /** What became of each of the others, for an end that tells. */
-  reveal(right: Contact): { who: Contact; title: string; panel: string; story: string }[]
+  /** What the end may tell, by the person it is about, from the false phrases the player found. */
+  reveal(night: Night, proven: PointId[]): { who: Contact; title: string; panel: string; story: string }[]
+}
+
+/** How the screens call what the player sends: a phrase and a fact. */
+export interface Words {
+  /** On the lock screen, at first. */
+  goal: string
+  /** On the lock screen, once nothing is left to send. */
+  over: string
+  /** In a conversation, by how many are left. */
+  left: string[]
+  /** Under the button that opens the sending screen, when each person has their own. */
+  invite(name: string): string
+  /** At the top of the sending screen. */
+  once(name: string): string
+  /** Why nothing more can be sent: to this person, then to anyone. */
+  closed(name: string): string
+  none: string
+}
+
+/** One of the hours to line up. */
+export interface Moment {
+  who: Contact
+  place: string
+  /** The phrase that gives the hour. Before it is heard, the hour is unknown. */
+  phrase: PointId
+  /** As announced, after the midnight before: an hour later may go past 24:00, so sort these, not the text. */
+  minutes: number
 }
 
 export interface Episode {
@@ -114,6 +143,11 @@ export interface Episode {
   facts: Record<string, FactInfo>
   /** In all. One per person at most. */
   accusations: number
+  words: Words
+  /** For a night where the player lines up hours. */
+  notebook?(night: Night): Moment[]
+  /** Its screens are still to come: only its code opens it. */
+  draft?: boolean
   /** The only prices that do not come from Ink. */
   prices: { confront: number; ecoExit: number }
   batteries: { timed: number; untimed: number }

@@ -6,8 +6,6 @@ import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, type Gam
 
 /** What the card of a contact repeats from the thread: less when there are more than two of them. */
 const cardLines = ({ contacts }: Episode) => (contacts.length > 2 ? 1 : 2)
-const OVER = 'Tu n\'as plus d\'accusation. Ouvre une conversation pour partir.'
-const GOAL = 'Ouvre une conversation pour questionner, vérifier, accuser ou partir.'
 
 const ABOVE_GOAL = 8
 
@@ -15,7 +13,7 @@ const ABOVE_GOAL = 8
 export function lockScreen(episode: Episode, actions: GameActions): Screen {
   const heading = h('h1', { class: 'sr-only', tabindex: '-1' }, 'Écran verrouillé')
   const decor = decorBox()
-  const goal = h('p', { class: 'goal' }, GOAL)
+  const goal = h('p', { class: 'goal' }, episode.words.goal)
   const cards = new Map(episode.contacts.map(({ id }) => [id, contactCard(episode, id, actions)]))
   const notices = episode.notices.map(({ id, name }) => noticeCard(episode, id, name, actions))
 
@@ -44,9 +42,9 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
       const card = cards.get(from)
       if (card) {
         // The player knows, until the accusations run out.
-        goal.hidden = goal.textContent === typeset(GOAL)
+        goal.hidden = goal.textContent === typeset(episode.words.goal)
       }
-      const isOver = goal.textContent === typeset(OVER)
+      const isOver = goal.textContent === typeset(episode.words.over)
       ;(card?.element ?? heading).focus({ preventScroll: isOver })
       // The way out, with the conversations under it.
       if (isOver) scroller.scrollTop = goal.offsetTop - scroller.offsetTop - ABOVE_GOAL
@@ -56,7 +54,7 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
       const count = countAccusations(episode, view)
       // From the first one on. The rule said how many there were.
       if (count && count.left < episode.accusations) {
-        setText(goal, count.left > 0 ? count.words : OVER)
+        setText(goal, count.left > 0 ? count.words : episode.words.over)
         goal.hidden = false
       }
       for (const [id, card] of cards) card.update(view, unread[id])

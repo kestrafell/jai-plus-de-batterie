@@ -52,7 +52,7 @@ function seeded(seed: number): () => number {
 
 export const pick = <T>(rng: () => number, list: readonly T[]): T => list[Math.floor(rng() * list.length)]
 
-function shuffled<T>(rng: () => number, list: readonly T[]): T[] {
+export function shuffled<T>(rng: () => number, list: readonly T[]): T[] {
   return list.map((item) => ({ item, at: rng() })).sort((a, b) => a.at - b.at).map(({ item }) => item)
 }
 

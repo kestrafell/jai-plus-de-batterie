@@ -18,7 +18,7 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
     'Il te reste des questions à lui poser.')
   const facts = choices(`fait-${who}`, 'Ce que tu as trouvé', 'Rien trouvé pour l\'instant. Vérifie quelque chose.')
   const list = h('div', { class: 'scroller', role: 'region', tabindex: '0', 'aria-label': 'Phrases et faits' },
-    h('p', { class: 'once' }, `Tu n'as droit qu'à une accusation avec ${name}.`),
+    h('p', { class: 'once' }, episode.words.once(name)),
     decor.element, phrases.element, askMore, facts.element)
 
   const phrasePart = previewPart('Phrase', `touche une phrase ${before('de', name)}.`)
