@@ -1,8 +1,8 @@
 import type { Contact, Episode, PointId } from '../episodes/types'
 import type { View } from '../game/session'
-import { button, cueMore, h, pricedButton, setText } from './dom'
+import { cueMore, h, pricedButton, setText } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
-import { before, contactOf, countAccusations, decorBox, type GameActions, type Screen } from './thread'
+import { accusationOf, before, contactOf, countAccusations, decorBox, notebookOf, topBar, type GameActions, type Screen } from './thread'
 
 /** How much of a screen « Relire » moves. */
 const SCREEN_STEP = 0.8
@@ -22,7 +22,7 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
     decor.element, phrases.element, askMore, facts.element)
 
   const phrasePart = previewPart('Phrase', `touche une phrase ${before('de', name)}.`)
-  const factPart = previewPart('Fait', 'touche ce qui la contredit.')
+  const factPart = previewPart('Fait', episode.words.factHint)
   const preview = h('div', { class: 'preview', role: 'group', 'aria-label': 'Ce que tu vas envoyer' },
     phrasePart.element, factPart.element)
   const previewFrame = h('div', { class: 'preview-frame' }, preview)
@@ -46,12 +46,8 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
   const foot = h('div', { class: 'foot' }, left, low, send.element)
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Envoi', tabindex: '-1' }, previewFrame, foot)
 
-  const element = h('section', { class: `screen confront ${who}` },
-    h('header', { class: 'top' },
-      button({ class: 'back' }, () => actions.go(who), 'Retour'),
-      heading,
-      h('span', { class: 'detail' }, `Avec ${name}`)),
-    list, dock)
+  const top = topBar(episode, actions, heading, `Avec ${name}`, accusationOf(who))
+  const element = h('section', { class: `screen confront ${who}` }, top.element, list, dock)
 
   let latest: View | null = null
   /** The pair now chosen, and whether the end of its preview has been in view: nothing is sent before. */
@@ -133,8 +129,8 @@ export function confrontScreen(episode: Episode, who: Contact, actions: GameActi
     element,
     dock,
     reads: [],
-    focus() {
-      heading.focus({ preventScroll: true })
+    focus(from) {
+      ;(from === notebookOf(accusationOf(who)) && top.notebook || heading).focus({ preventScroll: true })
       hold.back()
     },
     update(view) {

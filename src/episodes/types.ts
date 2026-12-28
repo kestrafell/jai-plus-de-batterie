@@ -105,6 +105,8 @@ export interface Look {
 
 /** How the screens call what the player sends: a phrase and a fact. */
 export interface Words {
+  /** On the entry page, under the rule. */
+  howTo: string
   /** On the lock screen, at first. */
   goal: string
   /** On the lock screen, once nothing is left to send. */
@@ -115,6 +117,8 @@ export interface Words {
   invite?(name: string): string
   /** At the top of the sending screen. */
   once(name: string): string
+  /** In place of the fact, until one is chosen. */
+  factHint: string
   /** Why nothing more can be sent: to this person, then to anyone. */
   closed(name: string): string
   none: string
@@ -146,10 +150,8 @@ export interface Episode {
   /** In all. One per person at most. */
   accusations: number
   words: Words
-  /** For a night where the player lines up hours. */
+  /** For a night where the player lines up hours: it has a screen for that. */
   notebook?(night: Night): Moment[]
-  /** Its screens are still to come: only its code opens it. */
-  draft?: boolean
   /** The only prices that do not come from Ink. */
   prices: { confront: number; ecoExit: number }
   batteries: { timed: number; untimed: number }

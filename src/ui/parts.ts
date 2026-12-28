@@ -14,6 +14,9 @@ export function at(x: number, y: number, part: string, scale = 1): string {
   return `<g transform="translate(${x} ${y})${resized}">${part}</g>`
 }
 
+export const turned = (x: number, y: number, degrees: number, part: string) =>
+  `<g transform="translate(${x} ${y}) rotate(${degrees})">${part}</g>`
+
 export const shape = (colour: Colour, d: string) => `<path class="${colour}" d="${d}"/>`
 export const line = (d: string) => `<path d="${d}"/>`
 export const disc = (colour: Colour, x: number, y: number, r: number) => `<circle class="${colour}" cx="${x}" cy="${y}" r="${r}"/>`
@@ -136,6 +139,9 @@ export function person({ head, coat, skin, arms, legs = STANDING, boots, pattern
 export const phone = (x: number, y: number, lit: boolean) =>
   shape('ink', `M${x - 7} ${y - 12}h14v22h-14z`)
   + (lit ? `<path class="paper bare screen-light" d="M${x - 4} ${y - 8}h8v14h-8z"/>` : '')
+
+/** Switched off, in the dark. */
+export const offPhone = (x: number, y: number) => `<g class="inverse">${phone(x, y, false)}</g>`
 
 /** Without a mood, seen from too far for a mouth. */
 export const player = (arms: Arm[], mood: Mood | null = 'flat', look = 0, more: Partial<Person> = {}) =>

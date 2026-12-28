@@ -2,7 +2,7 @@ import type { Contact, Episode, ThreadId } from '../episodes/types'
 import type { View } from '../game/session'
 import { button, cueMore, h, offerList, pricedButton, setText, typeset } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
-import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, type GameActions, type Screen } from './thread'
+import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, notebookOf, type GameActions, type Screen } from './thread'
 
 /** What the card of a contact repeats from the thread: less when there are more than two of them. */
 const cardLines = ({ contacts }: Episode) => (contacts.length > 2 ? 1 : 2)
@@ -21,9 +21,11 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
   const updateMap = offerList(map, 'check', actions.act)
   const mapAgain = pricedButton('check', () => actions.go('map'))
   mapAgain.update({ text: episode.look.map.again, cost: 0, enabled: true })
+  const notebook = pricedButton('check', () => actions.go(notebookOf('lock')))
+  notebook.update({ text: 'Ouvrir le carnet', cost: 0, enabled: true })
   const eco = pricedButton('mode', actions.toggleEco)
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
-    map, mapAgain.element, eco.element)
+    map, mapAgain.element, ...(episode.notebook ? [notebook.element] : []), eco.element)
 
   const scroller = h('div', { class: 'scroller' }, fromMarkup(episode.look.scene()), decor.element, goal,
     ...[...cards.values(), ...notices].map((card) => card.element))
@@ -39,6 +41,10 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
     dock,
     reads: episode.notices.map(({ id }) => id),
     focus(from) {
+      if (from === notebookOf('lock')) {
+        notebook.element.focus()
+        return
+      }
       const card = cards.get(from)
       if (card) {
         // The player knows, until the accusations run out.

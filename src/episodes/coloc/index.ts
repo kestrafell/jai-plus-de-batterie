@@ -53,10 +53,12 @@ export const coloc: Episode = {
   },
   accusations: 1,
   words: {
+    howTo: 'Ouvre les conversations, questionne, vérifie, range les heures dans ton carnet, puis choisis une cachette avant que la barre soit vide. Chaque bouton affiche son prix.',
     goal: 'Ouvre une conversation pour questionner, vérifier, renvoyer une phrase ou partir.',
     over: 'Tu as fait ton envoi. Ouvre une conversation pour partir.',
     left: ['Tu as fait ton envoi. Choisis une cachette.', 'Tu n\'as droit qu\'à un seul envoi.'],
     once: () => 'Tu n\'as droit qu\'à un seul envoi, pour toute la nuit.',
+    factHint: 'touche le fait qui ne va pas avec.',
     closed: () => 'Tu as fait ton envoi',
     none: 'Tu as fait ton envoi',
   },
@@ -64,7 +66,6 @@ export const coloc: Episode = {
     const [hours, minutes] = values[`heure_${who}`].split(':').map(Number)
     return { who, place, phrase: PHRASES[who][0], minutes: hours * 60 + minutes }
   }),
-  draft: true,
   prices: { confront: 12, ecoExit: 4 },
   batteries: { timed: 100, untimed: 68 },
   // 23:50 to 00:15, in seven and a half minutes.

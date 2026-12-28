@@ -5,15 +5,21 @@ import type { Line } from '../story/story'
 import { button, cueMore, h, offerList, pricedButton, type Offer } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
 
-/** 'lock', 'map', a contact for their conversation, or their accusation. */
+/** 'lock', 'map', a contact for their conversation, their accusation, or the notebook as opened from any of these. */
 export type ScreenId = string
 
 const ACCUSATION = 'confront-'
 export const accusationOf = (who: Contact): ScreenId => ACCUSATION + who
 
+const NOTEBOOK = 'notebook-'
+/** One notebook for the whole night, and one id for each way in: « Retour » goes back there. */
+export const notebookOf = (screen: ScreenId): ScreenId => NOTEBOOK + screen
+
 /** Where « Retour » leads. */
-export const parentOf = (screen: ScreenId): ScreenId =>
-  (screen.startsWith(ACCUSATION) ? screen.slice(ACCUSATION.length) : 'lock')
+export function parentOf(screen: ScreenId): ScreenId {
+  const prefix = [NOTEBOOK, ACCUSATION].find((start) => screen.startsWith(start))
+  return prefix ? screen.slice(prefix.length) : 'lock'
+}
 
 export interface GameActions {
   /** Tells whether the action was accepted. */
@@ -23,6 +29,8 @@ export interface GameActions {
   toggleEco(): void
   /** Up to the lock screen or a conversation, this goes back in the history. */
   go(screen: ScreenId): void
+  /** To the screen that led to this one. */
+  back(): void
 }
 
 /** One screen of the phone, built once per game and updated in place. */
@@ -96,6 +104,15 @@ export function countAccusations(episode: Episode, { state }: View): { left: num
   if (episode.accusations >= episode.contacts.length) return null
   const left = accusationsLeft(episode, state)
   return { left, words: episode.words.left[left] }
+}
+
+/** The top of a screen about a contact. With a notebook, a third thing fits there: the name goes above its detail. */
+export function topBar(episode: Episode, actions: GameActions, heading: HTMLElement, detail: string, screen: ScreenId) {
+  const back = button({ class: 'back' }, actions.back, 'Retour')
+  const small = h('span', { class: 'detail' }, detail)
+  if (!episode.notebook) return { element: h('header', { class: 'top' }, back, heading, small), notebook: null }
+  const notebook = button({ class: 'to-notebook' }, () => actions.go(notebookOf(screen)), 'Carnet')
+  return { element: h('header', { class: 'top with-notebook' }, back, h('div', { class: 'names' }, heading, small), notebook), notebook }
 }
 
 /** The conversation with a contact, and all that can be done about it. */
@@ -204,16 +221,18 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
     else noteBottom()
   }
 
+  const top = topBar(episode, actions, heading, detail, who)
   return {
-    element: h('section', { class: `screen thread ${who}` },
-      h('header', { class: 'top' },
-        button({ class: 'back' }, () => actions.go('lock'), 'Retour'),
-        heading,
-        h('span', { class: 'detail' }, detail)),
-      log, dock),
+    element: h('section', { class: `screen thread ${who}` }, top.element, log, dock),
     dock,
     reads: [who],
     focus(from) {
+      if (from === notebookOf(who)) {
+        top.notebook?.focus()
+        showReturn()
+        seen = log.children.length
+        return
+      }
       const back = parentOf(from) === who
       if (back) restLeave()
       // After an accusation, the button is of no more use: the reading starts again from the top.

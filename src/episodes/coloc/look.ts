@@ -1,14 +1,19 @@
-import { drawing, panel } from '../../ui/parts'
 import type { Contact, Look, Night } from '../types'
-
-// The drawings of night 3 are still to be made: blank frames hold their place.
-const blankPanel = () => panel('blank', 160, '')
+import { cover, endPanel, landingScene, momentPanel, portrait, timetable } from './art'
+import { readTimetable } from './map'
 
 const OWNERS: Record<Contact, string> = { malo: 'de Malo', jeanne: 'de Jeanne', idriss: 'd\'Idriss' }
 const HIDDEN: Record<Contact, string> = { malo: 'chez la voisine', jeanne: 'dans la sacoche', idriss: 'à la laverie' }
 
+interface Moment {
+  who: Contact
+  /** What their phone showed, and what time it was. */
+  shown: string
+  real: string
+}
+
 /** The three moments, the earliest first: all are before midnight, so that the hours sort as they are written. */
-const inOrder = ({ values = {}, truth = {} }: Night) => Object.keys(HIDDEN)
+const inOrder = ({ values = {}, truth = {} }: Night): Moment[] => Object.keys(HIDDEN)
   .map((who) => ({ who, shown: values[`heure_${who}`], real: truth[who] }))
   .sort((one, other) => one.real.localeCompare(other.real))
 
@@ -25,19 +30,23 @@ export function truthOf(night: Night): { who: Contact; title: string; story: str
   }
 }
 
+/** The evening as it was: a drawing for each moment, its real hour, and what the wrong phone showed instead. */
+const strip = (night: Night) => `<div class="strip"><ol>${inOrder(night).map(({ who, shown, real }) =>
+  `<li>${momentPanel(who)}<p><b>${real}</b> ${HIDDEN[who]}${shown === real ? '' : ` <small>et non ${shown}</small>`}</p></li>`).join('')}</ol></div>`
+
 export const look: Look = {
-  cover: () => drawing('cover-drawing', [0, 20, 160, 150], ''),
-  scene: blankPanel,
-  portrait: () => drawing('face', [-34, -81, 68, 96], ''),
+  cover,
+  scene: landingScene,
+  portrait,
   map: {
     title: 'Horaires',
     again: 'Revoir les horaires',
     region: 'Horaires du tram',
     log: 'Ce que disent les horaires',
     you: 'Toi : sur le palier, devant ta porte.',
-    draw: blankPanel,
+    draw: (facts) => timetable(readTimetable(facts)),
   },
-  endPanel: blankPanel,
+  endPanel,
   // Nobody was absent, and nobody lied: only the phone, and only for someone who found it.
-  reveal: (night, proven) => (proven.length > 0 ? [{ ...truthOf(night), panel: blankPanel() }] : []),
+  reveal: (night, proven) => (proven.length > 0 ? [{ ...truthOf(night), panel: strip(night) }] : []),
 }

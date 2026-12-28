@@ -11,6 +11,7 @@ const test = (name, run) => tests.push({ name, run })
 
 const BUS = /^Nuit 1/
 const FIELD = /^Nuit 2/
+const FLAT = /^Nuit 3/
 const LOCKED = /Termine la nuit 1, bien ou mal, pour ouvrir celle-ci\./
 /** Written once: the game then keeps its own. */
 const stored = (page, value) => page.addInitScript((words) => {
@@ -29,6 +30,9 @@ test('at first, the second night is locked, says why, and does nothing', async (
   await button(page, FIELD).click({ force: true })
   assert.ok(await isChosen(page, BUS))
   assert.match(await text(page), /23:47/)
+  // The third one names the second.
+  assert.ok(await isLocked(page, FLAT))
+  assert.match(await button(page, FLAT).innerText(), /Termine la nuit 2, bien ou mal/)
   // Reached with the keyboard all the same.
   await enter(page, FIELD)
   await checkFocus(page)
@@ -58,6 +62,26 @@ test('the ending that opens the second night says so once, and leads to it', asy
   assert.equal(await button(page, /Voir la nuit/).count(), 0)
 })
 
+test('any ending of the second night opens the third, says so once, and leads to it', async (page) => {
+  await stored(page, '{"endings":{"bus":["vu"]}}')
+  await start(page, ZOE_THERE)
+  const finish = async () => {
+    await wait(page, 21)
+    await press(page, /^Karim/)
+    await press(page, /Aller au parking/)
+  }
+  await finish()
+  assert.match(await text(page), /La nuit 3 est ouverte\./)
+  await press(page, 'Voir la nuit 3')
+  await onEntry(page)
+  assert.ok(await isChosen(page, FLAT))
+  assert.match(await text(page), /23:50, tu es devant ta porte/)
+  await button(page, FIELD).click()
+  await press(page, 'Jouer')
+  await finish()
+  assert.doesNotMatch(await text(page), /est ouverte/)
+})
+
 test('nothing is announced when every night was already open', async (page) => {
   await stored(page, '{"allNights":true}')
   await start(page)
@@ -84,15 +108,17 @@ test('any ending of the first night opens the second, which is then offered', as
   await button(page, /^Zoé/).waitFor()
 })
 
-for (const [name, value, seen] of [
-  ['the list of the first version', '{"timed":false,"endings":["vu","rentre"]}', ['2', '0']],
-  ['one list per night', '{"endings":{"bus":["vu"],"festival":["rentre","perdu","vu"]}}', ['1', '2']],
-  ['only the second night', '{"endings":{"festival":["vu"]}}', ['0', '1']],
-]) test(`stored endings open the second night at once: ${name}`, async (page) => {
+for (const [name, value, seen, next] of [
+  ['the list of the first version', '{"timed":false,"endings":["vu","rentre"]}', ['2', '0', '0'], FIELD],
+  ['one list per night', '{"endings":{"bus":["vu"],"festival":["rentre","perdu","vu"]}}', ['1', '2', '0'], FLAT],
+  ['only the second night', '{"endings":{"festival":["vu"]}}', ['0', '1', '0'], FLAT],
+]) test(`stored endings open the next night at once: ${name}`, async (page) => {
   await stored(page, value)
   await open(page)
   assert.equal(await isLocked(page, FIELD), false)
-  for (const [i, cover] of [BUS, FIELD].entries()) {
+  assert.equal(await isLocked(page, FLAT), next !== FLAT)
+  assert.ok(await isChosen(page, next))
+  for (const [i, cover] of [BUS, FIELD, FLAT].entries()) {
     assert.match(await button(page, cover).innerText(), new RegExp(`Fins vues\\s: ${seen[i]} sur 5`))
   }
 })
@@ -103,12 +129,14 @@ test('stored endings that mean nothing leave it locked', async (page) => {
   assert.ok(await isLocked(page, FIELD))
 })
 
-test('« Ouvrir toutes les nuits » opens it, is kept, and closes it again', async (page) => {
+test('« Ouvrir toutes les nuits » opens them, is kept, and closes them again', async (page) => {
   await open(page)
   await page.getByLabel(/Ouvrir toutes les nuits/).check()
-  assert.equal(await isLocked(page, FIELD), false)
-  await button(page, FIELD).click()
-  assert.ok(await isChosen(page, FIELD))
+  for (const cover of [FIELD, FLAT]) {
+    assert.equal(await isLocked(page, cover), false)
+    await button(page, cover).click()
+    assert.ok(await isChosen(page, cover))
+  }
   await page.reload()
   assert.ok(await page.getByLabel(/Ouvrir toutes les nuits/).isChecked())
   await button(page, FIELD).click()
@@ -138,18 +166,33 @@ test('choosing a cover shows its night, and the page does not move', async (page
   assert.equal(await place(), before)
 })
 
-test('the covers are side by side on a phone, one under the other with large text, and nothing is cut', async (page) => {
+test('three covers: two and one on a phone, one under the other with large text, all in view and nothing cut', async (page) => {
   await page.addInitScript(installMeasures)
-  const tops = () => page.locator('.cover').evaluateAll((covers) => covers.map((cover) => Math.round(cover.getBoundingClientRect().top)))
+  const boxes = () => page.locator('.cover').evaluateAll((covers) => covers.map((cover) => {
+    const { left, right, top, bottom } = cover.getBoundingClientRect()
+    return { left: Math.round(left), right: Math.round(right), top: Math.round(top), bottom: Math.round(bottom) }
+  }))
   await page.setViewportSize({ width: 320, height: 640 })
-  await open(page)
-  let [bus, field] = await tops()
-  assert.equal(bus, field)
-  assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [])
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-  ;[bus, field] = await tops()
-  assert.ok(field > bus)
-  assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [])
+  // With two locked covers, then with none.
+  for (const value of ['{}', '{"endings":{"bus":["vu"],"festival":["vu"]}}']) {
+    await open(page)
+    await page.evaluate((words) => localStorage.setItem('bouge-pas', words), value)
+    await page.reload()
+    for (const width of [320, 360, 412, 900]) {
+      await page.setViewportSize({ width, height: 640 })
+      const [bus, field, flat] = await boxes()
+      assert.equal(bus.top, field.top)
+      assert.ok(flat.top > bus.bottom)
+      assert.deepEqual([flat.left, flat.right], [bus.left, field.right])
+      if (width < 900) assert.ok(flat.bottom < 640, `${width} px: the last cover ends at ${flat.bottom}`)
+      assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [])
+    }
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+    const [bus, field, flat] = await boxes()
+    assert.ok(field.top > bus.bottom && flat.top > field.bottom)
+    assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [])
+  }
 })
 
 test('leaving a night for the other leaves nothing behind', async (page) => {

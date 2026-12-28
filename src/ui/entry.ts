@@ -74,7 +74,7 @@ export function entryScreen({ episodes, settings, first, isOpen, onPlay }: Entry
       h('h2', { class: 'sr-only' }, chosen.title),
       ...chosen.intro.map((sentence) => h('p', {}, sentence)),
       h('ul', { class: 'rule' }, ...chosen.rule.map((sentence) => h('li', {}, sentence))),
-      h('p', { class: 'hint' }, 'Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide. Chaque bouton affiche son prix.'))
+      h('p', { class: 'hint' }, chosen.words.howTo))
   }
 }
 

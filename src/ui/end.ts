@@ -18,8 +18,9 @@ interface Ways {
 export function endScreen(episode: Episode, view: View, settings: Settings, { onReplay, onHome, opened }: Ways) {
   const { night, went } = view.state
   const ending = view.state.ending!
-  // With a single lie, whoever follows the liar after finding it only learns who lied.
-  const found = ending === 'arnaque' && night.lies.length === 1 ? [] : view.state.proven
+  // With a single lie, whoever follows the liar after finding it only learns who lied. Where hours decide,
+  // nobody lied: finding the mistake and going to the wrong place are two things, and the page shows both.
+  const found = ending === 'arnaque' && night.lies.length === 1 && !episode.notebook ? [] : view.state.proven
   // A whole proof tells all. Otherwise, only the one the player went to gives themselves away.
   const absent = episode.look.reveal(night, view.state.proven)
     .filter(({ who }) => isProven(view.state) || (ending === 'arnaque' && who === went))

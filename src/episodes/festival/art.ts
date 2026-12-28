@@ -3,12 +3,9 @@ import type { Contact, Ending } from '../types'
 import type { Plan, Ride } from './map'
 import {
   FACE, FACE_BOX, LEFT_SHOULDER, LETTER_P, RIGHT_SHOULDER, armDown, at, cloud, disc, drawing, features, label, limb, line,
-  lookingAtPhone, moon, panel, patch, person, phone, player, puddle, shape, sign, sky, snores, stripes, wheel, wondering,
+  lookingAtPhone, moon, offPhone, panel, patch, person, phone, player, puddle, shape, sign, sky, snores, stripes, turned, wheel, wondering,
   type Arm, type Colour, type Mood, type Person,
 } from '../../ui/parts'
-
-const turned = (x: number, y: number, degrees: number, part: string) =>
-  `<g transform="translate(${x} ${y}) rotate(${degrees})">${part}</g>`
 
 // ---------- Faces ----------
 
@@ -232,8 +229,6 @@ const homeWithInfo = (above = at(38, 34, moon())) =>
 /** A small megaphone in a hand, pointing left. */
 const hailer = (x: number, y: number) =>
   at(x, y, shape('ink', 'M2 4L4 14H10L9 4z') + shape('paper', 'M14 -7L-18 -18V18L14 7z') + shape('red', 'M-24 -19H-17V19H-24z') + shape('red', 'M14 -7H20V7H14z'))
-
-const offPhone = (x: number, y: number) => `<g class="inverse">${phone(x, y, false)}</g>`
 
 /** Out. */
 const lantern = (x: number, y: number) =>
