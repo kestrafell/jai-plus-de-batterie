@@ -1,0 +1,183 @@
+# Nuit 4, La surprise : document de conception
+
+29 décembre 2026. Statut : à valider par l'auteur. Rien n'est construit.
+`2026-12-28-trois-nuits-design.md` et `2026-12-28-nuit-1-confronter-design.md` font référence pour tout ce qui n'est pas dit ici.
+
+## 1. Intention
+
+**La certitude retirée :** « C'est moi qui vérifie les autres. » Cette fois, c'est toi qui mens, et c'est Inès qui vérifie.
+
+Vendredi 14 janvier 2028, 19:40. Tout le monde est caché dans ton salon pour l'anniversaire d'Inès. Elle est dans le quartier, elle s'ennuie, et elle veut te voir. Il faut la tenir dehors jusqu'à 20:00. Ton téléphone est à 1 %.
+
+C'est aussi la nuit des retrouvailles : Léo, Zoé, Karim, Malo, Jeanne et Idriss sont là, et ils t'aident très mal.
+
+**Échec si** mentir au hasard suffit, si un mensonge refusé paraît injuste, ou si le joueur a l'impression de faire du mal à Inès. Le ton reste celui d'une surprise entre amis.
+
+## 2. Règle affichée
+
+- Inès ne doit pas monter avant 20:00.
+- Elle va te poser trois questions. À chaque fois, tu as trois excuses. Une seule tient.
+- Elle croit tout, sauf ce qui contredit ce qu'elle sait déjà.
+- Ce qu'elle ne sait pas ne compte pas.
+- Au premier faux pas, elle doute. Au deuxième, elle monte.
+
+## 3. Une partie
+
+### Deux conversations
+
+- **Inès.** Elle pose ses questions, et tu choisis quand répondre.
+- **Le salon.** Un groupe où les six autres écrivent en même temps. C'est drôle, et c'est utile : ils ont déjà parlé à Inès.
+
+### Trois questions, trois excuses chacune
+
+| Question d'Inès | Les excuses |
+|---|---|
+| « t'es où ? » | à la piscine, au supermarché, à la bibliothèque |
+| « c'est quoi ce bruit derrière toi ? » | la télé, des travaux, un groupe d'enfants |
+| « tu rentres comment ? » | en bus, à vélo, à pied |
+
+Le bruit vient de Karim, qui s'est assis sur ton téléphone et a envoyé un vocal.
+
+La deuxième et la troisième question arrivent quand tu as répondu à la précédente. Tes excuses se suivent : si tu es à la bibliothèque, le bruit et le retour doivent aller avec la bibliothèque.
+
+### Quatre vérifications
+
+Pour chaque question, deux excuses sont fausses. Chacune est contredite par un fait, et les deux faits ne sont jamais au même endroit.
+
+| Vérification | Ce qu'elle écarte |
+|---|---|
+| **La photo d'Inès**, prise ce soir devant une porte fermée | un lieu |
+| **La capture de Karim**, ce que les autres ont vraiment envoyé à Inès | un lieu et un moyen de rentrer |
+| **Le vocal**, réécouté comme Inès l'entend | un bruit |
+| **Le plan du quartier**, qu'Inès a aussi | un bruit et un moyen de rentrer, **différents selon le lieu** |
+
+Le plan ne sert donc que si tu sais où tu es censé être. C'est le croisement de la nuit : la bonne ligne du plan dépend de ta première réponse.
+
+### Le piège
+
+Dans le salon, on lit aussi des phrases jamais envoyées : « j'ai failli lui dire que t'étais à la piscine ». Inès ne les connaît pas, donc elles n'écartent rien. Seule la capture dit ce qui est parti. C'est le détail bizarre de cette nuit.
+
+### Quand une excuse ne tient pas
+
+Inès fait ce que tu as fait pendant trois nuits. Elle t'envoie ta phrase et le fait :
+
+> **Inès :** tu me dis « je suis à la piscine »
+> **Inès :** et moi j'ai ça. *(sa photo : la piscine, rideau baissé)*
+> **Inès :** ça ne colle pas
+
+L'excuse est barrée. Il t'en reste deux pour la même question, et Inès doute. Un deuxième faux pas, sur n'importe quelle question, et elle monte.
+
+### Finir
+
+Quand les trois réponses tiennent, un bouton apparaît : « Dis-lui de monter ». Il coûte de la batterie, comme un départ. Garder de quoi l'envoyer fait partie du jeu.
+
+Ne pas répondre reste possible, mais la batterie baisse. Si elle se vide avant la fin, Inès s'inquiète et monte.
+
+## 4. Une nuit complète, pour juger
+
+**Ce qu'on trouve**
+
+- **Photo d'Inès :** la piscine, rideau baissé. « Fermée ce soir. Fuite. » Sa légende : « même l'eau est partie ».
+- **Capture de Karim :** Zoé a écrit à Inès « on fait les courses demain, tous ensemble, même les flemmards ». Malo lui a écrit que tu boycottais le bus depuis mardi.
+- **Vocal :** une voix demande où sont les bougies. Le bruit de derrière lui répond.
+- **Plan, ligne bibliothèque :** « Pas de groupes d'enfants après 18 h. Quai fermé aux vélos. »
+- **Salon :** Léo : « J'ai failli lui dire que la bibliothèque voulait plus te voir. »
+
+**Ce qu'on en tire**
+
+| Question | Écarté | Écarté | Tient |
+|---|---|---|---|
+| Où | piscine (photo) | supermarché (capture) | **bibliothèque** |
+| Bruit | télé (vocal : une télé ne répond pas) | enfants (plan) | **travaux** |
+| Retour | bus (capture) | vélo (plan) | **à pied** |
+
+La phrase de Léo fait hésiter sur la bibliothèque, mais il ne l'a pas envoyée.
+
+Avec la ligne de la piscine ou du supermarché, le plan aurait écarté autre chose : lire la mauvaise ligne trompe.
+
+## 5. Fins
+
+| Ce que tu as fait | Fin |
+|---|---|
+| Aucun faux pas | **Surprise !** Inès ouvre la porte. Pour une fois, elle n'a rien vu venir |
+| Aucun faux pas, téléphone éteint en envoyant | **Surprise, dans le noir.** Elle entre sans lumière et souffle les bougies par erreur |
+| Un faux pas | **Elle a fait semblant.** Elle joue l'étonnée, plutôt bien. Karim l'avait invitée |
+| Deux faux pas | **Trop tôt.** Elle ouvre sur Malo dans un carton et Jeanne qui répète le discours |
+| Batterie vide | **Vu.** Elle s'inquiète et arrive avec une soupe. C'est elle qui te surprend |
+
+La fin montre les trois questions, l'excuse qui tenait et ce qui écartait chaque faux pas. Sans faux pas, elle révèle aussi ce qu'Inès pensait de tes réponses.
+
+## 6. Tirage et équilibre
+
+**Tirage :** pour chaque question, l'excuse qui tient (3) et quelle vérification écarte laquelle des deux autres (2), soit 216 cas. Les deux autres lignes du plan sont tirées à part (81). Cela donne 17 496 nuits, sans compter les phrases jamais envoyées et les blagues.
+
+Chaque excuse tient une fois sur trois. Ni l'ordre des boutons, ni le ton d'Inès, ni une phrase jamais envoyée ne doivent donner d'indice.
+
+**Calculé, sans aucun fait :**
+
+| Répondre au hasard | Chances |
+|---|---|
+| Aucun faux pas | 1 sur 27, soit 3,7 % |
+| Un seul faux pas | 11,1 % |
+| Surprise gardée, au total | 14,8 % |
+
+**Cibles, à mesurer sur le vrai jeu avant d'écrire les textes :**
+
+| Joueur | Cible |
+|---|---|
+| Attentif : aucun faux pas | 40 à 55 % |
+| Attentif : un faux pas au plus | 70 % au moins |
+| Répond avant de vérifier, puis corrige | 25 % au plus |
+| Lit le plan sans regarder le lieu | nettement moins que l'attentif |
+
+Les quatre vérifications doivent tenir dans la batterie, mais de justesse. Le mode sans limite de temps suit les mêmes cibles.
+
+## 7. Écrans et dessins
+
+- **Répondre à Inès :** les trois excuses en gros boutons, avec ce que tu lui as déjà dit juste au-dessus. On relit sans revenir en arrière.
+- **Le salon :** une conversation de groupe, avec le visage et le nom de chacun.
+- **Le plan :** trois lieux, une ligne pour chacun. Aucune ligne n'est mise en avant.
+- **Le doute d'Inès :** dit en toutes lettres en haut de sa conversation, « Elle te croit » ou « Elle doute ».
+- **Dessins :** le palier vu de l'intérieur, le salon dans le noir avec sept paires d'yeux, les cinq fins. Les visages existent déjà.
+- **Accueil :** une quatrième couverture. Deux rangées de deux.
+
+L'accessibilité, l'Éco, les réglages et le jeu hors connexion gardent les règles actuelles. Une nuit dure moins de huit minutes.
+
+## 8. Ce qui change dans le code
+
+Contrairement aux nuits 2 et 3, le moteur doit apprendre des choses :
+
+1. un contact qui pose une question et attend une réponse ;
+2. une réponse jugée tout de suite, et un compte des faux pas ;
+3. une conversation à plusieurs voix ;
+4. une fin qui dépend des réponses, au lieu d'un lieu à rejoindre.
+
+Les nuits 1 à 3 doivent se jouer exactement comme avant.
+
+## 9. Ordre de construction
+
+1. **Règles et mesures**, avec des textes provisoires. Si les cibles ne tiennent pas, on s'arrête et on repense la nuit.
+2. **Textes**, jugés par des lecteurs qui ne connaissent pas les réponses. Chaque fait doit écarter une excuse sans laisser d'explication innocente.
+3. **Écrans, dessins et fins.**
+4. **Relecture d'ensemble**, puis essai par l'auteur.
+
+## 10. Approches
+
+- **Répondre, puis être vérifié (retenue).** On retrouve le geste connu, vu de l'autre côté. Demande le plus de changements dans le moteur.
+- **Préparer les trois réponses d'un coup, puis les envoyer.** Plus simple à construire, mais plus aucun échange avec Inès : on remplit une grille.
+- **Six amis donnent des excuses, tu renvoies celles qui ne tiennent pas.** Presque rien à changer, mais ce serait la nuit 1 avec un autre décor.
+
+## 11. Points fragiles
+
+- **L'injustice.** Une excuse refusée à tort casse tout. Exemple à surveiller : on peut entrer dans un supermarché sans avoir de courses à faire. C'est le premier travail des lecteurs.
+- **La lecture mécanique.** Si on se contente de cocher ce qui est écarté, la nuit devient un formulaire. Les faits doivent demander un petit raisonnement, comme la voix qui répond.
+- **La triche par l'essai.** Un faux pas apprend quelque chose. Les mesures diront si cela aide trop.
+- **La cohérence avec la nuit 1.** Inès ou Léo y ment, selon le tirage. Ici, personne n'en parle, sauf une allusion qui marche dans les deux cas.
+
+## 12. Hors du projet
+
+Une nuit 5, un choix d'excuses écrites par le joueur, le retour des personnages secondaires comme la voisine.
+
+## 13. Réussite
+
+Sur cinq personnes ayant fini la nuit 3, au moins trois savent dire quelle excuse ne tenait pas et pourquoi. Au moins trois rient en lisant le salon.
