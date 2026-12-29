@@ -262,12 +262,12 @@ const boxCaught = () =>
 
 const handsCaught = () =>
   catches()
-  + at(157, 188, friend('zoe', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
-  + at(300, 184, friend('karim', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
-  + at(190, 210, friend('idriss', [armDown('left'), { path: `${RIGHT_SHOULDER}C26 -50 26 -46 28 -42`, hand: [29, -41] }], 'smile', 2))
-  + at(248, 210, friend('leo', [{ path: `${LEFT_SHOULDER}C-26 -50 -26 -46 -28 -42`, hand: [-28, -41] }, armDown('right')], 'asleep'))
+  + at(152, 188, friend('zoe', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
+  + at(303, 184, friend('karim', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
+  + at(198, 210, friend('idriss', [armDown('left'), { path: `${RIGHT_SHOULDER}C26 -50 26 -46 28 -42`, hand: [29, -41] }], 'smile', 2))
+  + at(256, 210, friend('leo', [{ path: `${LEFT_SHOULDER}C-26 -50 -26 -46 -28 -42`, hand: [-28, -41] }, armDown('right')], 'asleep'))
   + at(296, 214, table(38, 26), 0.72) + at(296, 194, cake('new'), 0.62)
-  + line('M258 58h8l-8 9h8M272 38h10l-10 11h10')
+  + line('M266 58h8l-8 9h8M280 38h10l-10 11h10')
 
 const phoneCaught = () =>
   catches()
