@@ -31,7 +31,8 @@ function offline(): Plugin {
       const files = readdirSync(out, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name))
-        .filter((path) => path !== join(out, 'sw.js'))
+        // The preview of a shared link: the game never shows it.
+        .filter((path) => path !== join(out, 'sw.js') && path !== join(out, 'apercu.jpg'))
         .sort()
         .map((path) => {
           const url = relative(out, path).split(sep).join('/')

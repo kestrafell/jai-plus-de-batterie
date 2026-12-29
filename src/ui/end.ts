@@ -1,6 +1,7 @@
 import type { Ask, Episode, ExcuseId, PointId } from '../episodes/types'
 import { isProven } from '../game/rules'
 import type { View } from '../game/session'
+import { challenge, challengeText } from './challenge'
 import { bubbleTail, fromMarkup, type Mood } from './parts'
 import { button, h } from './dom'
 import { seenEndings } from './entry'
@@ -10,12 +11,14 @@ import { appendLines, contactOf } from './thread'
 interface Ways {
   onReplay(): void
   onHome(): void
+  /** The place of this night in the game, from 1. */
+  number: number
   /** The night this ending has just opened, by its number, and the way to it. */
   opened?: { number: number; onSee(): void }
 }
 
 /** What happened, then what the player earned: the contradictions, who lied, or nothing. */
-export function endScreen(episode: Episode, view: View, settings: Settings, { onReplay, onHome, opened }: Ways) {
+export function endScreen(episode: Episode, view: View, settings: Settings, { onReplay, onHome, number, opened }: Ways) {
   const { night, went } = view.state
   const ending = view.state.ending!
   // With a single lie, whoever follows the liar after finding it only learns who lied. Where hours decide,
@@ -46,6 +49,7 @@ export function endScreen(episode: Episode, view: View, settings: Settings, { on
       h('p', { class: 'opened' }, `La nuit ${opened.number} est ouverte.`),
       button({ class: 'quiet' }, () => opened.onSee(), `Voir la nuit ${opened.number}`),
     ] : []),
+    ...challenge(challengeText(ending, number, episode.title)),
     button({ class: 'quiet' }, onHome, 'Accueil et réglages'),
     h('p', { class: 'hint' }, seenEndings(episode, settings)),
   )

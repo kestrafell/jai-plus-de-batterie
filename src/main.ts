@@ -308,6 +308,7 @@ function play(episode: Episode): void {
     const end = endScreen(episode, view, settings, {
       onReplay: () => places.start(() => play(episode)),
       onHome: places.leave,
+      number,
       ...(opens ? {
         opened: {
           number: EPISODES.indexOf(next) + 1,

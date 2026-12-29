@@ -763,6 +763,32 @@ test('a second game runs on one clock, from the start', async (page) => {
   assert.equal(await page.evaluate(() => window.timers.size), 1)
 })
 
+test('« Défier un ami » opens the sharing menu of the phone, copies elsewhere, and shows the message when both fail', async (page) => {
+  await page.addInitScript(() => {
+    const matches = window.matchMedia.bind(window)
+    window.matchMedia = (query) => (query === '(pointer: coarse)' ? { matches: true } : matches(query))
+    navigator.share = async (data) => { window.shared = data }
+    window.copied = []
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (words) => { window.copied.push(words) } } })
+  })
+  await start(page, LEO_LIES)
+  for (let i = 0; i < 20 && await page.locator('.end').count() === 0; i++) await wait(page, 60)
+  await press(page, 'Défier un ami')
+  const { text: words, url } = await page.evaluate(() => window.shared)
+  assert.match(words, /j'ai raté la nuit 1, « Le dernier bus »/)
+  // Not the code of this night.
+  assert.equal(url, BASE_URL)
+  assert.deepEqual(await page.evaluate(() => window.copied), [])
+  await page.evaluate(() => { navigator.share = undefined; delete navigator.share; Object.defineProperty(Navigator.prototype, 'share', { value: () => Promise.reject(new Error('refused')), configurable: true }) })
+  await press(page, 'Défier un ami')
+  await page.getByRole('status').filter({ hasText: 'Message copié. Colle-le à ton ami.' }).waitFor()
+  assert.deepEqual(await page.evaluate(() => window.copied), [`${words} ${url}`])
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })
+  await press(page, 'Défier un ami')
+  await page.getByRole('status').filter({ hasText: url }).waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+})
+
 test('« Accueil et réglages » leads to the entry heading', async (page) => {
   await start(page, LEO_LIES)
   await wait(page, 16)

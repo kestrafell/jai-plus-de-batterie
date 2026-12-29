@@ -135,7 +135,7 @@ test('two slips, the second on the last question: read first, then too early, an
   const shown = await text(page)
   // Both slips with their reasons, and a place needs two facts.
   assert.match(shown, /je suis à la piscine depuis 19:15 Ce qu'elle sait Photo d'Inès.*Piscine : une seule porte.*Le retour Toi.*sa carte de bus/)
-  assert.deepEqual((await page.locator('.end button').allInnerTexts()).map((name) => name.trim()), ['On la refait', 'Accueil et réglages'])
+  assert.deepEqual((await page.locator('.end button').allInnerTexts()).map((name) => name.trim()), ['On la refait', 'Défier un ami', 'Accueil et réglages'])
   await press(page, 'On la refait')
   await button(page, INES).waitFor()
   assert.equal(await page.locator('.trust:visible').count(), 0)

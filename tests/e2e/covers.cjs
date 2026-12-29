@@ -54,7 +54,7 @@ test('the ending that opens the second night says so once, and leads to it', asy
   assert.match(await text(page), /La nuit 2 est ouverte\./)
   // The main button is still the first one.
   assert.deepEqual(await page.locator('.end button').allInnerTexts().then((names) => names.map((name) => name.trim())),
-    ['Rejouer', 'Voir la nuit 2', 'Accueil et réglages'])
+    ['Rejouer', 'Voir la nuit 2', 'Défier un ami', 'Accueil et réglages'])
   await press(page, 'Voir la nuit 2')
   await onEntry(page)
   assert.ok(await isChosen(page, FIELD))
