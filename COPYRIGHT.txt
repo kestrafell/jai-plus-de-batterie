@@ -1,0 +1,12 @@
+Bouge pas
+Copyright (C) 2026 Les auteurs de Bouge pas
+
+Tout le jeu est sous la même licence : le code, l'histoire, les textes, les dessins et les sons.
+
+Ce programme est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la Licence publique générale GNU publiée par la Free Software Foundation, soit la version 3 de la licence, soit, à votre gré, toute version ultérieure.
+
+Ce programme est distribué dans l'espoir qu'il sera utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de QUALITÉ MARCHANDE ou d'ADÉQUATION À UN USAGE PARTICULIER. Consultez la Licence publique générale GNU pour plus de détails.
+
+Vous devez avoir reçu une copie de cette licence avec ce programme. Sinon, voir <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: GPL-3.0-or-later
