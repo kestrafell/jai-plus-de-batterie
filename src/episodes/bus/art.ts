@@ -3,25 +3,11 @@ import type { Contact, Ending } from '../types'
 import {
   FACE, FACE_BOX, LEFT_SHOULDER, LETTER_P, RIGHT_SHOULDER, armDown, at, cloud, disc, drawing, features,
   holdsPhone, label, limb, line, lookingAtPhone, moon, panel, patch, person, phone, player, puddle, shape, sign, sky,
-  snores, stripes, wheel, wondering, type Arm, type Colour, type Mood, type Person,
+  snores, stripes, wheel, wondering, type Colour,
 } from '../../ui/parts'
+import { bobbleHat, friend, inesHead, leoHead } from '../friends'
 
 // ---------- Faces ----------
-
-const bobbleHat = () =>
-  disc('paper', 0, -72, 7)
-  + shape('hat', 'M-24 -38C-24 -58 -13 -67 0 -67S24 -58 24 -38z')
-  + shape('paper', 'M-26 -43C-12 -48 12 -48 26 -43C28 -39 28 -35 26 -31C12 -36 -12 -36 -26 -31C-28 -35 -28 -39 -26 -43z')
-
-const longHair = () => shape('hair', 'M-30 8C-25 0 -31 -20 -30 -38C-29 -58 -16 -69 0 -69S29 -58 30 -38C31 -20 25 0 30 8C23 12 14 9 9 4H-9C-14 9 -23 12 -30 8z')
-
-const leoHead = (mood: Mood = 'flat', look = 0) =>
-  disc('light-skin', -19, -21, 4.5) + disc('light-skin', 19, -21, 4.5)
-  + shape('light-skin', FACE) + features(mood, look) + bobbleHat()
-
-const inesHead = (mood: Mood = 'flat', look = 0) =>
-  longHair() + shape('dark-skin', FACE) + features(mood, look)
-  + shape('lamp', 'M11 -53l11 6l-3 6l-11 -6z')
 
 /** Léo's sister or brother, as the night has it: his skin, hair to the ears. */
 const siblingHead = () =>
@@ -31,13 +17,6 @@ const siblingHead = () =>
 
 export const portrait = (who: Contact) =>
   drawing('face', FACE_BOX, who === 'leo' ? leoHead() : inesHead())
-
-// ---------- People ----------
-
-const leo = (arms: Arm[], mood: Mood, look = 0) =>
-  person({ head: leoHead(mood, look), coat: 'sky', skin: 'light-skin', arms })
-const ines = (arms: Arm[], mood: Mood, look = 0, more: Partial<Person> = {}) =>
-  person({ head: inesHead(mood, look), coat: 'red', skin: 'dark-skin', arms, ...more })
 
 // ---------- Street ----------
 
@@ -142,7 +121,7 @@ const homeWithLeo = () =>
   + at(238, 178, car('sky', siblingHead()))
   + shape('paper', 'M288 44c-9 -1 -9 -13 1 -13c2 -9 15 -10 18 -2c10 0 10 14 1 15z') + line('M280 57c4 -1 6 -3 7 -5')
   + at(44, 206, player([armDown('left'), { path: `${RIGHT_SHOULDER}C24 -50 30 -50 37 -57`, hand: [39, -59] }], 'smile', 3))
-  + at(136, 208, leo([
+  + at(136, 208, friend('leo', [
     { path: `${LEFT_SHOULDER}C-26 -50 -36 -54 -44 -63`, hand: [-45, -65], holds: shape('lamp', 'M-50 -69L-46 -92H-39L-42 -67z') },
     { path: `${RIGHT_SHOULDER}C28 -46 24 -40 15 -40`, hand: [13, -40], holds: fries(12, -50) },
   ], 'smile', -3))
@@ -155,7 +134,7 @@ const homeWithInes = (above = at(38, 34, moon())) =>
   + at(166, 206, bench(47), 1.7)
   + shape('sky', 'M186 172C184 166 196 167 204 165C216 162 236 165 238 171C240 177 234 176 233 182C232 189 227 189 227 182C226 178 219 177 217 181C216 194 209 194 209 183C208 177 199 178 197 181C195 186 190 184 190 178C189 175 187 175 186 172z')
   + puddle(218, 211)
-  + at(152, 200, ines([
+  + at(152, 200, friend('ines', [
     { path: `${LEFT_SHOULDER}C-28 -54 -38 -46 -40 -34`, hand: [-41, -29] },
     { path: `${RIGHT_SHOULDER}C26 -50 27 -42 22 -34`, hand: [20, -31] },
   ], 'smile', -3))
@@ -178,7 +157,7 @@ const phoneOffAtTheBench = () =>
   + at(136, 184, lamp(), 1.15)
   + at(194, 206, bench(), 1.35) + puddle(184, 210)
   + shape('paper', 'M182 74C180 64 188 62 206 62S232 62 232 76S228 90 222 90L236 100L212 91C190 92 183 88 182 74z') + line('M196 77v0M207 77v0M218 77v0')
-  + at(272, 208, ines([
+  + at(272, 208, friend('ines', [
     armDown('left'), { path: `${RIGHT_SHOULDER}C30 -58 35 -72 37 -88`, hand: [38, -92] },
   ], 'smile', -3))
   + at(56, 208, player([armDown('left'), holdsPhone(false)], 'surprised', 3))

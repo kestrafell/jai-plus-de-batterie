@@ -5,34 +5,12 @@ import {
   FACE_BOX, LEFT_SHOULDER, RIGHT_SHOULDER, armDown, at, cloud, disc, drawing, features, label, limb, line, lookingAtPhone,
   moon, offPhone, panel, person, phone, player, shape, sign, sky, turned, wondering, type Arm, type Colour, type Mood, type Person,
 } from '../../ui/parts'
+import { FRIENDS, friend, type FriendId } from '../friends'
 
 // ---------- Faces ----------
 
-/** Fair hair that nobody combed. */
-const maloHead = (mood: Mood = 'flat', look = 0) =>
-  disc('light-skin', -19, -21, 4.5) + disc('light-skin', 19, -21, 4.5)
-  // The forehead goes up behind the fringe.
-  + shape('light-skin', 'M-19 -36V-44H19V-36C19 -10 12 0 0 0S-19 -10 -19 -36z') + features(mood, look)
-  + shape('pale', 'M-22 -28L-29 -34L-24 -40L-32 -50L-22 -52L-25 -66L-11 -60L-5 -74L4 -62L18 -71L18 -57L31 -57L24 -45L31 -38L22 -28C20 -34 17 -37 13 -39L7 -33L1 -40L-6 -33L-12 -39C-17 -37 -20 -34 -22 -28z')
-
-/** A straight fringe, round glasses, and a bun held by a pencil. */
-const jeanneHead = (mood: Mood = 'flat', look = 0) =>
-  line('M-15 -76L15 -62') + disc('hair', 0, -67, 10)
-  + shape('hair', 'M-26 -8C-29 -24 -28 -40 -24 -48C-19 -58 -10 -61 0 -61S19 -58 24 -48C28 -40 29 -24 26 -8L15 -6H-15z')
-  + shape('light-skin', 'M-19 -36H19C19 -10 12 0 0 0S-19 -10 -19 -36z')
-  + shape('hair', 'M-21 -35V-46H21V-35z')
-  + `<g transform="translate(${look} 0)">${disc('paper', -8.5, -20, 7.5) + disc('paper', 8.5, -20, 7.5)}</g>` + features(mood, look)
-
-/** A cloud of curls. */
-const idrissHead = (mood: Mood = 'flat', look = 0) =>
-  shape('ink', 'M-20 -14C-30 -14 -33 -26 -28 -33C-35 -42 -29 -54 -21 -54C-20 -66 -8 -71 0 -64C8 -71 20 -66 21 -54C29 -54 35 -42 28 -33C33 -26 30 -14 20 -14z')
-  + shape('dark-skin', 'M-18 -30C-15 -39 -7 -41 0 -40C7 -41 15 -39 18 -30C19 -10 12 0 0 0S-19 -10 -18 -30z') + features(mood, look)
-  + disc('lamp', -20, -13, 3.5)
-
-const HEADS: Record<Contact, (mood?: Mood, look?: number) => string> = { malo: maloHead, jeanne: jeanneHead, idriss: idrissHead }
-
 /** During the game, the three have the same eyes and the same mouth. */
-export const portrait = (who: Contact) => drawing('face', FACE_BOX, HEADS[who]())
+export const portrait = (who: Contact) => drawing('face', FACE_BOX, FRIENDS[who as FriendId].head())
 
 // ---------- People and things ----------
 
@@ -286,21 +264,20 @@ export function endPanel(ending: Ending, right: Contact, went: Contact | null): 
 // ---------- The three moments, for the end only ----------
 
 /** Cut at the waist by the frame. The key is in the hand on the right, this far above the ground. */
-const hides = (who: Contact, coat: Colour, skin: Colour, height: number, pattern = '') => at(29, 148, person({
-  coat, skin, pattern, head: HEADS[who]('smile', 3), scale: 0.76,
-  arms: [armDown('left'), { path: `${RIGHT_SHOULDER}C26 -52 32 ${2 - height} 38 ${-height}`, hand: [40, -height], holds: at(50, -height - 4, key()) }],
-}), 0.76)
+const hides = (who: FriendId, height: number) => at(29, 148, friend(who,
+  [armDown('left'), { path: `${RIGHT_SHOULDER}C26 -52 32 ${2 - height} 38 ${-height}`, hand: [40, -height], holds: at(50, -height - 4, key()) }],
+  'smile', 3, { scale: 0.76 }), 0.76)
 
 const MOMENTS: Record<Contact, () => string> = {
   malo: () => sky() + shape('paper', 'M54 130V-10H140V130z') + shape('pale', 'M62 130V14H140V130z')
     + at(86, 148, neighbour([], 'smile', -3, { scale: 0.76 }), 0.76)
-    + hides('malo', 'sky', 'light-skin', 44),
+    + hides('malo', 44),
   jeanne: () => sky() + shape('ground', 'M-10 108H130V140H-10z')
     + at(137, 120, bicycle(openBag()), 0.9)
     + line('M68 32V14L86 10V28') + disc('ink', 65, 32, 3) + disc('ink', 83, 28, 3)
-    + hides('jeanne', 'red', 'light-skin', 82, line('M0 -68V-30')),
+    + hides('jeanne', 82),
   idriss: () => sky('pale') + shape('ground', 'M-10 104H130V140H-10z')
-    + hides('idriss', 'paper', 'dark-skin', 50, line('M-22 -44C-8 -40 8 -40 22 -44')) + at(88, 108, powderBox(), 0.8),
+    + hides('idriss', 50) + at(88, 108, powderBox(), 0.8),
 }
 
 export const momentPanel = (who: Contact) => `<div class="panel">${drawing('moment', [0, 0, 112, 124], MOMENTS[who]())}</div>`

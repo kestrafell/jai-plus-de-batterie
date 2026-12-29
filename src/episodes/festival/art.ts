@@ -6,24 +6,9 @@ import {
   lookingAtPhone, moon, offPhone, panel, patch, person, phone, player, puddle, shape, sign, sky, snores, stripes, turned, wheel, wondering,
   type Arm, type Colour, type Mood, type Person,
 } from '../../ui/parts'
+import { friend, karimHead, zoeHead } from '../friends'
 
 // ---------- Faces ----------
-
-/** Hair to the chin and two buns. */
-const zoeHead = (mood: Mood = 'flat', look = 0) =>
-  disc('red', -20, -63, 11) + disc('red', 20, -63, 11)
-  + shape('red', 'M-24 0C-33 -10 -31 -30 -28 -42C-24 -56 -13 -62 0 -62S24 -56 28 -42C31 -30 33 -10 24 0C18 3 13 1 10 -3H-10C-13 1 -18 3 -24 0z')
-  + shape('light-skin', 'M-19 -36C-8 -38 6 -42 13 -48C14 -42 16 -38 19 -36C19 -10 12 0 0 0S-19 -10 -19 -36z')
-  + features(mood, look)
-
-/** A cap, and a beard under the chin that leaves the mouth clear. */
-const karimHead = (mood: Mood = 'flat', look = 0) =>
-  disc('dark-skin', -20, -20, 4.5) + disc('dark-skin', 20, -20, 4.5)
-  + shape('ink', 'M-19 -24C-21 -4 -13 9 0 9S21 -4 19 -24z')
-  + shape('dark-skin', 'M-19 -36H19C19 -10 12 -2 0 -2S-19 -10 -19 -36z')
-  + features(mood, look)
-  + shape('sky', 'M-23 -36C-25 -58 -13 -67 0 -67S25 -58 23 -36z') + line('M0 -67v-2')
-  + shape('sky', 'M-24 -40C-14 -46 14 -46 24 -40C30 -34 28 -29 22 -30C10 -34 -10 -34 -22 -30C-28 -29 -30 -34 -24 -40z')
 
 /** An account has no head: the megaphone it speaks through. */
 const megaphone = () => turned(0, -28, -7,
@@ -43,11 +28,6 @@ export const portrait = (who: Contact) => drawing('face', FACE_BOX, HEADS[who]()
 type Look = Partial<Person>
 
 const camper = (arms: Arm[], mood: Mood | null, look = 0, more: Look = {}) => player(arms, mood, look, { boots: 'red', ...more })
-const zoe = (arms: Arm[], mood: Mood, look = 0, more: Look = {}) =>
-  person({ head: zoeHead(mood, look), coat: 'sky', skin: 'light-skin', arms, ...more })
-const karim = (arms: Arm[], mood: Mood, look = 0, more: Look = {}) =>
-  person({ head: karimHead(mood, look), coat: 'red', skin: 'dark-skin', arms, ...more })
-
 /** The one who types the messages of the account, by hand. */
 const clerk = (arms: Arm[], mood: Mood, look = 0) => person({
   coat: 'pale', skin: 'dark-skin', arms, boots: 'ink',
@@ -237,7 +217,7 @@ const lantern = (x: number, y: number) =>
 const darkWithZoe = () =>
   sky('hair') + shape('ground', 'M-10 164C80 160 240 160 340 164V230H-10z')
   + at(168, 166, tent('red'), 0.9) + at(296, 166, tent('paper'), 0.9)
-  + at(220, 210, zoe([
+  + at(220, 210, friend('zoe', [
     { path: `${LEFT_SHOULDER}C-28 -56 -36 -60 -44 -62`, hand: [-46, -62], holds: lantern(-46, -58) },
     { path: `${RIGHT_SHOULDER}C26 -50 22 -44 12 -44`, hand: [10, -44] },
   ], 'laughing', -3))
@@ -383,7 +363,7 @@ const karimAtTheRestArea = () =>
   + shape('ground', 'M-10 124H340V190H-10z')
   + at(290, 122, post(sign(shape('lamp', BOARD), LETTER_P))) + at(316, 118, post(sign(shape('lamp', BOARD), LETTER_P)), 0.55)
   + at(238, 142, carFront('red'), 0.8)
-  + at(126, 158, karim([
+  + at(126, 158, friend('karim', [
     { path: `${LEFT_SHOULDER}C-26 -52 -22 -44 -10 -46`, hand: [-9, -46] },
     phoneInHand(true),
   ], 'sorry', 3))
