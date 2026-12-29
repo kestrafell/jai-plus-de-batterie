@@ -4,6 +4,30 @@ import { answerTo, isProven } from '../src/game/rules'
 import { Session, type View } from '../src/game/session'
 import { Story } from '../src/story/story'
 
+/** The same game, for players that look again and again: a view is copied once per change, not once per look. They must not write in it. */
+export class ReadSession extends Session {
+  private seen: View | null = null
+  view(): View {
+    return (this.seen ??= super.view())
+  }
+  advance(seconds: number): void {
+    this.seen = null
+    super.advance(seconds)
+  }
+  act(key: string): void {
+    this.seen = null
+    super.act(key)
+  }
+  confront(...sent: Parameters<Session['confront']>): boolean {
+    this.seen = null
+    return super.confront(...sent)
+  }
+  toggleEco(): void {
+    this.seen = null
+    super.toggleEco()
+  }
+}
+
 export const MODES = [{ timed: true }, { timed: false }]
 
 interface Questions {
@@ -257,7 +281,7 @@ export function play(episode: Episode, simulated: Player, timed: boolean, step: 
   let games = 0
   for (let i = 0; i < nights.length; i += step) {
     const { weight } = nights[i]
-    const session = new Session(episode, nights[i], timed)
+    const session = new ReadSession(episode, nights[i], timed)
     simulated(session, nights[i], seeded(i + 1))
     const { state } = session.view()
     games += weight

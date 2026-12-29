@@ -54,5 +54,6 @@ export default defineConfig({
   build: { target: 'safari16.0' },
   plugins: [offline()],
   // The simulated games take a few seconds, more on a busy machine.
-  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
+  // One file per core: they only compute, and the longest ones are split for that.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000, maxWorkers: '100%' },
 })
