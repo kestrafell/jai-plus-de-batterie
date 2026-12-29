@@ -1,4 +1,4 @@
-// Bouge pas, nuit 4, La surprise : tous les textes de la partie.
+// J'ai plus de batterie, nuit 4, La surprise : tous les textes de la partie.
 //
 // Lignes : #from: ines, leo, zoe, karim, malo, jeanne, idriss ou moi (sans étiquette : récit).
 // #fact: un fait qu'Inès connaît. Elle le renvoie tel quel au joueur : il doit se comprendre seul.

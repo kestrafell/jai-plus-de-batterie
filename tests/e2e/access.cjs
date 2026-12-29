@@ -323,7 +323,7 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain', '.webmanifest': 'application/manifest+json',
 }
-const FOLDER = '/jeux/bouge-pas/'
+const FOLDER = '/jeux/jai-plus-de-batterie/'
 
 /**
  * A plain file host with the game in a subfolder. Pages may be ten minutes old, as on many hosts.
@@ -351,7 +351,7 @@ async function host(files) {
 }
 
 const OLD = join(ROOT, 'dist')
-const builds = mkdtempSync(join(tmpdir(), 'bouge-pas-'))
+const builds = mkdtempSync(join(tmpdir(), 'jai-plus-de-batterie-'))
 process.on('exit', () => rmSync(builds, { recursive: true, force: true }))
 
 /** The next deployment, built once: other words on the entry page and in the game, another style sheet. */
@@ -485,7 +485,7 @@ for (const [trouble, change] of [
 testReturning('a new deployment replaces the old one whole, and a half-finished one changes nothing', async (page, site) => {
   const [before] = (await kept(page)).caches
   // Another copy of the game on the same site keeps its own files.
-  await page.evaluate(() => caches.open('bouge-pas http://127.0.0.1/other/ 1'))
+  await page.evaluate(() => caches.open('jai-plus-de-batterie http://127.0.0.1/other/ 1'))
 
   // Everything is new except the page, as when a host still serves its old copy.
   const mixed = join(builds, 'mixed')
@@ -537,7 +537,7 @@ testReturning('a version that takes over leaves alone the files of a newer one',
     const [old] = await caches.keys()
     await registration.update()
     while (!window.takeOver) await new Promise(requestAnimationFrame)
-    const newer = `bouge-pas ${registration.scope} newer`
+    const newer = `jai-plus-de-batterie ${registration.scope} newer`
     await caches.open(newer)
     window.takeOver()
     while (await caches.has(old)) await new Promise(requestAnimationFrame)
@@ -568,7 +568,7 @@ test('the manifest is valid and its icons have the sizes it gives', async (page)
   assert.equal(url, `${BASE_URL}manifest.webmanifest`)
   assert.deepEqual(errors, [])
   const manifest = JSON.parse(data)
-  assert.deepEqual([manifest.name, manifest.lang, manifest.display, manifest.orientation], ['Bouge pas', 'fr', 'standalone', 'portrait'])
+  assert.deepEqual([manifest.name, manifest.lang, manifest.display, manifest.orientation], ['J\'ai plus de batterie', 'fr', 'standalone', 'portrait'])
   assert.equal(manifest.theme_color, await page.locator('meta[name=theme-color]').getAttribute('content'))
   const [shown, announced] = await page.evaluate((colour) => {
     const page = getComputedStyle(document.documentElement).backgroundColor

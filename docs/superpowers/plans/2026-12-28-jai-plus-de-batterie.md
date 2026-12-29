@@ -1,4 +1,4 @@
-# Bouge pas : plan de construction
+# J'ai plus de batterie : plan de construction
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Vite, Vitest, inkjs 2.4, Playwright déjà installé sur la machine (ne pas l'ajouter au projet).
 
-**Spec:** `docs/superpowers/specs/2026-12-28-bouge-pas-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-28-jai-plus-de-batterie-design.md`
 
 ## Global Constraints
 

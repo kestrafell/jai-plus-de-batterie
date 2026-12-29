@@ -1,4 +1,4 @@
-// Bouge pas, nuit 2, Le festival : tous les textes de la partie.
+// J'ai plus de batterie, nuit 2, Le festival : tous les textes de la partie.
 //
 // Lignes : #from: zoe, karim, info, meteo, objets ou moi (sans étiquette : récit), #caption: sous-titre d'un son.
 // #phrase: une des neuf phrases qu'on peut confronter. #fact: un fait qu'on peut opposer à une phrase.

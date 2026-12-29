@@ -16,7 +16,7 @@ const PARTY = /^Nuit 4/
 const LOCKED = /Termine la nuit 1, bien ou mal, pour ouvrir celle-ci\./
 /** Written once: the game then keeps its own. */
 const stored = (page, value) => page.addInitScript((words) => {
-  if (!localStorage.getItem('bouge-pas')) localStorage.setItem('bouge-pas', words)
+  if (!localStorage.getItem('jai-plus-de-batterie')) localStorage.setItem('jai-plus-de-batterie', words)
 }, value)
 const FLAT_NIGHT = '?nuit=coloc-2210-2150-2220-J-avance-0'
 const isChosen = async (page, name) => await button(page, name).getAttribute('aria-pressed') === 'true'
@@ -202,7 +202,7 @@ test('four covers: two by two on a phone, one under the other with large text, n
   // With three locked covers, then with none.
   for (const value of ['{}', '{"endings":{"bus":["vu"],"festival":["vu"],"coloc":["vu"]}}']) {
     await open(page)
-    await page.evaluate((words) => localStorage.setItem('bouge-pas', words), value)
+    await page.evaluate((words) => localStorage.setItem('jai-plus-de-batterie', words), value)
     await page.reload()
     for (const width of [320, 360, 412, 900]) {
       await page.setViewportSize({ width, height: 640 })
@@ -242,7 +242,7 @@ test('leaving a night for the other leaves nothing behind', async (page) => {
   assert.match(await page.title(), /festival/)
   await travel(page, 'goBack')
   await onEntry(page)
-  assert.equal(await page.title(), 'Bouge pas')
+  assert.equal(await page.title(), 'J\'ai plus de batterie')
   assert.ok(await isChosen(page, FIELD))
   const left = await page.evaluate(() => ({
     eco: document.documentElement.hasAttribute('data-eco'), open: window.contexts.filter(({ state }) => state !== 'closed').length,
@@ -251,7 +251,7 @@ test('leaving a night for the other leaves nothing behind', async (page) => {
   await button(page, BUS).click()
   await press(page, 'Jouer')
   await onLock(page)
-  assert.match(await page.title(), /^Bouge pas\s: Le dernier bus$/)
+  assert.match(await page.title(), /^J'ai plus de batterie\s: Le dernier bus$/)
   await wait(page, 30)
   const shown = await text(page)
   assert.doesNotMatch(shown, /Zoé|Karim|Festival|02:1/)

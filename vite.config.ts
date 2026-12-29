@@ -11,7 +11,7 @@ function offline(): Plugin {
   let out = ''
   const read = (path: string) => readFileSync(join(root, path), 'utf8').trim()
   return {
-    name: 'bouge-pas-offline',
+    name: 'jai-plus-de-batterie-offline',
     apply: 'build',
     configResolved(config) {
       root = config.root
@@ -19,8 +19,8 @@ function offline(): Plugin {
     },
     writeBundle() {
       const licences: [string, string][] = [
-        ['Bouge pas', 'COPYRIGHT.txt'],
-        ['La licence de Bouge pas, GPL version 3', 'LICENSE.txt'],
+        ['J\'ai plus de batterie', 'COPYRIGHT.txt'],
+        ['La licence du jeu, GPL version 3', 'LICENSE.txt'],
         ['inkjs, inclus dans ce jeu', 'node_modules/inkjs/LICENSE.md'],
         ['Patrick Hand, la police de ce jeu', 'node_modules/@fontsource/patrick-hand/LICENSE'],
       ]

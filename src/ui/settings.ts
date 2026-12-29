@@ -12,7 +12,7 @@ export interface Settings {
   endings: Record<EpisodeId, Ending[]>
 }
 
-const STORAGE_KEY = 'bouge-pas'
+const STORAGE_KEY = 'jai-plus-de-batterie'
 
 /** Stored values when they make sense, defaults otherwise. */
 export function loadSettings(): Settings {

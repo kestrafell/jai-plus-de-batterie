@@ -17,7 +17,7 @@ import { applySettings, followThemeColour, loadSettings, saveSettings } from './
 import { playCaptions, playVibration, startSound, stopSound } from './ui/sound'
 import { accusationOf, isWrittenIn, knownOf, notebookOf, parentOf, senderIn, threadScreen, type Screen, type ScreenId } from './ui/thread'
 
-const TITLE = 'Bouge pas'
+const TITLE = 'J\'ai plus de batterie'
 const TICK_MS = 250
 /** The reserve is announced when it falls to each of these. */
 const BATTERY_ALERTS = [50, 25, 10]

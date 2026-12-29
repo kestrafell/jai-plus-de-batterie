@@ -40,7 +40,7 @@ export function entryScreen({ episodes, settings, first, isOpen, onPlay }: Entry
 
   const about = aboutPanel()
   const page = h('div', { class: 'page entry' },
-    h('h1', { tabindex: '-1' }, 'Bouge pas'),
+    h('h1', { tabindex: '-1' }, 'J\'ai plus de batterie'),
     h('p', {}, 'Un jeu. Moins de 8 minutes.'),
     h('div', { class: 'covers', role: 'group', 'aria-label': 'Choisis ta nuit' }, ...covers.map(({ element }) => element)),
     night,

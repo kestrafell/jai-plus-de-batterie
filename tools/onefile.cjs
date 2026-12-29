@@ -14,5 +14,5 @@ const box='box-sizing:border-box;width:100%;height:100%;max-width:none;max-heigh
 const close='position:sticky;top:0;min-height:48px;padding:0 1.25rem;font:inherit;font-size:1.1rem;background:#ffd94a;color:#111;border:3px solid #111;border-radius:12px'
 const plain=lic.replace(/&/g,'&amp;').replace(/</g,'&lt;')
 h=h.replace('</body>',()=>`<dialog id="licences" aria-label="Licences" style="${box}"><button type="button" style="${close}" onclick="this.parentNode.close()">Fermer</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:0.9rem/1.4 sans-serif">${plain}</pre></dialog><script>${open}</script></body>`)
-h=h.replace('<html',()=>'<!-- Bouge pas. Copyright (C) 2026 Kestrafell. SPDX-License-Identifier: GPL-3.0-or-later -->\n<html')
+h=h.replace('<html',()=>'<!-- J\'ai plus de batterie. Copyright (C) 2026 Kestrafell. SPDX-License-Identifier: GPL-3.0-or-later -->\n<html')
 fs.writeFileSync(out,h)

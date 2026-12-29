@@ -22,7 +22,7 @@ test('entry page says what it is and gives the rule', async (page) => {
   assert.match(shown, /Ouvre les conversations, questionne, vérifie, puis choisis qui rejoindre avant que la barre soit vide\./)
   // The title of the night is on its cover only.
   assert.equal(shown.match(/dernier bus/g).length, 2)
-  assert.equal(await ending(page), 'Bouge pas')
+  assert.equal(await ending(page), 'J\'ai plus de batterie')
 })
 
 test('the licences are one tap away, and Back returns to the entry', async (page) => {
@@ -485,7 +485,7 @@ test('plays to the end when storage throws', async (page) => {
 })
 
 test('survives damaged stored settings, and keeps the endings of the former version', async (page) => {
-  await page.addInitScript(() => localStorage.setItem('bouge-pas', '{"timed":"no","endings":[1,"vu","rentre","eteint","arnaque"]}'))
+  await page.addInitScript(() => localStorage.setItem('jai-plus-de-batterie', '{"timed":"no","endings":[1,"vu","rentre","eteint","arnaque"]}'))
   await open(page)
   assert.equal(await page.getByLabel(/Sans limite de temps/).isChecked(), false)
   assert.match(await text(page), /Fins vues : 4 sur 5/)
@@ -532,8 +532,8 @@ test('a night asked by its code keeps its jokes at each replay', async (page) =>
 test('the settings and the endings of the former version stay after a new ending', async (page) => {
   // Once only: the game then writes its own.
   await page.addInitScript(() => {
-    if (!localStorage.getItem('bouge-pas')) {
-      localStorage.setItem('bouge-pas', '{"timed":false,"contrast":true,"reducedMotion":true,"sound":false,"endings":["vu","rentre"]}')
+    if (!localStorage.getItem('jai-plus-de-batterie')) {
+      localStorage.setItem('jai-plus-de-batterie', '{"timed":false,"contrast":true,"reducedMotion":true,"sound":false,"endings":["vu","rentre"]}')
     }
   })
   await open(page, LEO_LIES)
@@ -553,7 +553,7 @@ test('the settings and the endings of the former version stay after a new ending
 for (const [endings, seen] of [
   ['{"bus":["vu","perdu","vu"],"lune":["vu","rentre"]}', 1], ['{"lune":["vu"]}', 0], ['{"bus":"vu"}', 0], ['null', 0], ['"vu"', 0],
 ]) test(`unknown nights and endings are ignored: ${endings}`, async (page) => {
-  await page.addInitScript((stored) => localStorage.setItem('bouge-pas', `{"endings":${stored}}`), endings)
+  await page.addInitScript((stored) => localStorage.setItem('jai-plus-de-batterie', `{"endings":${stored}}`), endings)
   await open(page)
   assert.match(await text(page), new RegExp(`Fins vues : ${seen} sur 5`))
 })
@@ -770,7 +770,7 @@ test('« Accueil et réglages » leads to the entry heading', async (page) => {
   await press(page, /Aller au parking/)
   await press(page, 'Accueil et réglages')
   await onEntry(page)
-  assert.equal(await focused(page), 'Bouge pas')
+  assert.equal(await focused(page), 'J\'ai plus de batterie')
 })
 
 test('Back goes from a thread or the map to the same lock screen, then to the entry', async (page) => {
@@ -890,7 +890,7 @@ test('a reload in a thread starts over with a clean history', async (page) => {
 })
 
 test('the answer to a question comes into view, in the three nights with a liar or a wrong clock', async (page) => {
-  await page.addInitScript(() => localStorage.setItem('bouge-pas', '{"reducedMotion":true,"allNights":true}'))
+  await page.addInitScript(() => localStorage.setItem('jai-plus-de-batterie', '{"reducedMotion":true,"allNights":true}'))
   await page.setViewportSize({ width: 390, height: 664 })
   await open(page)
   for (const [night, contacts] of [[LEO_LIES, [/^Léo/, /^Inès/]], [ZOE_THERE, [/^Zoé/, /^Karim/]], ['?nuit=coloc-2210-2150-2220-J-avance-0', [/^Malo/, /^Jeanne/]]]) {

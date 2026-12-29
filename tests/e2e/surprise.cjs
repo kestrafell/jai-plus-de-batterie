@@ -24,11 +24,11 @@ const say = async (page, excuse) => {
 const again = (page) => press(page, 'Trouver autre chose')
 const trust = async (page) => (await page.locator('.trust').innerText()).trim()
 const excuse = (page, words) => page.locator('.excuse:visible').filter({ hasText: words })
-const loadStill = (page) => page.addInitScript(() => localStorage.setItem('bouge-pas', '{"reducedMotion":true}'))
+const loadStill = (page) => page.addInitScript(() => localStorage.setItem('jai-plus-de-batterie', '{"reducedMotion":true}'))
 
 test('no slip, by touch: every source opened, three answers that hold, and the party', async (page) => {
   await start(page, LIBRARY)
-  assert.match(await page.title(), /^Bouge pas\s: La surprise$/)
+  assert.match(await page.title(), /^J'ai plus de batterie\s: La surprise$/)
   await wait(page, 16)
   await press(page, ROOM)
   await press(page, /capture de Karim/)
@@ -175,7 +175,7 @@ test('silence: at 20:00 she comes with a soup, whatever screen is open', async (
 })
 
 test('below the price: the button says so, and the party is in the dark', async (page) => {
-  await page.addInitScript(() => localStorage.setItem('bouge-pas', '{"timed":false}'))
+  await page.addInitScript(() => localStorage.setItem('jai-plus-de-batterie', '{"timed":false}'))
   await start(page, LIBRARY)
   await press(page, ROOM)
   await press(page, /capture de Karim/)
@@ -196,7 +196,7 @@ test('below the price: the button says so, and the party is in the dark', async 
 })
 
 test('a slip that empties the battery is read before the end too', async (page) => {
-  await page.addInitScript(() => localStorage.setItem('bouge-pas', '{"timed":false}'))
+  await page.addInitScript(() => localStorage.setItem('jai-plus-de-batterie', '{"timed":false}'))
   await start(page, LIBRARY)
   await press(page, ROOM)
   await press(page, /capture de Karim/)
@@ -472,7 +472,7 @@ test('after the last slip, « La suite » says that it rests for a second, and t
   await excuse(page, /Au supermarché/).click()
   const next = button(page, 'La suite')
   assert.equal(await next.getAttribute('aria-disabled'), 'true')
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('bouge-pas')).endings.surprise), ['arnaque'])
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('jai-plus-de-batterie')).endings.surprise), ['arnaque'])
   await wait(page, 1.2)
   assert.equal(await next.getAttribute('aria-disabled'), 'false')
   await press(page, 'La suite')

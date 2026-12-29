@@ -1,4 +1,4 @@
-# Bouge pas : document de conception
+# J'ai plus de batterie : document de conception
 
 Version 1, 28 décembre 2026. Statut : validé le 28 décembre 2026.
 Les choix marqués **[proposé]** ont été proposés pendant la conception et acceptés avec le document.

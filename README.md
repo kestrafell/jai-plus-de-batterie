@@ -1,4 +1,4 @@
-# Bouge pas
+# J'ai plus de batterie
 
 Un jeu narratif pour téléphone, en français. Une partie dure moins de 8 minutes.
 
@@ -269,7 +269,7 @@ La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et
 
 - Tout le jeu (code, histoire, textes, dessins et sons) est sous [licence GNU GPL](https://www.gnu.org/licenses/gpl-3.0.html), version 3 ou ultérieure. L'avis est dans `COPYRIGHT.txt`, le texte complet dans `LICENSE.txt`.
 - Seule exception : le nom et les logos Kestrafell, dans `src/ui/kestrafell/`. Une version modifiée doit les retirer.
-- `node tools/onefile.cjs dist bouge-pas.html` fait tenir le jeu construit dans un seul fichier, licences comprises.
+- `node tools/onefile.cjs dist jai-plus-de-batterie.html` fait tenir le jeu construit dans un seul fichier, licences comprises.
 - Qui distribue le jeu construit doit aussi donner accès à ses sources : mettre en ligne le projet, ou son archive, à côté du jeu.
 - Le jeu inclut [inkjs](https://github.com/y-lohse/inkjs), sous licence MIT, © 2017 inkle Ltd. et les contributeurs d'inkjs.
 - Le jeu inclut la police [Patrick Hand](https://fontsource.org/fonts/patrick-hand), sous licence SIL Open Font License 1.1.

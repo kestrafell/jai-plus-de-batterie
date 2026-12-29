@@ -1,4 +1,4 @@
-// Bouge pas, nuit 3, La coloc : tous les textes de la partie.
+// J'ai plus de batterie, nuit 3, La coloc : tous les textes de la partie.
 //
 // Lignes : #from: malo, jeanne, idriss, zen, syndic ou moi (sans étiquette : récit).
 // #phrase: une phrase qu'on peut renvoyer. #fact: un fait qu'on peut mettre en face.

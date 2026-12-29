@@ -1,6 +1,6 @@
 {
-  "name": "Bouge pas",
-  "short_name": "Bouge pas",
+  "name": "J'ai plus de batterie",
+  "short_name": "Plus de batterie",
   "description": "Un jeu. Moins de 8 minutes. Deux personnes te disent où aller. L'une ment.",
   "lang": "fr",
   "start_url": "./",

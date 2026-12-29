@@ -8,7 +8,7 @@ const NETWORK_MS = 3000
 
 const { scope } = self.registration
 /** Another copy of the game on the same site has another scope, so another cache. */
-const PREFIX = `bouge-pas ${scope} `
+const PREFIX = `jai-plus-de-batterie ${scope} `
 const CACHE = PREFIX + VERSION
 const URLS = new Set(FILES.map(([path]) => new URL(path, scope).href))
 

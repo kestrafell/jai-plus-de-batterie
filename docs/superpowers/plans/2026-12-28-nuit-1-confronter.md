@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Vite, Vitest, inkjs, preinstalled Playwright. No new dependency.
 
-**Spec:** `docs/superpowers/specs/2026-12-28-nuit-1-confronter-design.md` (authority). What it does not change stays as in `2026-12-28-bouge-pas-design.md`.
+**Spec:** `docs/superpowers/specs/2026-12-28-nuit-1-confronter-design.md` (authority). What it does not change stays as in `2026-12-28-jai-plus-de-batterie-design.md`.
 
 ## Global Constraints
 

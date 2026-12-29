@@ -33,7 +33,7 @@ const count = (page) => page.locator('.confront:not([hidden]) .left').innerText(
 
 test('both lies found, by touch: home, each contradiction side by side, both absent told', async (page) => {
   await start(page, ZOE_THERE)
-  assert.match(await page.title(), /^Bouge pas\s: Le festival$/)
+  assert.match(await page.title(), /^J'ai plus de batterie\s: Le festival$/)
   await wait(page, 21)
   await proveCar(page)
   await proveShuttle(page)
@@ -426,7 +426,7 @@ test('Back goes from an accusation to its conversation, the lock screen, then th
   await button(page, /^Karim/).waitFor()
   await travel(page, 'goBack')
   await onEntry(page)
-  assert.equal(await page.title(), 'Bouge pas')
+  assert.equal(await page.title(), 'J\'ai plus de batterie')
 })
 
 runAll('festival.cjs', tests)

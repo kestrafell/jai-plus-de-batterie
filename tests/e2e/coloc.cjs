@@ -42,7 +42,7 @@ const TO_BIKE = [/^Jeanne/, /Fouiller la sacoche/]
 
 test('the phone found, the hours put in order, by touch: home, and the evening told', async (page) => {
   await start(page, JEANNE_AHEAD)
-  assert.match(await page.title(), /^Bouge pas\s: La coloc$/)
+  assert.match(await page.title(), /^J'ai plus de batterie\s: La coloc$/)
   await wait(page, 21)
   await proveJeanne(page)
   await openNotebook(page)
