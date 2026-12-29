@@ -908,7 +908,7 @@ legend { padding: 0; font-size: 1.75rem; }
 [data-eco] .preview.ready { border-style: solid; }
 [data-eco] .notebook .dock { background: var(--surface); color: var(--text); }
 [data-eco] .hour legend { padding-left: 0; min-height: 0; }
-[data-eco] .price { width: min(3.25rem, 21vw); height: 2.25rem; border-radius: 0; font-size: 1rem; }
+[data-eco] .price { width: min(3.25rem, 21vw); height: 2.25rem; border-radius: 0; font-size: min(1rem, 8vw); }
 
 [data-eco] .log :is(.quotes, .proves, .accepts, .refuses).line { font-size: inherit; box-shadow: none; padding: 0.125rem 0; margin: 0; }
 [data-eco] .log :is(.quotes, .proves)::after { content: none; }

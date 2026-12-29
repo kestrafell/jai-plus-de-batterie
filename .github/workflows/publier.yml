@@ -19,7 +19,7 @@ env:
   PLAYWRIGHT: 1.63.0
 
 jobs:
-  tester:
+  regles:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,6 +31,17 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+
+  navigateur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
       - name: Installer Playwright et Chromium
         run: |
@@ -44,7 +55,7 @@ jobs:
           path: dist
 
   publier:
-    needs: tester
+    needs: [regles, navigateur]
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
