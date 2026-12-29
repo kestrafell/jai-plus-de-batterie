@@ -1,3 +1,4 @@
+import { count, outcomeOf } from './count'
 import { EPISODES } from './episodes'
 import type { Contact, Episode, EpisodeId, PointId, ThreadId } from './episodes/types'
 import { otherFlavour } from './game/night'
@@ -94,6 +95,9 @@ function play(episode: Episode): void {
   if (!asked && night.flavour === lastFlavours.get(episode.id)) night.flavour = otherFlavour(night.flavour, Math.random)
   lastFlavours.set(episode.id, night.flavour)
   const session = new Session(episode, night, settings.timed)
+  const number = EPISODES.indexOf(episode) + 1
+  // A chosen night is a test.
+  if (!asked) count('debut', number)
   const actions = {
     act(key: string) {
       const before = view
@@ -149,6 +153,8 @@ function play(episode: Episode): void {
   const next = EPISODES[EPISODES.indexOf(episode) + 1]
   /** Whether this game has opened the next night. */
   let opens = false
+  /** « record » runs twice when the night ends on a refused answer. */
+  let isCounted = false
   let battery = view.state.battery
   /** Lines already handled, then lines already read, per thread. */
   const handled: Record<ThreadId, number> = Object.fromEntries(threadIds().map((id) => [id, 0]))
@@ -286,6 +292,8 @@ function play(episode: Episode): void {
   /** Keeps the ending as soon as the night is over: the player may close the page before « La suite ». */
   function record(): void {
     const ending = view.state.ending!
+    if (!asked && !isCounted) count(outcomeOf(ending), number)
+    isCounted = true
     const known = settings.endings[episode.id]
     if (known.includes(ending)) return
     opens = next !== undefined && !isOpen(next)

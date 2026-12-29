@@ -102,7 +102,9 @@ Une nuit finie dans le noir est une nuit sans faux pas : Inès est surprise quan
 
 ### Pour toutes les nuits
 
-Le jeu tourne dans le navigateur. Il n'a ni compte, ni serveur, ni collecte de données. Après une première visite, il fonctionne sans réseau.
+Le jeu tourne dans le navigateur. Il n'a ni compte, ni cookie. Après une première visite, il fonctionne sans réseau.
+
+Sur kestrafell.github.io et kestrafell.com seulement, il compte les parties (`src/count.ts`). Il envoie à kestrafell.com le numéro de la nuit quand une partie commence, puis si elle est réussie, à moitié réussie ou ratée. Le site ne garde que des totaux par jour. Rien n'est envoyé si le navigateur refuse le suivi, ni par une copie hébergée ailleurs.
 
 ## Lancer
 
