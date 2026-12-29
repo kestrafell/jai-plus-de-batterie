@@ -47,9 +47,9 @@ test('« À propos » shows the logos of Kestrafell without asking the network, 
   assert.ok(await page.evaluate(() => document.querySelector('.about').scrollWidth <= innerWidth))
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden' })
-  // Sooner, it would be the second tap of a double tap.
-  await wait(page, 1)
-  await button(page, 'À propos').click()
+  // Sooner, the next tap would be the second one of a double tap: « Fermer » may stand where « À propos » was.
+  await settle(page)
+  await press(page, 'À propos')
   await panel.getByRole('button', { name: 'Fermer' }).click()
   await panel.waitFor({ state: 'hidden' })
   await button(page, 'Jouer').click()
