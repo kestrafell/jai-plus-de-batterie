@@ -6,7 +6,7 @@ import type { Session } from '../../src/game/session'
 import { Story } from '../../src/story/story'
 import { SLIP, pick, shuffled, wait, type Player } from '../players'
 
-export const ANY_NIGHT = 'surprise-bibliotheque.piscine.supermarche-chorale.tele.enfants-pied.bus.velo-enfants.bus-tele.pied-poste.cinema.fontaine-piscine'
+export const ANY_NIGHT = 'surprise-bibliotheque.piscine.supermarche-chorale.tele.enfants-pied.bus.velo-enfants.bus-tele.pied-poste.cinema.fontaine-121122-piscine'
 const PLACES = EXCUSES.lieu
 const SOURCES = surprise.sources.map(({ id }) => id)
 const questionOf = (excuse: ExcuseId) => Object.keys(EXCUSES).find((question) => EXCUSES[question].includes(excuse))!
@@ -34,12 +34,17 @@ interface Skill {
   /** Chance of tapping any excuse. */
   slips: number
   plan: PlanReading
+  /** Takes every noise and way back that the map names for ruled out, without minding the hour or the day. */
+  onlyNames: boolean
+  /** Buys some small talk after each source, without counting. */
+  chatty: boolean
   /** What this player opens before answering, in this order. Null: nothing before the first refusal, then as if careful. */
   opens: ((rng: () => number) => Source[]) | null
 }
 
 const CAREFUL: Skill = {
-  reading: 15, understands: 0.85, fooled: 0.2, slips: SLIP, plan: 'place', opens: (rng) => shuffled(rng, SOURCES),
+  reading: 15, understands: 0.85, fooled: 0.2, slips: SLIP, plan: 'place', onlyNames: false, chatty: false,
+  opens: (rng) => shuffled(rng, SOURCES),
 }
 
 /**
@@ -47,7 +52,7 @@ const CAREFUL: Skill = {
  * the least contradicted excuses. Knows for sure what Inès has refused.
  */
 export const liar = (skill: Partial<Skill> = {}): Player => (session, night, rng) => {
-  const { reading, understands, fooled, slips, plan, opens } = { ...CAREFUL, ...skill }
+  const { reading, understands, fooled, slips, plan, onlyNames, chatty, opens } = { ...CAREFUL, ...skill }
   const departure = departureCost()
   const view = () => session.view()
   let known = 0
@@ -86,7 +91,8 @@ export const liar = (skill: Partial<Skill> = {}): Player => (session, night, rng
       // The doors only serve with a landmark.
       return source !== 'plan' || (about !== 'porte' && linesRead().includes(place))
     })
-    const ruled = [...facts.map(believed), ...(isFooled ? [night.values!.jamais] : [])]
+    const named = facts.filter((id) => onlyNames && id.startsWith('plan_')).map((id) => night.values![id.replace('plan', 'permis')])
+    const ruled = [...facts.map(believed), ...named, ...(isFooled ? [night.values!.jamais] : [])]
     return left.map((excuse) => ruled.filter((one) => one === excuse).length)
   }
   const best = (left: ExcuseId[]) => {
@@ -108,6 +114,11 @@ export const liar = (skill: Partial<Skill> = {}): Player => (session, night, rng
       if (!offer?.enabled || state.battery <= offer.cost + departure) continue
       session.act(offer.key)
       read(5)
+      const talk = view().options.find(({ action, enabled }) => action.kind === 'reply' && enabled)
+      if (chatty && talk) {
+        session.act(talk.key)
+        read(5)
+      }
       if (view().state.ending) return
     }
     wait(session, 5)

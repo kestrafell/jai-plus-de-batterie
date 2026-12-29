@@ -38,7 +38,7 @@ C'est aussi la nuit des retrouvailles : Léo, Zoé, Karim, Malo, Jeanne et Idris
 
 Le bruit vient de Karim, qui s'est assis sur ton téléphone et a envoyé un vocal.
 
-La deuxième et la troisième question arrivent quand tu as répondu à la précédente. Tu viens d'arriver là où tu dis être, et tu en pars à 20 h. Tes excuses se suivent : si tu es à la bibliothèque, le bruit et le retour doivent aller avec la bibliothèque.
+La deuxième et la troisième question arrivent quand tu as répondu à la précédente. Où que tu dises être, tu y es depuis 19:15, et tu en repars à 20 h : la règle le dit avant la première réponse. Tes excuses se suivent : si tu es à la bibliothèque, le bruit et le retour doivent aller avec la bibliothèque.
 
 ### Quatre vérifications
 
@@ -49,11 +49,11 @@ Pour chaque question, deux excuses sont fausses. Chacune est contredite, et jama
 | **La photo d'Inès** | devant quoi elle est assise depuis 19 h : la poste, le cinéma ou la fontaine. Elle n'a vu passer personne de connu |
 | **La capture de Karim**, ce que les autres ont vraiment envoyé à Inès | devant quoi Zoé dit attendre depuis 19 h, sans avoir vu personne. Et un moyen de rentrer écarté |
 | **Le vocal**, réécouté comme Inès l'entend | un bruit écarté |
-| **Le plan du quartier**, qu'Inès a aussi | ce qu'on voit de la seule porte de chaque lieu. Et, **pour chaque lieu**, un bruit et un moyen de rentrer écartés |
+| **Le plan du quartier**, qu'Inès a aussi | ce qu'on voit de la seule porte de chaque lieu. Et, **pour chaque lieu**, deux bruits et deux moyens de rentrer : un écarté, un permis |
 
 Un lieu se démontre en deux temps : quelqu'un surveille la poste, et la porte de la piscine est en face de la poste. Ni la photo, ni la capture, ni le plan ne disent rien du lieu à eux seuls. Zoé ment pour aider, mais Inès la croit.
 
-Pour le bruit et le retour, la bonne ligne du plan dépend de ta première réponse. C'est le croisement de la nuit. Le plan donne des heures et des jours, au joueur d'en tirer ce qu'il faut : « groupes d'enfants jusqu'à 18 h », alors que le vocal est de 19:31.
+Pour le bruit et le retour, la bonne ligne du plan dépend de ta première réponse. C'est le croisement de la nuit. Le plan donne des heures et des jours, au joueur d'en tirer ce qu'il faut : « Enfants : tous dehors à 18 h », alors que le vocal est de 19:31. L'excuse permise a la même annonce, avec une autre heure ou un autre jour, et elle est tirée à pile ou face parmi les deux autres. Trouver le mot ne suffit donc pas. Une excuse que la ligne ne nomme pas n'est pas écartée : le plan « ne signale pas tout ».
 
 ### Le piège
 
@@ -63,9 +63,9 @@ Dans le salon, on lit aussi une phrase qu'Inès n'a jamais reçue : commencée p
 
 Inès fait ce que tu as fait pendant trois nuits. Elle t'envoie ta phrase et ce qui la contredit. Pour un lieu, elle donne les deux morceaux :
 
-> **Inès :** tu me dis « je viens d'arriver à la piscine »
+> **Inès :** tu me dis « je suis à la piscine depuis 19:15 »
 > **Inès :** et moi j'ai ça :
-> *Sa photo : un banc devant la poste, depuis 19 h. Personne de connu.*
+> *Sa photo, 19:38 : un banc devant la poste, depuis 19 h. Personne de connu.*
 > *Le plan : piscine, une seule porte, juste en face de la poste.*
 > **Inès :** ça ne colle pas
 
@@ -81,18 +81,18 @@ Ne pas répondre reste possible, mais la batterie baisse. Si elle se vide avant 
 
 **Ce qu'on trouve**
 
-- **Photo d'Inès :** un banc devant la poste. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais ».
-- **Capture de Karim :** Zoé a écrit à Inès qu'elle attend devant le cinéma depuis 19 h, et qu'elle n'a vu personne de connu. Malo lui a écrit que ta carte de bus est chez lui jusqu'à lundi.
+- **Photo d'Inès, 19:38 :** un banc devant la poste. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais ».
+- **Capture de Karim :** À 19:38, Zoé a écrit à Inès qu'elle attend devant le cinéma depuis 19 h, et qu'elle n'a vu personne de connu. Malo lui a écrit que ta carte de bus est chez lui jusqu'à lundi.
 - **Vocal de 19:31 :** Karim demande où est sa veste. Le bruit de derrière lui répond : « T'es assis dessus. »
 - **Plan, les portes :** la piscine est en face de la poste, le supermarché en face du cinéma, la bibliothèque en face de la fontaine.
-- **Plan, le reste de la ligne bibliothèque :** « Groupes d'enfants jusqu'à 18 h. » « Vélos : garage obligatoire. Il ferme à 19:45 et rouvre à 7 h. »
+- **Plan, le reste de la ligne bibliothèque :** « Enfants : tous dehors à 18 h. Chorales : le vendredi, jamais un autre jour. » « Bus : un seul arrêt, dernier à 23:20. Vélos : garage obligatoire, fermé dès 19:35. »
 - **Salon :** Jeanne : « J'ai écrit à Inès que la bibliothèque refusait de te revoir. Vérification faite, c'est parti chez ma dentiste. »
 
 **Ce qu'on en tire**
 
 | Question | Écarté | Écarté | Tient |
 |---|---|---|---|
-| Où | piscine (Inès aurait vu ton arrivée) | supermarché (Zoé l'aurait vue) | **bibliothèque** |
+| Où | piscine (Inès aurait vu ton arrivée, à 19:15) | supermarché (Zoé l'aurait vue) | **bibliothèque** |
 | Bruit | télé (une télé ne répond pas) | enfants (partis à 18 h) | **chorale** |
 | Retour | bus (pas de carte) | vélo (enfermé quand tu pars, à 20 h) | **à pied** |
 
@@ -114,7 +114,7 @@ La fin montre les trois questions, l'excuse qui tenait et ce qui écartait chaqu
 
 ## 6. Tirage et équilibre
 
-**Tirage :** pour chaque question, l'excuse qui tient (3) et quelle vérification écarte laquelle des deux autres (2), soit 216 cas. Ce que voit la porte de chaque lieu (6 façons) et les deux autres lignes du plan (81) sont tirés à part. Cela donne 104 976 nuits, ou 944 784 avec les neuf sujets de la phrase jamais reçue, sans compter les blagues.
+**Tirage :** pour chaque question, l'excuse qui tient (3) et quelle vérification écarte laquelle des deux autres (2), soit 216 cas. Ce que voit la porte de chaque lieu (6 façons) et les deux autres lignes du plan (81) sont tirés à part. Cela donne 104 976 nuits, ou 944 784 avec les neuf sujets de la phrase jamais reçue. Les excuses permises (64 façons, une pièce lancée par ligne) et les blagues s'y ajoutent.
 
 Chaque excuse tient une fois sur trois. Ni l'ordre des boutons, ni le ton d'Inès, ni une phrase jamais envoyée ne doivent donner d'indice.
 

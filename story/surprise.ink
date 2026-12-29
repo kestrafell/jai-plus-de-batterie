@@ -1,4 +1,4 @@
-// Bouge pas, nuit 4, La surprise : textes provisoires, écrits pour mesurer l'équilibre.
+// Bouge pas, nuit 4, La surprise : tous les textes de la partie.
 //
 // Lignes : #from: ines, leo, zoe, karim, malo, jeanne, idriss ou moi (sans étiquette : récit).
 // #fact: un fait qu'Inès connaît. Elle le renvoie tel quel au joueur : il doit se comprendre seul.
@@ -9,11 +9,21 @@
 // photo_repere, message_repere : ce que surveille Inès, puis ce que Zoé dit surveiller. plan_*_porte : ce qu'on voit de
 // la porte de chaque lieu. Il faut les deux pour écarter un lieu : aucun autre texte ne doit en nommer un.
 // message_retour, vocal_bruit, plan_*_bruit, plan_*_retour : l'excuse que chaque fait contredit.
+// permis_*_bruit, permis_*_retour : l'autre excuse que nomme la ligne du plan, et qu'elle laisse passer, tirée à pile ou
+// face parmi les deux qui restent. Même annonce, avec une autre heure ou un autre jour : trouver le mot ne suffit pas.
+// La troisième, que la ligne ne nomme pas, tient une fois sur deux : rien ne doit faire croire qu'elle n'existe pas là.
 // jamais : l'excuse dont parle le message que personne n'a envoyé. Tiré sans regarder ce qui tient.
 // Rien ici ne dit quelle excuse tient. Le code ne le donne pas aux textes.
-// saveur : 0, 1 ou 2, tirée au hasard, pour les blagues.
 //
-// Un fait ne doit contredire qu'une excuse, sans explication innocente, et ne rien dire des autres.
+// Les heures ferment les portes de sortie. 19:00, Inès et Zoé s'installent. 19:15, le joueur dit être arrivé. 19:31, le
+// vocal. 19:35, le garage et la passerelle ferment. 19:38, la photo et le message de Zoé. 19:40, la première question.
+// 20:00, le joueur dit partir.
+//
+// saveur : 0, 1 ou 2, tirée au hasard, pour les blagues. Chaque version a ses histoires, qui reviennent jusqu'à la fin :
+// 0, le carton de Malo, le discours de Jeanne, le pigeon. 1, la main que tient Idriss, le banc. 2, la mère de Karim, le chien.
+// Une blague ne nomme jamais une excuse ni un repère, et Inès ne quitte pas son banc.
+//
+// Un fait ne contredit qu'une excuse, sans explication innocente, et ne dit rien contre les autres.
 
 VAR present = "ines"
 VAR saveur = 0
@@ -23,18 +33,27 @@ VAR message_repere = "cinema"
 VAR message_retour = "bus"
 VAR vocal_bruit = "tele"
 VAR plan_piscine_porte = "poste"
-VAR plan_piscine_bruit = "tele"
+VAR plan_piscine_bruit = "enfants"
 VAR plan_piscine_retour = "bus"
+VAR permis_piscine_bruit = "tele"
+VAR permis_piscine_retour = "velo"
 VAR plan_supermarche_porte = "cinema"
-VAR plan_supermarche_bruit = "enfants"
+VAR plan_supermarche_bruit = "tele"
 VAR plan_supermarche_retour = "velo"
+VAR permis_supermarche_bruit = "enfants"
+VAR permis_supermarche_retour = "bus"
 VAR plan_bibliotheque_porte = "fontaine"
 VAR plan_bibliotheque_bruit = "chorale"
 VAR plan_bibliotheque_retour = "velo"
+VAR permis_bibliotheque_bruit = "tele"
+VAR permis_bibliotheque_retour = "pied"
 VAR jamais = "piscine"
 
 // La phrase du joueur, qu'Inès lui renvoie.
 VAR phrase_citee = ""
+// L'excuse refusée et le premier fait qui la contredit, pour l'écran de fin.
+VAR excuse_refusee = ""
+VAR fait_decisif = ""
 
 VAR parti = ""
 VAR trouves = 0
@@ -46,45 +65,80 @@ VAR trouves = 0
 
 === decor
 Vendredi 14 janvier 2028. Six personnes cachées dans ton salon, un gâteau, zéro lumière.
-Inès a le même plan du quartier que toi. Les messages de la capture, elle les a reçus. Le vocal aussi.
+Inès a le même plan du quartier que toi. Les messages de la capture, elle les a reçus. Le vocal aussi. Ce qui s'écrit dans le salon, elle ne le voit pas.
 -> DONE
 
 
 // ---------- Inès ----------
 
 === ines_0
-je suis dans le quartier, je m'ennuie. on se voit ? #from:ines
+{ saveur:
+- 0:
+  je suis dans le quartier, je m'ennuie. on se voit ? #from:ines
+- 1:
+  je suis dans le quartier. j'ai rien à y faire. on se voit ? #from:ines
+- else:
+  je suis dans le quartier. j'ai regardé mon programme, y a de la place #from:ines
+}
 t'es où ? #from:ines
 -> DONE
 
+// Les mêmes mots, quelle que soit l'excuse qui a tenu.
 === tient_lieu
-ah ok, logique #from:ines
+{ saveur:
+- 0:
+  ok. je t'imagine assez bien là-bas #from:ines
+- 1:
+  ah. bon. pourquoi pas #from:ines
+- else:
+  ok. j'ai rien contre #from:ines
+}
 et c'est quoi ce bruit derrière toi, dans ton vocal ? #from:ines
 -> DONE
 
 === tient_bruit
-ah ok, je me disais aussi #from:ines
+{ saveur:
+- 0:
+  ok. j'avais parié pire #from:ines
+- 1:
+  ah ok, je me disais aussi #from:ines
+- else:
+  ok. ça me va, je suis bon public #from:ines
+}
 et tu rentres comment ? #from:ines
 -> DONE
 
 === tient_retour
-ok, ça marche #from:ines
-bon, je fais quoi moi ? je monte ou pas ? #from:ines
+{ saveur:
+- 0:
+  ok. fais attention à toi #from:ines
+- 1:
+  ok, ça marche #from:ines
+- else:
+  ok. un plan simple, j'aime bien #from:ines
+}
+bon, et moi je fais quoi ? je reste là ou je monte ? #from:ines
 -> DONE
 
 === ines_1
 { saveur:
-- 0: je parle à un pigeon. il est distant #from:ines
-- 1: j'ai compté les lampadaires. y en a trop #from:ines
-- else: un chien m'a regardée comme si je lui devais de l'argent #from:ines
+- 0:
+  je parle à un pigeon. il est distant #from:ines
+- 1:
+  le banc et moi, on se tutoie maintenant #from:ines
+- else:
+  un chien m'a regardée comme si je lui devais de l'argent #from:ines
 }
 -> DONE
 
 === ines_2
 { saveur:
-- 0: j'ai froid à un seul pied. c'est nouveau #from:ines
-- 1: le pigeon est revenu avec un ami #from:ines
-- else: ce banc et moi, on se tutoie maintenant #from:ines
+- 0:
+  le pigeon est revenu avec un ami. ils parlent de moi #from:ines
+- 1:
+  le banc a craqué. je crois que c'était un compliment #from:ines
+- else:
+  le chien est repassé. il m'a montrée à son maître #from:ines
 }
 -> DONE
 
@@ -96,27 +150,50 @@ et moi j'ai ça : #from:ines
 
 === premier_faux_pas
 ça ne colle pas #from:ines
-bon. je te laisse une chance. alors ? #from:ines
+{ saveur:
+- 0:
+  bon. je te laisse une chance. alors ? #from:ines
+- 1:
+  c'est pas grave, c'est juste faux. autre idée ? #from:ines
+- else:
+  je dis rien, je range ça dans un coin. tu disais ? #from:ines
+}
 -> DONE
 
 === dernier_faux_pas
 ça ne colle pas #from:ines
-ok, là je monte #from:ines
+{ saveur:
+- 0:
+  ok, là je monte #from:ines
+- 1:
+  bon. je monte, tu m'expliqueras avec les mains #from:ines
+- else:
+  je monte. prépare une autre excuse, je suis curieuse #from:ines
+}
 -> DONE
 
 
 // ---------- Le salon ----------
 
 === salon_0
-je me suis assis sur ton téléphone. y a un vocal qui est parti chez Inès. pardon #from:karim
-j'ai aussi la capture de ce que les autres lui ont vraiment envoyé #from:karim
+Je me suis assis sur ton téléphone. Pardon, il est tiède. #from:karim
+Et y a un vocal qui est parti chez Inès. #from:karim
+{ saveur:
+- 0:
+  c'est ton meilleur #from:malo
+- 1:
+  en plus il est bien #from:zoe
+- else:
+  J'ai rien dit, Karim. T'avais l'air bien, assis. #from:leo
+}
+J'ai une capture de ce qu'on lui a envoyé. Envoyé pour de vrai. #from:karim
 -> DONE
 
 // Inès ne l'a jamais reçu : chaque version doit le dire, à sa façon.
 === jamais_envoye
 { saveur:
-- 0: j'ai commencé à écrire à Inès que {ragot()}. et puis j'ai eu honte, j'ai fermé l'appli #from:leo
-- 1: J'ai écrit à Inès que {ragot()}. Vérification faite, c'est parti chez ma dentiste. #from:jeanne
+- 0: J'ai commencé à écrire à Inès que {ragot()}. Je me suis endormi avant de l'envoyer. Le curseur clignote encore. #from:leo
+- 1: J'ai écrit à Inès que {ragot()}. Vérification faite, c'est parti chez ma dentiste. Elle répond « bon courage ». #from:jeanne
 - else: J'ai écrit à Inès que {ragot()}. Je l'ai effacé avant l'envoi. C'était plus beau. #from:idriss
 }
 -> DONE
@@ -136,51 +213,94 @@ j'ai aussi la capture de ce que les autres lui ont vraiment envoyé #from:karim
 
 === salon_1
 { saveur:
-- 0: je suis dans un carton. j'y suis bien #from:malo
-- 1: j'ai trouvé un carton à ma taille #from:malo
-- else: le carton, c'est moi. bougez pas le carton #from:malo
+- 0:
+  je suis dans un carton. j'y suis bien #from:malo
+  C'était le carton des verres. #from:jeanne
+  les verres ont compris #from:malo
+- 1:
+  Je tiens la main de quelqu'un. J'ignore qui. #from:idriss
+  pas moi #from:zoe
+  Pas moi non plus. Moi, je tiens un rideau. #from:karim
+- else:
+  J'ai ma mère au téléphone. Elle demande si vous avez mangé. #from:karim
+  Karim. On se cache. #from:jeanne
+  Du coup elle se cache aussi. Chez elle. #from:karim
 }
 -> DONE
 
 === salon_2
 { saveur:
-- 0: J'ai préparé un discours. Il fait quatre pages. #from:jeanne
-- 1: Qui respire aussi fort ? Merci d'arrêter. #from:jeanne
-- else: J'ai fait un plan de table. Asseyez-vous. #from:jeanne
+- 0:
+  J'ai préparé un discours. Il fait quatre pages. #from:jeanne
+  Je me suis endormi à la deuxième. C'est pas un reproche, c'était doux. #from:leo
+- 1:
+  Procédons par ordre. Que tout le monde lève les deux mains. #from:jeanne
+  il fait noir jeanne #from:malo
+  Sur l'honneur. #from:jeanne
+- else:
+  Ma mère dit qu'un gâteau, ça se couvre. #from:karim
+  avec quoi #from:zoe
+  Je lui ai prêté mon pull. Ils ont l'air bien, tous les deux. #from:idriss
 }
 -> DONE
 
 === salon_3
 { saveur:
-- 0: Dans le noir, le gâteau a l'air de réfléchir. #from:idriss
-- 1: Je tiens la main de quelqu'un. J'ignore qui. #from:idriss
-- else: Se cacher, c'est attendre avec les genoux. #from:idriss
+- 0:
+  le carton a lâché #from:malo
+  Il a fait ce qu'il a pu. #from:idriss
+  c'était lui ou moi #from:malo
+- 1:
+  C'est peut-être ma main. Je la sens plus depuis un moment. #from:leo
+  Serre un peu, pour voir. #from:idriss
+  Rien. Ou alors il est timide. #from:idriss
+- else:
+  Je mets le haut-parleur. Dites bonsoir. #from:karim
+  Bonsoir Madame. Nous sommes cachés. #from:jeanne
+  Bonsoir Madame. Votre voix, on dirait un canapé. #from:leo
 }
 -> DONE
 
 === salon_4
 { saveur:
-- 0: qui a mangé une fleur du gâteau. je demande pas #from:zoe
-- 1: mon pied dort. le reste est jaloux #from:zoe
-- else: y a un genou dans mon dos. il est gentil #from:zoe
+- 0:
+  J'ai raccourci le discours. Cinq pages. #from:jeanne
+  c'était quatre #from:zoe
+  J'ai remercié le carton. #from:jeanne
+- 1:
+  elle est comment, cette main ? #from:zoe
+  Calme. Un peu collante. #from:idriss
+  Qui a touché au gâteau ? #from:jeanne
+- else:
+  Ma mère voulait venir. J'ai dit non. #from:karim
+  et elle a dit quoi #from:malo
+  « Dans dix minutes. » #from:karim
 }
 -> DONE
 
 === dernier_appel
-bientôt 20 h. si elle doit monter, c'est maintenant #from:zoe
+{ saveur:
+- 0:
+  bientôt 20 h. si elle doit monter, c'est maintenant. mes genoux votent oui #from:zoe
+- 1:
+  bientôt 20 h. si elle doit monter, c'est maintenant. je m'endors accroupie #from:zoe
+- else:
+  bientôt 20 h. si elle doit monter, c'est maintenant. on a tous envie d'éternuer #from:zoe
+}
 -> DONE
 
 
 // ---------- Répondre à Inès ----------
 // Le code ne propose que les excuses de la question ouverte. L'ordre est toujours le même.
+// Après les excuses, et dans le salon : des échanges à acheter. Ils ne servent à rien, et doivent le rester.
 
 === fil_ines
 * [À la piscine #cost:0 #do:answer:piscine #key:piscine]
-  je viens d'arriver à la piscine #from:moi
+  je suis à la piscine depuis 19:15 #from:moi
 * [Au supermarché #cost:0 #do:answer:supermarche #key:supermarche]
-  je viens d'arriver au supermarché #from:moi
+  je suis au supermarché depuis 19:15 #from:moi
 * [À la bibliothèque #cost:0 #do:answer:bibliotheque #key:bibliotheque]
-  je viens d'arriver à la bibliothèque #from:moi
+  je suis à la bibliothèque depuis 19:15 #from:moi
 * [Une télé #cost:0 #do:answer:tele #key:tele]
   c'est une télé #from:moi
 * [Un groupe d'enfants #cost:0 #do:answer:enfants #key:enfants]
@@ -193,22 +313,77 @@ bientôt 20 h. si elle doit monter, c'est maintenant #from:zoe
   je pars à 20 h, je rentre à vélo #from:moi
 * [À pied #cost:0 #do:answer:pied #key:pied]
   je pars à 20 h, je rentre à pied #from:moi
+* [T'as pas froid ? #cost:4 #do:reply:ines #key:froid]
+  T'as pas froid ? #from:moi
+  { saveur:
+  - 0:
+    si. mais avec élégance #from:ines
+    et toi ? t'écris comme quelqu'un qui se cache #from:ines
+  - 1:
+    j'ai mis deux pulls. ils s'entendent pas #from:ines
+  - else:
+    j'ai plus de nez. sinon ça va #from:ines
+  }
+* [T'as prévu quoi, ce soir ? #cost:4 #do:reply:ines #key:soiree]
+  T'as prévu quoi, ce soir ? #from:moi
+  { saveur:
+  - 0:
+    rien. c'est mon anniversaire, mais ça va, Nuit+ y a pensé #from:ines
+    ils m'offrent une notification #from:ines
+  - 1:
+    j'ai dit à personne que c'était mon anniversaire. je voulais voir #from:ines
+    j'ai vu. c'est très calme #from:ines
+  - else:
+    une soupe. c'est mon anniversaire, je fais ce que je veux #from:ines
+    j'en ai fait trop. exprès #from:ines
+  }
 + -> DONE
 - -> DONE
 
 === fil_salon
+* [Tout le monde est bien caché ? #cost:4 #do:reply:salon #key:cachette]
+  Tout le monde est bien caché ? #from:moi
+  { saveur:
+  - 0:
+    Cinq sur six. Il y a une jambe de Malo qui dépasse. #from:jeanne
+    c'est pas ma jambe #from:malo
+  - 1:
+    on est trois derrière le rideau #from:zoe
+    Quatre. #from:karim
+    on est quatre derrière le rideau #from:zoe
+  - else:
+    J'ai trouvé un coussin, chef. Je bouge plus. #from:leo
+    C'est mon ventre. Tu peux rester. #from:idriss
+  }
+* [Vous avez pensé à un cadeau ? #cost:4 #do:reply:salon #key:cadeau]
+  Vous avez pensé à un cadeau ? #from:moi
+  { saveur:
+  - 0:
+    on avait dit pas de cadeau #from:malo
+    Personne n'a dit ça. #from:jeanne
+    alors j'ai une mauvaise nouvelle #from:malo
+  - 1:
+    Un sapin désodorisant, pour sa voiture. #from:karim
+    elle a pas de voiture #from:zoe
+    Ça va lui donner envie. #from:karim
+  - else:
+    Une écharpe. Je l'ai tricotée. #from:idriss
+    Elle fait quatre mètres. #from:jeanne
+    Je n'ai pas su lui dire au revoir. #from:idriss
+  }
 + -> DONE
+- -> DONE
 
 
 // ---------- Actions communes ----------
 
 === fil_actions
-* [Agrandir la photo d'Inès #cost:11 #do:check:photo #key:photo] -> check_photo
-* [Ouvrir la capture de Karim #cost:11 #do:check:capture #key:capture] -> check_capture
-* [Réécouter le vocal #cost:11 #do:check:vocal #key:vocal] -> check_vocal
-* [Regarder le plan du quartier #cost:11 #do:check:plan #key:plan] -> check_plan
-* [Dis-lui de monter #cost:5 #do:leave:ines #key:monter]
-  Tu écris à Inès : « monte à 20 h, je suis là ». Dans le salon, six personnes arrêtent de respirer.
+* [Agrandir la photo d'Inès #cost:10 #do:check:photo #key:photo] -> check_photo
+* [Ouvrir la capture de Karim #cost:10 #do:check:capture #key:capture] -> check_capture
+* [Réécouter le vocal #cost:10 #do:check:vocal #key:vocal] -> check_vocal
+* [Regarder le plan du quartier #cost:10 #do:check:plan #key:plan] -> check_plan
+* [Dis-lui de monter #cost:4 #do:leave:ines #key:monter]
+  Tu écris à Inès : « monte chez moi à 20 h et attends-moi, c'est ouvert ». Dans le salon, six personnes arrêtent de respirer.
 + -> DONE
 - -> DONE
 
@@ -216,84 +391,187 @@ bientôt 20 h. si elle doit monter, c'est maintenant #from:zoe
 // ---------- Vérifications : ce qu'Inès sait ----------
 
 === check_photo
-Tu agrandis la photo qu'Inès a prise ce soir.
+Tu agrandis la photo d'Inès.
 { photo_repere:
-- "poste": Photo d'Inès : un banc devant la poste. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais » #fact:photo_repere
-- "cinema": Photo d'Inès : un banc devant le cinéma. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais » #fact:photo_repere
-- else: Photo d'Inès : un banc devant la fontaine. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais » #fact:photo_repere
+- "poste": Photo d'Inès, 19:38 : un banc devant la poste. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais » #fact:photo_repere
+- "cinema": Photo d'Inès, 19:38 : un banc devant le cinéma. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais » #fact:photo_repere
+- else: Photo d'Inès, 19:38 : un banc devant la fontaine. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais » #fact:photo_repere
 }
 -> DONE
 
 === check_capture
-Tu lis les messages que les autres ont envoyés à Inès aujourd'hui.
+Ce que les autres ont écrit à Inès. Tout est arrivé, hélas.
 { message_repere:
-- "poste": Zoé à Inès : elle attend devant la poste depuis 19 h. Elle a regardé passer tout le monde. Personne de connu, pas même toi. #fact:message_repere
-- "cinema": Zoé à Inès : elle attend devant le cinéma depuis 19 h. Elle a regardé passer tout le monde. Personne de connu, pas même toi. #fact:message_repere
-- else: Zoé à Inès : elle attend devant la fontaine depuis 19 h. Elle a regardé passer tout le monde. Personne de connu, pas même toi. #fact:message_repere
+- "poste": Zoé à Inès, 19:38 : « je poireaute devant la poste depuis 19 h. je regarde passer tout le monde. personne qu'on connaît » #fact:message_repere
+- "cinema": Zoé à Inès, 19:38 : « je poireaute devant le cinéma depuis 19 h. je regarde passer tout le monde. personne qu'on connaît » #fact:message_repere
+- else: Zoé à Inès, 19:38 : « je poireaute devant la fontaine depuis 19 h. je regarde passer tout le monde. personne qu'on connaît » #fact:message_repere
 }
 { message_retour:
-- "bus": Malo à Inès : c'est lui qui a ta carte de bus jusqu'à lundi. Sans carte, on ne monte plus. #fact:message_retour
-- "velo": Malo à Inès : ton vélo dort chez lui jusqu'à dimanche. Et plus un seul vélo à louer en ville. #fact:message_retour
-- else: Malo à Inès : tu as une entorse. Le docteur a dit : bus oui, vélo oui, marcher non. #fact:message_retour
+- "bus": Malo à Inès, à propos de toi : « sa carte de bus est chez moi jusqu'à lundi. et sans carte, plus personne monte » #fact:message_retour
+- "velo": Malo à Inès, à propos de toi : « son vélo est chez moi jusqu'à dimanche. y en a plus un à louer, et personne prête le sien. j'ai demandé » #fact:message_retour
+- else: Malo à Inès, à propos de toi : « c'est une entorse. le docteur a dit bus oui, vélo oui, marcher non » #fact:message_retour
 }
 -> DONE
 
 === check_vocal
-Tu réécoutes le vocal comme Inès l'entend.
+Tu réécoutes le vocal, comme Inès l'a entendu.
 { vocal_bruit:
 - "tele": Vocal de 19:31 : Karim demande où est sa veste. Le bruit derrière lui répond : « T'es assis dessus. » #fact:vocal_bruit
-- "enfants": Vocal de 19:31 : Karim respire. Derrière lui, que des voix graves. La plus jeune a mué depuis longtemps. #fact:vocal_bruit
-- else: Vocal de 19:31 : Karim respire. Derrière lui, tout le monde parle en même temps. Personne ne chante. #fact:vocal_bruit
+- "enfants": Vocal de 19:31 : Karim respire. Derrière lui, que des voix graves. La plus jeune a mué au siècle dernier. #fact:vocal_bruit
+- else: Vocal de 19:31 : Karim respire. Derrière lui, quelqu'un propose de chanter. Tout le monde dit non. #fact:vocal_bruit
 }
 -> DONE
 
 === check_plan
-Tu ouvres le plan du quartier. Inès a le même.
+Tu ouvres le plan. Inès a le même. Il ne signale pas tout.
 { plan_piscine_porte:
 - "poste": Piscine : une seule porte, juste en face de la poste. #fact:plan_piscine_porte
 - "cinema": Piscine : une seule porte, juste en face du cinéma. #fact:plan_piscine_porte
 - else: Piscine : une seule porte, juste en face de la fontaine. #fact:plan_piscine_porte
 }
-{ plan_piscine_bruit:
-- "tele": Piscine : la seule télé est en réparation. Retour lundi. #fact:plan_piscine_bruit
-- "enfants": Piscine : groupes d'enfants jusqu'à 18 h. #fact:plan_piscine_bruit
-- else: Piscine : chorale dans le hall, le mardi seulement. #fact:plan_piscine_bruit
-}
-{ plan_piscine_retour:
-- "bus": Piscine, bus : le dernier passe à 19:15. #fact:plan_piscine_retour
-- "velo": Piscine, vélos : garage obligatoire. Il ferme à 19:45 et rouvre à 7 h. #fact:plan_piscine_retour
-- else: Piscine, à pied : un seul accès, la passerelle. Elle ferme à 19:45. #fact:plan_piscine_retour
-}
+Piscine.{annonce_tele(plan_piscine_bruit, permis_piscine_bruit)}{annonce_enfants(plan_piscine_bruit, permis_piscine_bruit)}{annonce_chorale(plan_piscine_bruit, permis_piscine_bruit)} #fact:plan_piscine_bruit
+Piscine.{annonce_bus(plan_piscine_retour, permis_piscine_retour)}{annonce_velo(plan_piscine_retour, permis_piscine_retour)}{annonce_pied(plan_piscine_retour, permis_piscine_retour)} #fact:plan_piscine_retour
 { plan_supermarche_porte:
 - "poste": Supermarché : une seule porte, juste en face de la poste. #fact:plan_supermarche_porte
 - "cinema": Supermarché : une seule porte, juste en face du cinéma. #fact:plan_supermarche_porte
 - else: Supermarché : une seule porte, juste en face de la fontaine. #fact:plan_supermarche_porte
 }
-{ plan_supermarche_bruit:
-- "tele": Supermarché : la seule télé est en réparation. Retour lundi. #fact:plan_supermarche_bruit
-- "enfants": Supermarché : groupes d'enfants jusqu'à 18 h. #fact:plan_supermarche_bruit
-- else: Supermarché : chorale dans le hall, le mardi seulement. #fact:plan_supermarche_bruit
-}
-{ plan_supermarche_retour:
-- "bus": Supermarché, bus : le dernier passe à 19:15. #fact:plan_supermarche_retour
-- "velo": Supermarché, vélos : garage obligatoire. Il ferme à 19:45 et rouvre à 7 h. #fact:plan_supermarche_retour
-- else: Supermarché, à pied : un seul accès, la passerelle. Elle ferme à 19:45. #fact:plan_supermarche_retour
-}
+Supermarché.{annonce_tele(plan_supermarche_bruit, permis_supermarche_bruit)}{annonce_enfants(plan_supermarche_bruit, permis_supermarche_bruit)}{annonce_chorale(plan_supermarche_bruit, permis_supermarche_bruit)} #fact:plan_supermarche_bruit
+Supermarché.{annonce_bus(plan_supermarche_retour, permis_supermarche_retour)}{annonce_velo(plan_supermarche_retour, permis_supermarche_retour)}{annonce_pied(plan_supermarche_retour, permis_supermarche_retour)} #fact:plan_supermarche_retour
 { plan_bibliotheque_porte:
 - "poste": Bibliothèque : une seule porte, juste en face de la poste. #fact:plan_bibliotheque_porte
 - "cinema": Bibliothèque : une seule porte, juste en face du cinéma. #fact:plan_bibliotheque_porte
 - else: Bibliothèque : une seule porte, juste en face de la fontaine. #fact:plan_bibliotheque_porte
 }
-{ plan_bibliotheque_bruit:
-- "tele": Bibliothèque : la seule télé est en réparation. Retour lundi. #fact:plan_bibliotheque_bruit
-- "enfants": Bibliothèque : groupes d'enfants jusqu'à 18 h. #fact:plan_bibliotheque_bruit
-- else: Bibliothèque : chorale dans le hall, le mardi seulement. #fact:plan_bibliotheque_bruit
+Bibliothèque.{annonce_tele(plan_bibliotheque_bruit, permis_bibliotheque_bruit)}{annonce_enfants(plan_bibliotheque_bruit, permis_bibliotheque_bruit)}{annonce_chorale(plan_bibliotheque_bruit, permis_bibliotheque_bruit)} #fact:plan_bibliotheque_bruit
+Bibliothèque.{annonce_bus(plan_bibliotheque_retour, permis_bibliotheque_retour)}{annonce_velo(plan_bibliotheque_retour, permis_bibliotheque_retour)}{annonce_pied(plan_bibliotheque_retour, permis_bibliotheque_retour)} #fact:plan_bibliotheque_retour
+-> DONE
+
+
+// Les annonces du plan. Même phrase, qu'elle écarte ou qu'elle permette : seul le jour ou l'heure change.
+// Toujours dans l'ordre des boutons : l'ordre ne dit pas laquelle est écartée.
+=== function annonce_tele(exclu, permis)
+{ exclu == "tele":
+  ~ return " Télé : une seule, éteinte dès 19 h."
 }
-{ plan_bibliotheque_retour:
-- "bus": Bibliothèque, bus : le dernier passe à 19:15. #fact:plan_bibliotheque_retour
-- "velo": Bibliothèque, vélos : garage obligatoire. Il ferme à 19:45 et rouvre à 7 h. #fact:plan_bibliotheque_retour
-- else: Bibliothèque, à pied : un seul accès, la passerelle. Elle ferme à 19:45. #fact:plan_bibliotheque_retour
+{ permis == "tele":
+  ~ return " Télé : une seule, éteinte dès 21 h."
 }
+~ return ""
+
+=== function annonce_enfants(exclu, permis)
+{ exclu == "enfants":
+  ~ return " Enfants : tous dehors à 18 h."
+}
+{ permis == "enfants":
+  ~ return " Enfants : tous dehors à 20 h."
+}
+~ return ""
+
+=== function annonce_chorale(exclu, permis)
+{ exclu == "chorale":
+  ~ return " Chorales : le mardi, jamais un autre jour."
+}
+{ permis == "chorale":
+  ~ return " Chorales : le vendredi, jamais un autre jour."
+}
+~ return ""
+
+=== function annonce_bus(exclu, permis)
+{ exclu == "bus":
+  ~ return " Bus : un seul arrêt, dernier à 19:20."
+}
+{ permis == "bus":
+  ~ return " Bus : un seul arrêt, dernier à 23:20."
+}
+~ return ""
+
+=== function annonce_velo(exclu, permis)
+{ exclu == "velo":
+  ~ return " Vélos : garage obligatoire, fermé dès 19:35."
+}
+{ permis == "velo":
+  ~ return " Vélos : garage obligatoire, fermé dès 23:35."
+}
+~ return ""
+
+=== function annonce_pied(exclu, permis)
+{ exclu == "pied":
+  ~ return " À pied : passerelle obligatoire, fermée dès 19:35."
+}
+{ permis == "pied":
+  ~ return " À pied : passerelle obligatoire, fermée dès 23:35."
+}
+~ return ""
+
+
+// ---------- Ce que l'écran de fin ajoute ----------
+
+// Pourquoi l'excuse ne tenait pas, en une ligne, sous la phrase et le fait.
+=== pourquoi
+{ fait_decisif:
+- "photo_repere": Pour entrer à 19:15, il fallait passer devant Inès.
+- "message_repere": Pour entrer à 19:15, il fallait passer devant Zoé. Elle n'y était pas, mais Inès la croit.
+- "vocal_bruit":
+  { excuse_refusee:
+  - "tele": Une télé ne répond pas aux questions.
+  - "enfants": Aucun enfant n'a cette voix-là.
+  - else: Une chorale à qui on propose de chanter ne dit pas non.
+  }
+- "message_retour":
+  { excuse_refusee:
+  - "bus": Pas de carte, pas de bus.
+  - "velo": Ton vélo est chez Malo, et il n'en reste pas un autre.
+  - else: Le docteur a dit non.
+  }
+- else:
+  { excuse_refusee:
+  - "tele": Le vocal est de 19:31. La télé était éteinte.
+  - "enfants": Le vocal est de 19:31. Les enfants étaient partis depuis longtemps.
+  - "chorale": On est vendredi.
+  - "bus": Tu pars à 20 h. Le dernier bus est loin.
+  - "velo": Tu pars à 20 h. Ton vélo est enfermé jusqu'à demain.
+  - else: Tu pars à 20 h. La passerelle est fermée, et il n'y a pas d'autre chemin.
+  }
+}
+-> DONE
+
+// Sans faux pas : ce qu'Inès pensait de chaque réponse. Elle le dit après la fête.
+
+=== avis_piscine
+la piscine, en janvier. j'ai trouvé ça courageux #from:ines
+-> DONE
+
+=== avis_supermarche
+le supermarché. j'ai failli te demander du beurre #from:ines
+-> DONE
+
+=== avis_bibliotheque
+la bibliothèque. du coup je t'ai écrit plus bas, par respect #from:ines
+-> DONE
+
+=== avis_tele
+une télé. je me suis demandé ce qu'il y avait de bien #from:ines
+-> DONE
+
+=== avis_enfants
+un groupe d'enfants. j'ai eu une pensée pour toi #from:ines
+-> DONE
+
+=== avis_chorale
+une chorale. j'ai réécouté deux fois. j'ai trouvé ça moyen #from:ines
+-> DONE
+
+=== avis_bus
+le bus. là, j'ai arrêté de douter. personne invente le bus #from:ines
+-> DONE
+
+=== avis_velo
+à vélo, la nuit. dans ma tête, je t'ai mis un casque #from:ines
+-> DONE
+
+=== avis_pied
+à pied. j'ai failli venir à ta rencontre. t'as eu chaud #from:ines
 -> DONE
 
 
@@ -301,22 +579,31 @@ Tu ouvres le plan du quartier. Inès a le même.
 
 === fin_rentre
 Inès ouvre la porte. Sept voix crient en même temps, à peu près le même mot.
-Pour une fois, elle n'a rien vu venir. Elle te regarde longtemps, puis elle rit.
+Pour une fois, elle n'a rien vu venir. Elle ouvre la bouche, et il n'en sort rien.
+{ saveur:
+- 0: « J'ai planté un pigeon pour vous », dit-elle enfin. Jeanne déplie ses cinq pages.
+- 1: Quelqu'un allume. Idriss tient la main de Léo, qui dort.
+- else: On sonne. C'est la mère de Karim, avec un plat pour douze.
+}
+Ton téléphone affiche encore 1 %. Personne ne le regarde.
 -> DONE
 
 === fin_eteint
-Ton écran s'éteint sur « envoyé ». Personne ne sait si c'est parti.
-La porte s'ouvre. Inès entre dans le noir et souffle les bougies par erreur.
+Ton écran s'éteint pendant l'envoi. Dans le noir, sept personnes se demandent si c'est parti.
+La porte s'ouvre. Inès fait « ouf », et souffle les bougies par erreur.
+Elle a quand même droit à un vœu. Elle demande l'interrupteur.
 -> DONE
 
 === fin_hasard
-Inès ouvre la porte et joue l'étonnée. Plutôt bien.
-Karim l'avait invitée, par politesse. Elle garde ça pour elle jusqu'au gâteau.
+Inès ouvre la porte et joue l'étonnée. Plutôt bien, une main sur le cœur.
+Karim l'avait invitée : « On fait une surprise à Inès, tu viens ? » Elle a passé une heure sur un banc pour ne rien gâcher.
+Au moment du gâteau, elle te dit tout bas : « Tes excuses, je les garde. Surtout la mauvaise. »
 -> DONE
 
 === fin_arnaque
 Inès ouvre la porte. Malo est dans un carton. Jeanne répète le discours, page trois.
 Tout le monde crie « surprise », mais pas ensemble.
+Inès regarde le gâteau, puis vous. « Je redescends. On la refait ? »
 -> DONE
 
 === ecran_eteint
@@ -325,5 +612,6 @@ Ton écran s'éteint avant que le message parte.
 
 === fin_vu
 Plus de réponse. Inès s'inquiète, et elle monte avec une soupe.
-C'est elle qui te surprend. La soupe est très bonne.
+Elle allume. Sept personnes accroupies la regardent. « Surprise », dit Idriss, tout doucement.
+C'est elle qui vous a eus. Et il y a de la soupe pour huit.
 -> DONE

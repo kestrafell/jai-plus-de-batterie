@@ -80,6 +80,13 @@ export class Story {
     return [...this.play('refuser'), ...told, ...this.play(isLast ? 'dernier_faux_pas' : 'premier_faux_pas')]
   }
 
+  /** For the end screen: why a refused excuse could not hold, given the first fact against it. */
+  why(excuse: ExcuseId, fact: string): string {
+    this.ink.variablesState.$('excuse_refusee', excuse)
+    this.ink.variablesState.$('fait_decisif', fact)
+    return this.play('pourquoi').map(({ text }) => text).join(' ')
+  }
+
   /** The words of a fact, exactly as its source gives them, whether the player opened it or not. */
   factText(source: Source, id: string): string {
     const line = this.play(`check_${source}`).find(({ fact }) => fact === id)

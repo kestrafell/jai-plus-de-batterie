@@ -107,7 +107,7 @@ describe.each(EPISODES.map((episode) => [episode.title, episode] as const))('the
     const [night] = episode.allNights()
     const knots = [
       'decor', 'ecran_eteint', ...arrivals.map(({ knot }) => knot), ...(accusations > 0 ? ids(contacts).map((id) => `stop_${id}`) : []),
-      ...(episode.ask ? [...episode.ask.questions.map(({ id }) => `tient_${id}`), 'refuser', 'premier_faux_pas', 'dernier_faux_pas'] : []),
+      ...(episode.ask ? [...episode.ask.questions.map(({ id }) => `tient_${id}`), ...episode.ask.questions.flatMap(({ excuses }) => excuses.map((id) => `avis_${id}`)), 'pourquoi', 'refuser', 'premier_faux_pas', 'dernier_faux_pas'] : []),
       ...Object.keys(endings).map((ending) => `fin_${ending}`),
     ]
     for (const knot of knots) expect(new Story(episode, night).play(knot), knot).not.toEqual([])

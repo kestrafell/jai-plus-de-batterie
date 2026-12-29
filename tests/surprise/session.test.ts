@@ -29,6 +29,7 @@ describe('the questions of Inès', () => {
     expect(session.view().options.some(({ key }) => key === 'monter')).toBe(false)
     session.act('pied')
     expect(answers(session)).toEqual([])
+    expect(session.view().opinions).toEqual([])
     expect(session.view()).toMatchObject({ state: { answers: HOLD, slips: [], questions: [] }, clashes: [] })
     expect(session.view().options.find(({ key }) => key === 'monter')).toMatchObject({ enabled: true })
   })
@@ -50,7 +51,7 @@ describe('the questions of Inès', () => {
     expect(state).toMatchObject({ slips: ['enfants'], questions: ['bruit', 'retour'], battery: battery - surprise.ask!.price, ending: null })
     expect(answers(session)).toEqual(['tele', 'chorale'])
     const fact = map.find((line) => line.fact === 'plan_bibliotheque_bruit')!.text
-    expect(clashes).toEqual([{ excuse: 'enfants', said: 'c\'est un groupe d\'enfants', facts: [fact] }])
+    expect(clashes).toEqual([{ excuse: 'enfants', said: 'c\'est un groupe d\'enfants', facts: [fact], why: expect.stringContaining('19:31') }])
     const last = threads.ines.slice(-6).map(({ text }) => text)
     expect(last).toEqual(['c\'est un groupe d\'enfants', 'tu me dis « c\'est un groupe d\'enfants »', 'et moi j\'ai ça :', fact, 'ça ne colle pas', expect.stringContaining('une chance')])
     // It opens no source.
@@ -61,8 +62,8 @@ describe('the questions of Inès', () => {
     const session = start(true)
     session.act('supermarche')
     const { threads, clashes } = session.view()
-    const quoted = [expect.stringMatching(/^Zoé à Inès .*le cinéma/), expect.stringMatching(/^Supermarché .*en face du cinéma/)]
-    expect(clashes).toEqual([{ excuse: 'supermarche', said: 'je viens d\'arriver au supermarché', facts: quoted }])
+    const quoted = [expect.stringMatching(/^Zoé à Inès, 19:38 .*le cinéma/), expect.stringMatching(/^Supermarché .*en face du cinéma/)]
+    expect(clashes).toEqual([{ excuse: 'supermarche', said: 'je suis au supermarché depuis 19:15', facts: quoted, why: expect.stringContaining('Zoé') }])
     expect(threads.ines.slice(-5, -1).map(({ text }) => text)).toEqual(['et moi j\'ai ça :', ...quoted, 'ça ne colle pas'])
   })
 
@@ -103,7 +104,7 @@ describe('the ends of the surprise', () => {
   const SOURCES = surprise.sources.map(({ id }) => id)
   /** The four sources leave enough for the whole evening: only someone who wastes the battery runs low. */
   const low = (session: Session, battery: number) => {
-    for (let i = 0; i < 6; i++) session.toggleEco()
+    for (let i = 0; i < 10; i++) session.toggleEco()
     while (session.view().state.battery > battery && !session.view().state.ending) wait(session, 1)
     return session
   }
@@ -112,14 +113,38 @@ describe('the ends of the surprise', () => {
     expect(all(start(), ...HOLD, 'monter')).toMatchObject({ ending: 'rentre', told: expect.stringContaining('à 20 h') })
     const session = start(true)
     all(session, ...SOURCES, ...HOLD)
-    expect(all(low(session, 5), 'monter')).toMatchObject({ ending: 'eteint', told: expect.stringContaining('bougies par erreur') })
+    expect(all(low(session, 3), 'monter')).toMatchObject({ ending: 'eteint', told: expect.stringContaining('bougies par erreur') })
+  })
+
+  it('no slip but too much small talk: in the dark, with or without a time limit', () => {
+    const talk = ['froid', 'soiree', 'cachette', 'cadeau']
+    const untimed = start()
+    all(untimed, ...SOURCES, ...talk, ...HOLD)
+    expect(untimed.view().state.battery).toBeLessThan(departureCost())
+    expect(all(untimed, 'monter')).toMatchObject({ ending: 'eteint' })
+    const timed = start(true)
+    all(timed, ...SOURCES, ...talk, ...HOLD)
+    wait(timed, 410)
+    expect(all(timed, 'monter')).toMatchObject({ ending: 'eteint' })
+    // A slip on top of it, and she comes with soup.
+    const slipped = start()
+    expect(all(slipped, ...SOURCES, ...talk, 'piscine')).toMatchObject({ ending: 'vu' })
+  })
+
+  it('no slip: what Inès thought of each answer, and nothing of it after a slip', () => {
+    const clean = start()
+    all(clean, ...HOLD, 'monter')
+    expect(clean.view().opinions.map(({ excuse }) => excuse)).toEqual(HOLD)
+    const slipped = start()
+    all(slipped, 'piscine', ...HOLD, 'monter')
+    expect(slipped.view().opinions).toEqual([])
   })
 
   it('one slip: she pretends, and comes with soup below the price', () => {
     expect(all(start(), 'piscine', ...HOLD, 'monter')).toMatchObject({ ending: 'hasard', told: expect.stringContaining('étonnée') })
     const session = start(true)
     all(session, ...SOURCES, 'piscine', ...HOLD)
-    expect(all(low(session, 5), 'monter')).toMatchObject({ ending: 'vu', told: expect.stringContaining('soupe') })
+    expect(all(low(session, 3), 'monter')).toMatchObject({ ending: 'vu', told: expect.stringContaining('soupe') })
   })
 
   it('two slips, on one question or on two: too early, with what each ran into', () => {
@@ -143,7 +168,7 @@ describe('the ends of the surprise', () => {
     // A second one still ends it as a second one.
     const other = start(true)
     all(other, ...SOURCES, 'piscine')
-    expect(all(low(other, 3), 'supermarche')).toMatchObject({ ending: 'arnaque' })
+    expect(all(low(other, 2), 'supermarche')).toMatchObject({ ending: 'arnaque' })
   })
 
   it('silence: she worries, at 20:00', () => {

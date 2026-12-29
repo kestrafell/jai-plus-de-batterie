@@ -12,6 +12,8 @@ const ALL = Object.values(EXCUSES).flat()
 const PLACES = EXCUSES.lieu
 const holds = ({ truth }: Night, excuse: ExcuseId) => Object.values(truth!).includes(excuse)
 const share = (list: readonly Night[], is: (night: Night) => boolean) => list.filter(is).length / list.length
+/** Six coins: what each line of the map allows. */
+const TOSSES = 2 ** 6
 const keyOf = (night: Night) => JSON.stringify([night.truth, night.values])
 const doorsOf = ({ values }: Night) => PLACES.map((place) => values![`plan_${place}_porte`]).join('.')
 
@@ -61,28 +63,77 @@ describe('the nights', () => {
 
   it('are drawn with one number, from the whole list with any unsent message, and read again from their code', () => {
     let calls = 0
-    const listed = new Set(NIGHTS.map(({ truth, values }) => JSON.stringify([truth, { ...values, jamais: '' }])))
+    const rules = ({ truth, values }: Night) => JSON.stringify([truth, Object.entries(values!).filter(([name]) => !/^(jamais|permis)/.test(name))])
+    const listed = new Set(NIGHTS.map(rules))
     const drawn = Array.from({ length: 2000 }, (_, i) => surprise.drawNight(() => { calls++; return (i + 0.5) / 2000 }))
     expect(calls).toBe(2000)
-    for (const { truth, values } of drawn) expect(listed).toContain(JSON.stringify([truth, { ...values, jamais: '' }]))
+    for (const night of drawn) expect(listed).toContain(rules(night))
     expect(new Set(drawn.map(keyOf)).size).toBe(2000)
     // The first 27 only differ by their unsent message and their jokes.
-    const total = NIGHTS.length * 9 * FLAVOURS
+    const total = NIGHTS.length * TOSSES * 9 * FLAVOURS
     const row = Array.from({ length: 27 }, (_, i) => surprise.drawNight(() => (i + 0.5) / total))
     expect(new Set(row.map(({ values, flavour }) => `${values!.jamais} ${flavour}`)).size).toBe(27)
     const cases = Array.from({ length: 216 }, (_, i) => surprise.drawNight(() => (i + 0.5) / 216))
     expect(new Set(cases.map((night) => JSON.stringify([night.truth, Object.keys(against(night))]))).size).toBe(216)
     expect(surprise.parseNight(ANY_NIGHT)).toMatchObject({
       truth: { lieu: 'bibliotheque', bruit: 'chorale', retour: 'pied' }, flavour: 0,
-      values: { photo_repere: 'poste', message_repere: 'cinema', vocal_bruit: 'tele', message_retour: 'bus', jamais: 'piscine',
+      values: { photo_repere: 'poste', message_repere: 'cinema', vocal_bruit: 'tele', message_retour: 'bus', jamais: 'piscine', permis_piscine_bruit: 'tele', permis_piscine_retour: 'pied', permis_bibliotheque_bruit: 'chorale',
         plan_piscine_porte: 'poste', plan_piscine_bruit: 'enfants', plan_piscine_retour: 'bus',
         plan_supermarche_porte: 'cinema', plan_supermarche_bruit: 'tele', plan_supermarche_retour: 'pied',
         plan_bibliotheque_porte: 'fontaine', plan_bibliotheque_bruit: 'enfants', plan_bibliotheque_retour: 'velo' },
     })
     expect(surprise.parseNight(`${ANY_NIGHT}-2`)).toMatchObject({ flavour: 2 })
     for (const wrong of ['', 'surprise', `${ANY_NIGHT}-3`, `${ANY_NIGHT}-1-1`, ANY_NIGHT.replace('piscine.', 'bibliotheque.'),
-      ANY_NIGHT.replace('-enfants.bus', '-bus.enfants'), ANY_NIGHT.replace('poste.', 'cinema.')]) {
+      ANY_NIGHT.replace('-enfants.bus', '-bus.enfants'), ANY_NIGHT.replace('poste.', 'cinema.'), ANY_NIGHT.replace('-121122', ''), ANY_NIGHT.replace('-121122', '-021122')]) {
       expect(surprise.parseNight(wrong), wrong).toBeUndefined()
+    }
+  })
+})
+
+describe('what a line of the map allows', () => {
+  const LINES = PLACES.flatMap((place) => ['bruit', 'retour'].map((question) => `${place}_${question}`))
+  const other = { bruit: 'retour', retour: 'bruit' }
+  const MAPS = 81 * 6
+  /** The real draw, for one case, one map and one toss, with the same doors, unsent message and jokes. */
+  const drawn = (one: number, map: number, toss: number) => {
+    const count = MAPS * TOSSES * 9 * FLAVOURS
+    return surprise.drawNight(() => (one * count + (map * 6 * TOSSES + toss) * 9 * FLAVOURS + 0.5) / (216 * count))
+  }
+
+  it('is one of the two other excuses, by six coins that owe nothing to one another nor to the rest', () => {
+    const seen = [0, 100, 215].flatMap((one) => [0, 47, 80].map((map) => Array.from({ length: TOSSES }, (_, toss) => drawn(one, map, toss).values!)))
+    for (const tosses of seen) {
+      expect(new Set(tosses.map((values) => LINES.map((line) => values[`permis_${line}`]).join())).size).toBe(TOSSES)
+      for (const line of LINES) {
+        const allowed = groups(tosses, (values) => values[`permis_${line}`])
+        expect(allowed.map(({ length }) => length)).toEqual([TOSSES / 2, TOSSES / 2])
+        expect(new Set([tosses[0][`plan_${line}`], ...allowed.map(([values]) => values[`permis_${line}`])]).size).toBe(3)
+      }
+    }
+  })
+
+  it.each(['bruit', 'retour'] as const)('does not help to guess, on the real draw: %s', (question) => {
+    // The other question stays the same, and its coins too: 36 cases, 81 maps, 8 tosses.
+    const bits = question === 'bruit' ? [32, 8, 2] : [16, 4, 1]
+    const cases = Array.from({ length: 216 }, (_, one) => one).filter((one) => {
+      const night = drawn(one, 0, 0)
+      return night.truth![other[question]] === EXCUSES[other[question]][0]
+        && Object.keys(against(night)).indexOf(EXCUSES[other[question]][1]) < Object.keys(against(night)).indexOf(EXCUSES[other[question]][2])
+    })
+    expect(cases).toHaveLength(36)
+    const nights = cases.flatMap((one) => Array.from({ length: 81 }, (_, map) => map).flatMap((map) => Array.from({ length: 8 }, (_, toss) =>
+      drawn(one, map, bits.reduce((sum, bit, i) => sum + (toss & (1 << i) ? bit : 0), 0)))))
+    for (const sources of [['plan'], ['vocal', 'plan'], ['capture', 'plan'], ['capture', 'vocal', 'plan']]) {
+      const plain = shownBy(sources)
+      const withAllowed = (values: Record<string, string>) => `${plain(values)} ${LINES.map((line) => values[`permis_${line}`]).join()}`
+      expect(bestChance(nights, withAllowed), sources.join()).toBeCloseTo(bestChance(nights, plain), 10)
+    }
+  })
+
+  it('leaves the name of an excuse useless: the right line names the one that holds half the time', () => {
+    for (const question of ['bruit', 'retour'] as const) {
+      const named = share(NIGHTS, ({ truth, values }) => values![`permis_${truth!.lieu}_${question}`] === truth![question])
+      expect(named).toBeCloseTo(0.5, 1)
     }
   })
 })

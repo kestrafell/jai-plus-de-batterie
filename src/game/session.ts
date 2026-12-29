@@ -21,8 +21,10 @@ export interface View {
   map: Line[]
   /** `reason` says why it is refused, `warning` what it leads to. */
   options: (Option & { enabled: boolean; reason?: string; warning?: string })[]
-  /** What each refused excuse ran into: the words of the player, then the facts. */
-  clashes: { excuse: ExcuseId; said: string; facts: string[] }[]
+  /** What each refused excuse ran into: the words of the player, the facts, then why they clash, for the end screen. */
+  clashes: { excuse: ExcuseId; said: string; facts: string[]; why: string }[]
+  /** At the end, when no excuse was refused: what the one who asked thought of each. Empty otherwise. */
+  opinions: { excuse: ExcuseId; text: string }[]
   /** Empty until the end. */
   epilogue: Line[]
 }
@@ -50,6 +52,7 @@ export class Session {
   private map: Line[] = []
   private epilogue: Line[] = []
   private readonly clashes: View['clashes'] = []
+  private opinions: View['opinions'] = []
   private pending: Arrival[]
   /** Notifications received, whose content can be bought. */
   private readonly notified = new Set<string>()
@@ -79,6 +82,7 @@ export class Session {
       map: this.map,
       options: this.offers().map(({ thread, ...option }) => option),
       clashes: this.clashes,
+      opinions: this.opinions,
       epilogue: this.epilogue,
     })
   }
@@ -174,8 +178,9 @@ export class Session {
       return
     }
     const said = lines.find(({ from }) => from === 'moi')!.text
-    const facts = against(this.state.night)[excuse].map((id) => story.factText(episode.facts[id].source, id))
-    this.clashes.push({ excuse, said, facts })
+    const contradicting = against(this.state.night)[excuse]
+    const facts = contradicting.map((id) => story.factText(episode.facts[id].source, id))
+    this.clashes.push({ excuse, said, facts, why: story.why(excuse, contradicting[0]) })
     this.write(by, story.refuse(said, facts, this.state.ending === 'arnaque'))
   }
 
@@ -242,10 +247,12 @@ export class Session {
   }
 
   private finish(walk: Line[] = []): void {
-    const { ending, went, proven } = this.state
+    const { ending, went, proven, answers, slips } = this.state
     this.story.conclude(went, proven.length)
     const stopped = walk.length > 0 && ending === 'vu'
     const knots = [...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`]
+    // Nobody asks anything in the other nights: no answers there.
+    if (went && slips.length === 0) this.opinions = answers.map((excuse) => ({ excuse, text: this.story.play(`avis_${excuse}`)[0].text }))
     this.epilogue = [...walk, ...knots.flatMap((knot) => this.story.play(knot))]
   }
 

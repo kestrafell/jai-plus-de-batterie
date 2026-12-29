@@ -15,6 +15,7 @@ export const surprise: Episode = {
   rule: [
     'Inès ne doit pas monter avant 20:00.',
     'Elle va te poser trois questions. À chaque fois, tu as trois excuses. Une seule tient.',
+    'Où que tu dises être, tu y es depuis 19:15, et tu en repars à 20:00. Le bruit et le retour doivent aller avec.',
     'Elle croit tout, sauf ce qui contredit ce qu\'elle sait déjà.',
     'Ce qu\'elle ne sait pas ne compte pas.',
     'Au premier faux pas, elle doute. Au deuxième, elle monte.',
@@ -56,11 +57,11 @@ export const surprise: Episode = {
     by: 'ines',
     questions: Object.entries(EXCUSES).map(([id, excuses]) => ({ id, excuses })),
     slips: 2,
-    price: 12,
+    price: 10,
     against,
   },
   prices: { confront: 0, ecoExit: 4 },
-  batteries: { timed: 100, untimed: 62 },
+  batteries: { timed: 100, untimed: 58 },
   // 19:40 to 20:00, in seven and a half minutes.
   clock: { start: 19 * 60 + 40, minutes: 20, seconds: 450 },
   arrivals: [
