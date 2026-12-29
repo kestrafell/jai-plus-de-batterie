@@ -15,6 +15,7 @@ const PLACES = [
   'bibliothèque', 'library', 'vestiaire', 'photomaton', 'observatory',
   'festival', 'camping', 'tentes', 'tents', 'navette', 'shuttle', 'ruisseau', 'stream', 'pins', 'tilleuls', 'verger', 'maïs',
   'grande roue', 'tamponneuses', 'porte sud', 'manège', 'buvette', 'forêt',
+  'piscine', 'supermarché', 'swimming pool', 'supermarket', 'travaux', 'télé', 'à pied', 'gâteau', 'anniversaire',
   'coloc', 'voisine', 'sacoche', 'vélo', 'concert', 'distributeur', 'lisbonne',
 ]
 
@@ -38,7 +39,7 @@ it('an ordinary word is only a name where the code tells it from others', () => 
 
 it('the engine and the screens name nobody and no place: only the episodes do', () => {
   const names = EPISODES.flatMap(({ contacts, notices, sources, points }) =>
-    [...[...contacts, ...notices, ...sources].flatMap(({ id, name }) => [id, name]), ...Object.keys(points)])
+    [...[...contacts, ...contacts.flatMap(({ members = [] }) => members), ...notices, ...sources].flatMap(({ id, name }) => [id, name]), ...Object.keys(points)])
   const banned = [...new Set([...names, ...PLACES].map((name) => name.toLowerCase()))]
   expect(banned).toEqual(expect.arrayContaining(['léo', 'ines', 'photo', 'carte', 'nuit+', 'l1']))
   const found = ENGINE.flatMap((path) => {
@@ -86,6 +87,12 @@ describe.each(EPISODES.map((episode) => [episode.title, episode] as const))('the
   it('has one lie for each person who is not there, and enough accusations to find them all', () => {
     const nights = episode.allNights()
     const speakers = (night: Night) => night.lies.map((lie) => points[lie].speaker).sort()
+    // Where the player answers, the others tell the truth and nobody can be accused.
+    if (episode.ask) {
+      expect(nights.every(({ lies, right }) => lies.length === 0 && right === episode.ask!.by)).toBe(true)
+      expect(accusations).toBe(0)
+      return
+    }
     // Where the hours decide, nobody is absent: one phrase is wrong, whoever has the key.
     if (episode.notebook) {
       expect(new Set(nights.map(({ lies }) => lies.length))).toEqual(new Set([1]))
@@ -99,7 +106,8 @@ describe.each(EPISODES.map((episode) => [episode.title, episode] as const))('the
   it('has its messages, its sources and its endings in its story', () => {
     const [night] = episode.allNights()
     const knots = [
-      'decor', 'ecran_eteint', ...arrivals.map(({ knot }) => knot), ...ids(contacts).map((id) => `stop_${id}`),
+      'decor', 'ecran_eteint', ...arrivals.map(({ knot }) => knot), ...(accusations > 0 ? ids(contacts).map((id) => `stop_${id}`) : []),
+      ...(episode.ask ? [...episode.ask.questions.map(({ id }) => `tient_${id}`), 'refuser', 'premier_faux_pas', 'dernier_faux_pas'] : []),
       ...Object.keys(endings).map((ending) => `fin_${ending}`),
     ]
     for (const knot of knots) expect(new Story(episode, night).play(knot), knot).not.toEqual([])

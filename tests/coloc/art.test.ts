@@ -75,7 +75,7 @@ describe('what is on screen before the end', () => {
   it('cannot: only the draw and the end know them', () => {
     const src = fileURLToPath(new URL('../../src/', import.meta.url))
     const reading = readdirSync(src, { recursive: true, encoding: 'utf8' })
-      .filter((name) => name.endsWith('.ts') && !name.includes('festival') && /\btruth\b/.test(readFileSync(src + name, 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*/g, '')))
+      .filter((name) => name.endsWith('.ts') && !/festival|surprise/.test(name) && /\btruth\b/.test(readFileSync(src + name, 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*/g, '')))
     expect(reading.map((name) => name.replaceAll('\\', '/')).sort()).toEqual(['episodes/coloc/look.ts', 'episodes/coloc/nights.ts', 'episodes/types.ts'])
     // In the look, the drawings of the night take no night.
     expect(look.scene).toHaveLength(0)

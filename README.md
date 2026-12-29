@@ -174,6 +174,8 @@ Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fich
 5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`.
 6. Si la nuit demande de ranger des heures, `notebook` donne les cachettes et les heures annoncées : le carnet apparaît alors partout. Il ne doit rien recevoir d'autre. Si personne n'y ment, `words` remplace les mots communs qui parlent d'accuser.
 
+Tant que ses écrans ne sont pas faits, `draft: true` dans la description cache la nuit de l'accueil : seul son code `?nuit=` l'ouvre.
+
 Les identifiants `lock`, `map`, `actions`, `moi` et `recit` sont réservés. Un identifiant qui est aussi un mot courant du code, comme `plan` ou `app`, est à ajouter à `ORDINARY` dans `tests/episodes.test.ts` : le test ne le cherche alors que là où le code s'en sert pour reconnaître quelqu'un ou quelque chose.
 
 Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`. Certains tests citent des phrases du jeu : si l'une d'elles change, le test est à mettre à jour aussi.

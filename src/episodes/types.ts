@@ -9,6 +9,9 @@ export type PointId = string
 export type Source = string
 /** A conversation, or the notices of one sender. */
 export type ThreadId = string
+/** Something the player can answer to a contact. */
+export type ExcuseId = string
+export type QuestionId = string
 
 export type Ending = 'rentre' | 'eteint' | 'hasard' | 'arnaque' | 'vu'
 
@@ -27,7 +30,7 @@ export interface Night {
   /** What else its texts say, by the name of the Ink variable: written as the player will read it. */
   values?: Record<string, string>
   /** What only the end screen may say. Never given to the texts. */
-  truth?: Record<Contact, string>
+  truth?: Record<string, string>
 }
 
 /** A night of the full list, with how likely it is compared with the others. */
@@ -40,6 +43,8 @@ export interface ContactInfo {
   name: string
   /** Beside the name, such as « numéro inconnu ». */
   detail: string
+  /** For a group: who writes in it. Each message says from whom it is. */
+  members?: { id: string; name: string }[]
 }
 
 export interface SourceInfo {
@@ -134,6 +139,20 @@ export interface Moment {
   minutes: number
 }
 
+/** Questions that a contact puts to the player, one after the other. Each answer is judged at once. */
+export interface Ask {
+  /** Who asks. */
+  by: Contact
+  /** In order. The next one comes once an excuse has held. No two questions share an excuse. */
+  questions: { id: QuestionId; excuses: ExcuseId[] }[]
+  /** This many refused excuses, on any question, end the night. */
+  slips: number
+  /** What a refused excuse costs in battery. One that holds is free. */
+  price: number
+  /** For each excuse that does not hold, the only fact that contradicts it. */
+  against(night: Night): Record<ExcuseId, string>
+}
+
 export interface Episode {
   id: EpisodeId
   title: string
@@ -152,7 +171,11 @@ export interface Episode {
   words: Words
   /** For a night where the player lines up hours: it has a screen for that. */
   notebook?(night: Night): Moment[]
-  /** The only prices that do not come from Ink. */
+  /** For a night where the player is the one who gets checked. */
+  ask?: Ask
+  /** Its screens are still to come: only its code opens it. */
+  draft?: boolean
+  /** The only prices that do not come from Ink, with the price of a refused excuse. */
   prices: { confront: number; ecoExit: number }
   batteries: { timed: number; untimed: number }
   /** From `start`, in minutes after midnight, `minutes` of the game pass in `seconds` real ones. Then the night is over. */

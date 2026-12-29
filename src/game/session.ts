@@ -1,4 +1,4 @@
-import type { Arrival, Contact, Episode, Night, PointId, Source, SourceInfo, ThreadId } from '../episodes/types'
+import type { Arrival, Contact, Episode, ExcuseId, Night, PointId, Source, SourceInfo, ThreadId } from '../episodes/types'
 import { ACTIONS, Story, type Line, type Option } from '../story/story'
 import { clockTime } from './clock'
 import * as rules from './rules'
@@ -21,6 +21,8 @@ export interface View {
   map: Line[]
   /** `reason` says why it is refused, `warning` what it leads to. */
   options: (Option & { enabled: boolean; reason?: string; warning?: string })[]
+  /** What each refused excuse ran into: the words of the player, then the fact. */
+  clashes: { excuse: ExcuseId; said: string; fact: string }[]
   /** Empty until the end. */
   epilogue: Line[]
 }
@@ -47,6 +49,7 @@ export class Session {
   private readonly facts: Fact[] = []
   private map: Line[] = []
   private epilogue: Line[] = []
+  private readonly clashes: View['clashes'] = []
   private pending: Arrival[]
   /** Notifications received, whose content can be bought. */
   private readonly notified = new Set<string>()
@@ -75,6 +78,7 @@ export class Session {
       confronting: Object.fromEntries(this.episode.contacts.map(({ id }) => [id, this.confronting(id)])),
       map: this.map,
       options: this.offers().map(({ thread, ...option }) => option),
+      clashes: this.clashes,
       epilogue: this.epilogue,
     })
   }
@@ -112,6 +116,9 @@ export class Session {
       case 'reply':
         this.state = rules.spend(this.state, cost)
         this.write(action.to, lines)
+        break
+      case 'answer':
+        this.answer(action.id, lines)
         break
       case 'leave':
         this.state = rules.leave(this.state, action.to, cost)
@@ -153,6 +160,24 @@ export class Session {
   subscribe(fn: (view: View) => void): () => void {
     this.listeners.add(fn)
     return () => void this.listeners.delete(fn)
+  }
+
+  private answer(excuse: ExcuseId, lines: Line[]): void {
+    const { episode, story } = this
+    const { by, against } = episode.ask!
+    const [question] = this.state.questions
+    this.state = rules.answer(episode, this.state, excuse)
+    this.write(by, lines)
+    if (!this.state.slips.includes(excuse)) {
+      // The next question comes with it.
+      this.write(by, story.play(`tient_${question}`))
+      return
+    }
+    const id = against(this.state.night)[excuse]
+    const said = lines.find(({ from }) => from === 'moi')!.text
+    const fact = story.factText(episode.facts[id].source, id)
+    this.clashes.push({ excuse, said, fact })
+    this.write(by, story.refuse(said, fact, this.state.ending === 'arnaque'))
   }
 
   /** After each action: the end, or the messages that waited for it. */
@@ -229,10 +254,12 @@ export class Session {
     const { state, episode } = this
     if (state.ending) return []
     const offers: Offer[] = []
+    const open = rules.openExcuses(episode, state)
 
     for (const { id: thread } of episode.contacts) {
       if (!state.arrived[thread]) continue
       for (const option of this.story.options(thread)) {
+        if (option.action.kind === 'answer' && !open.includes(option.action.id)) continue
         offers.push({ ...option, thread, ...availability(rules.canAfford(state, option.cost)) })
       }
     }

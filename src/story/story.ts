@@ -1,5 +1,5 @@
 import { Story as InkStory } from 'inkjs'
-import type { Contact, Episode, Night, PointId, Source, ThreadId } from '../episodes/types'
+import type { Contact, Episode, ExcuseId, Night, PointId, Source, ThreadId } from '../episodes/types'
 import { pointState } from '../game/night'
 import type { Answer } from '../game/rules'
 
@@ -8,6 +8,7 @@ export type Action =
   | { kind: 'reply'; to: Contact }
   | { kind: 'open'; id: string }
   | { kind: 'leave'; to: Contact }
+  | { kind: 'answer'; id: ExcuseId }
 
 export interface Option {
   /** Unique across all threads. */
@@ -18,7 +19,7 @@ export interface Option {
 }
 
 export interface Line {
-  /** 'moi' is the player's own message, 'recit' the narration. */
+  /** 'moi' is the player's own message, 'recit' the narration. In a group, the member who writes. */
   from: ThreadId | 'recit' | 'moi'
   text: string
   caption?: string
@@ -70,6 +71,18 @@ export class Story {
     this.ink.variablesState.$('phrase_citee', phrase.text)
     this.ink.variablesState.$('fait_cite', fact.text)
     return [...this.play('confronter'), ...this.play(ANSWER_KNOTS[answer](phrase.id, this.episode.points[phrase.id].speaker))]
+  }
+
+  /** An excuse was refused: the contact sends it back with the fact, then either waits for another or comes. */
+  refuse(excuse: string, fact: string, isLast: boolean): Line[] {
+    this.ink.variablesState.$('phrase_citee', excuse)
+    this.ink.variablesState.$('fait_cite', fact)
+    return [...this.play('refuser'), ...this.play(isLast ? 'dernier_faux_pas' : 'premier_faux_pas')]
+  }
+
+  /** The words of a fact, exactly as its source gives them, whether the player opened it or not. */
+  factText(source: Source, id: string): string {
+    return this.play(`check_${source}`).find(({ fact }) => fact === id)!.text
   }
 
   /** Before the knots of the end: where the player went, if they left, and how many lies they found. */
@@ -156,6 +169,7 @@ function readAction(tag: string): Action {
   const [kind, target] = tag.split(':')
   switch (kind) {
     case 'check': return { kind, id: target }
+    case 'answer': return { kind, id: target }
     case 'open': return { kind, id: target }
     case 'reply':
     case 'leave': return { kind, to: target }

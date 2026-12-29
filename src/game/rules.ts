@@ -1,4 +1,4 @@
-import type { Contact, Ending, Episode, Night, PointId, Source } from '../episodes/types'
+import type { Contact, Ending, Episode, ExcuseId, Night, PointId, QuestionId, Source } from '../episodes/types'
 import { pointState } from './night'
 
 /** In the contact's words. */
@@ -30,6 +30,11 @@ export interface GameState {
   /** Who was already accused tonight. They still write, answer questions and wait. */
   closed: Contact[]
   arrived: Record<Contact, boolean>
+  /** Still to answer. Only the first one is open. Always empty in a night without questions. */
+  questions: QuestionId[]
+  /** The excuses that held, then those that were refused, in the order given. */
+  answers: ExcuseId[]
+  slips: ExcuseId[]
   /** Where the player left for. Still null at the end when they never left. */
   went: Contact | null
   ending: Ending | null
@@ -50,6 +55,9 @@ export function newGame(episode: Episode, night: Night, timed: boolean): GameSta
     proven: [],
     closed: [],
     arrived: Object.fromEntries(episode.contacts.map(({ id }) => [id, false])),
+    questions: episode.ask?.questions.map(({ id }) => id) ?? [],
+    answers: [],
+    slips: [],
     went: null,
     ending: null,
   }
@@ -93,9 +101,16 @@ export function canConfront(episode: Episode, s: GameState, phrase: PointId, fac
     && canAfford(s, prices.confront)
 }
 
-/** Once everyone has written. */
+/** The excuses that can be given now: those of the open question, but for the refused ones. */
+export function openExcuses({ ask }: Episode, s: GameState): ExcuseId[] {
+  if (!ask || s.ending || !s.arrived[ask.by]) return []
+  const open = ask.questions.find(({ id }) => id === s.questions[0])
+  return open?.excuses.filter((excuse) => !s.slips.includes(excuse)) ?? []
+}
+
+/** Once everyone has written, and every question has its answer. */
 export function canLeave(s: GameState): boolean {
-  return !s.ending && Object.values(s.arrived).every(Boolean)
+  return !s.ending && s.questions.length === 0 && Object.values(s.arrived).every(Boolean)
 }
 
 export function tick(episode: Episode, s: GameState, seconds: number): GameState {
@@ -138,6 +153,22 @@ export function confront(episode: Episode, s: GameState, phrase: PointId, factId
   }
 }
 
+/**
+ * Judged at once. Always allowed, whatever is left in the battery: otherwise a night without a time limit could
+ * stay stuck. A refused excuse then empties it.
+ */
+export function answer(episode: Episode, s: GameState, excuse: ExcuseId): GameState {
+  if (!openExcuses(episode, s).includes(excuse)) return s
+  const { against, slips: allowed, price } = episode.ask!
+  if (!Object.hasOwn(against(s.night), excuse)) return { ...s, answers: [...s.answers, excuse], questions: s.questions.slice(1) }
+  const slips = [...s.slips, excuse]
+  const battery = Math.max(0, s.battery - price)
+  let ending: Ending | null = null
+  if (slips.length >= allowed) ending = 'arnaque'
+  else if (battery === 0) ending = 'vu'
+  return { ...s, battery, slips, ending }
+}
+
 export function toggleEco({ prices }: Episode, s: GameState): GameState {
   if (s.ending) return s
   // Without a time limit, eco is only a display style.
@@ -152,7 +183,7 @@ export function leave(s: GameState, to: Contact, cost: number): GameState {
   const lit = s.battery >= cost
   let ending: Ending
   if (to !== s.night.right) ending = 'arnaque'
-  else if (isProven(s)) ending = lit ? 'rentre' : 'eteint'
+  else if (isProven(s) && s.slips.length === 0) ending = lit ? 'rentre' : 'eteint'
   else ending = lit ? 'hasard' : 'vu'
   return { ...s, battery: Math.max(0, s.battery - cost), went: to, ending }
 }

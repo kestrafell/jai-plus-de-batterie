@@ -321,7 +321,7 @@ describe('options', () => {
   it('have a price and a key of their own', () => {
     const options = THREADS.flatMap((thread) => new Story(bus, NIGHT).options(thread))
     for (const { cost, action } of options) {
-      expect(cost).toBe(action.kind === 'check' ? COSTS[action.id] : { reply: 4, open: 2, leave: 15 }[action.kind])
+      expect(cost).toBe(action.kind === 'check' ? COSTS[action.id] : { reply: 4, open: 2, leave: 15, answer: 0 }[action.kind])
     }
     expect(new Set(options.map(({ key }) => key)).size).toBe(options.length)
   })
