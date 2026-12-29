@@ -1,22 +1,25 @@
-import { drawing, panel } from '../../ui/parts'
 import type { Look } from '../types'
-
-// The drawings of night 4 are still to be made: blank frames hold their place.
-const blankPanel = () => panel('blank', 160, '')
+import { cover, endPanel, landmarkDrawing, livingRoomScene, placeDrawing, portrait, signDrawing } from './art'
+import { readPlaces } from './map'
 
 export const look: Look = {
-  cover: () => drawing('cover-drawing', [0, 20, 160, 150], ''),
-  scene: blankPanel,
-  portrait: () => drawing('face', [-34, -81, 68, 96], ''),
+  cover,
+  scene: livingRoomScene,
+  portrait,
   map: {
     title: 'Plan du quartier',
     again: 'Revoir le plan',
-    region: 'Plan du quartier',
+    region: 'Les trois lieux',
     log: 'Ce que dit le plan',
-    you: 'Toi : dans ton salon, dans le noir.',
-    draw: blankPanel,
+    you: 'Où que tu dises être, tu y es depuis 19:15, et tu pars à 20 h.',
+    places: (facts) => readPlaces(facts).map(({ id, name, landmark, notices }) => ({
+      name,
+      drawing: placeDrawing(id),
+      // The door shows what it faces.
+      notices: notices.map(({ sign, ...notice }) => ({ ...notice, sign: sign === 'porte' ? landmarkDrawing(landmark) : signDrawing(sign) })),
+    })),
   },
-  endPanel: blankPanel,
-  // Nobody lied but the player: the end has its own page to make.
+  endPanel: (ending, _right, _went, flavour) => endPanel(ending, flavour),
+  // Nobody lied but the player: the end goes through the three answers instead.
   reveal: () => [],
 }

@@ -160,6 +160,11 @@ button, summary {
 .art .letters { stroke-width: 2.5px; }
 .art .ruts { stroke-dasharray: 5 6; }
 .art text { fill: var(--ink); stroke: none; font-size: 17px; }
+/* Someone in the dark: one black shape. In high contrast the dark is black too, so the shape gets a white outline. */
+.art .shade * { fill: var(--shade, var(--ink)); stroke: var(--shade-line, var(--ink)); }
+/* Only the eyes are drawn, over it. */
+.art .shade .features { display: none; }
+[data-contrast] { --shade-line: var(--paper); }
 .screen-light { animation: blink 4s steps(1) infinite; }
 @keyframes blink { 90% { opacity: 0; } }
 
@@ -225,11 +230,6 @@ button, summary {
 .cover-art { position: relative; aspect-ratio: 160 / 150; }
 @container (width >= 17.5rem) {
   .covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* The last one, alone on its row, lies across it: the words on the left, the drawing on the right. */
-  .cover:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template: "title art" 1fr "seen art" auto / minmax(0, 1fr) minmax(0, 1fr); }
-  .cover:last-child:nth-child(odd) .cover-title { grid-area: title; }
-  .cover:last-child:nth-child(odd) .cover-art { grid-area: art; border-left: var(--line); }
-  .cover:last-child:nth-child(odd) .cover-seen { grid-area: seen; border-top: 0; background: inherit; }
 }
 .cover-seen { padding: 0.25rem 0.5rem 0.3125rem; border-top: var(--line); font-size: 1.0625rem; }
 /* The same mark as a choice in the game. */
@@ -241,7 +241,7 @@ button, summary {
 .cover[aria-disabled="true"] { border-style: dashed; cursor: not-allowed; }
 .cover[aria-disabled="true"] .cover-art { --sky: var(--paper); --lamp: var(--paper); --red: var(--paper); --ground: var(--paper); }
 /* Not on the note that says what opens it. */
-.cover[aria-disabled="true"] .cover-art .art { --note: var(--paper); --dark-skin: var(--paper); }
+.cover[aria-disabled="true"] .cover-art .art { --note: var(--paper); --dark-skin: var(--paper); --hair: var(--paper); --shade: var(--paper); --shade-line: var(--ink); }
 .cover[aria-disabled="true"] .mark { display: none; }
 .cover-lock { position: absolute; left: 0.375rem; right: 0.375rem; bottom: 0.375rem; padding: 0.25rem 0.5rem 0.375rem; border: var(--line); background: var(--note); font-size: 1.0625rem; line-height: 1.1; }
 .night { display: flex; flex-direction: column; gap: 0.625rem; }
@@ -456,7 +456,7 @@ legend { padding: 0; font-size: 1.75rem; }
 .notice .offers { margin-top: 0.375rem; }
 
 /* Three conversations: the drawing goes first when there is no room. */
-.lock.crowded .scene { min-height: 0; }
+.lock.many .scene { min-height: 0; }
 .crowded .dock { position: relative; }
 /* Very large text: the arrow goes under the words, which need the whole width. */
 @container phone (width < 16rem) {
@@ -679,6 +679,127 @@ legend { padding: 0; font-size: 1.75rem; }
   .confront .foot { position: sticky; bottom: 0; padding: 0.375rem var(--side) 0.5rem; border-top: var(--line); background: var(--surface); }
 }
 
+/* ---------- A night of questions ---------- */
+
+.answering .top, .known .top { min-height: 3rem; }
+.answering .top { gap: 0 0.5rem; }
+.answering .top .names { flex-basis: 4.5rem; }
+.answering .top .back { padding-right: 0.5rem; }
+.answering .to-notebook { padding-left: 0.5rem; font-size: 1.125rem; }
+.answering .log { min-height: 6rem; }
+/* Whether the player is still believed: always there, always in words. */
+.trust { flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0.125rem var(--side); border-bottom: var(--line); line-height: 1.1; }
+.trust .face { position: static; flex: none; width: 27px; height: 38px; }
+/* At this size, the usual pen would fill the eyes. */
+.trust .face * { stroke-width: 1.75px; }
+.trust.doubts { background: var(--note); color: var(--ink); }
+.asides { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: flex-start; }
+.asides .offers { flex: 4 1 9.5rem; min-width: 0; }
+.asides .replies { flex: 3 1 7.25rem; min-width: 0; }
+.asides .priced { min-height: 3rem; }
+.asides .replies summary { min-height: 3rem; }
+/* Open, the small talk needs the whole width. */
+.asides .replies[open] { flex-basis: 100%; }
+.answering .reply-list { max-height: 8rem; }
+.answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.told-so-far { display: flex; flex-wrap: wrap; gap: 0.25rem 0.375rem; align-items: center; font-size: 1.0625rem; line-height: 1.1; }
+.told-so-far ul { display: contents; }
+.told-so-far li { padding: 0 0.5rem 0.0625rem; border: 2px solid currentColor; border-radius: 9px 7px 10px 6px; }
+.date { font-size: 1.0625rem; line-height: 1.1; }
+.question { font-size: 1.375rem; line-height: 1.1; overflow-wrap: anywhere; }
+.question:focus:not(:focus-visible) { outline: none; }
+.excuses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; padding: 0.125rem 4px 0.25rem 0; }
+/* What the player says: yellow, off the page, like the button that sends an accusation. */
+.excuse, .write {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.125rem min(0.75rem, 3vw) 0.25rem;
+  border: var(--line);
+  border-radius: var(--corners);
+  background: var(--mine);
+  color: var(--mine-text);
+  font-size: min(1.375rem, 12vw);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.excuse:not([aria-disabled="true"]) { box-shadow: 3px 4px 0 var(--text); }
+.excuse:active:not([aria-disabled="true"]) { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--text); }
+.excuse[aria-disabled="true"] { cursor: not-allowed; }
+.excuse.refused { background: var(--surface); color: var(--text); border-style: dashed; }
+.excuse.refused .label { text-decoration: line-through; }
+.excuse .note { display: inline; }
+.prices { font-size: 1.0625rem; line-height: 1.1; }
+
+/* An answer that is believed: her face, larger, for a moment that is hers. */
+.log .bubble.accepts, .log .bubble.refuses { --face: 72px; font-size: 1.5rem; line-height: 1.1; }
+.log .bubble.accepts .tail, .log .bubble.refuses .tail { top: 38px; }
+/* One that is refused comes back the way the player used to send an accusation: the phrase, then the fact, chosen and yellow. */
+.log :is(.quotes, .proves) {
+  align-self: stretch;
+  position: relative;
+  min-height: 3rem;
+  margin: 0 4px 0 0;
+  padding: 0.5rem min(0.75rem, 3vw) 0.5rem 2.875rem;
+  border: var(--line);
+  border-radius: var(--corners);
+  background: var(--mine);
+  color: var(--mine-text);
+  box-shadow: 4px 5px 0 var(--text);
+}
+.log .bubble.quotes { margin-left: calc(var(--face) + 20px); }
+.log .bubble.quotes::before { content: none; }
+.log :is(.quotes, .proves)::after {
+  content: "";
+  position: absolute;
+  left: 0.625rem;
+  top: 0.5rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 0.28rem var(--paper);
+}
+.log .proves + .proves { margin-top: 0; }
+.log .bubble.refuses { font-size: 1.75rem; }
+/* Very large text: the words of the cards need the whole width. */
+@container phone (width < 16rem) {
+  .log :is(.quotes, .proves).line { margin-left: 0; padding: 2.375rem min(0.75rem, 3vw) 0.5rem; }
+  .log .quotes :is(.face, .tail) { display: none; }
+  .log .bubble.accepts, .log .bubble.refuses { --face: 40px; font-size: 1.25rem; }
+  .log .bubble.accepts .tail, .log .bubble.refuses .tail { top: 26px; }
+}
+
+.known .scroller { display: flex; flex-direction: column; gap: 0.625rem; }
+.known .scroller > * { flex: none; }
+.known h2 { font-size: 1.375rem; line-height: 1.1; padding-bottom: 0.25rem; }
+.known .recit { display: grid; gap: 0.375rem; }
+.asked { padding-bottom: 0.5rem; border-bottom: var(--line); }
+
+/* The day and the hours, above the list: the notices count on them. */
+.when { flex: none; padding: 0.375rem var(--side) 0.5rem; border-bottom: var(--line); font-size: 1.125rem; line-height: 1.12; }
+.when b { text-decoration: underline; text-underline-offset: 0.15em; }
+.map .intro { font-size: 1.125rem; line-height: 1.15; padding-bottom: 0.5rem; }
+.places { display: grid; gap: 0.75rem; }
+.place-card { border: var(--line); border-radius: 4px 6px 3px 5px; overflow: hidden; }
+.place-head { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 0.625rem; background: var(--ground); color: var(--ink); border-bottom: var(--line); }
+.place-head .place { flex: none; width: min(84px, 26vw); height: 54px; }
+.place-head h2 { min-width: 0; font-size: 1.625rem; line-height: 1; overflow-wrap: anywhere; }
+.place-card li { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.625rem; line-height: 1.1; }
+.place-card li + li { border-top: 2px dashed currentColor; }
+.place-card li span { min-width: 0; overflow-wrap: anywhere; }
+.place-card li b { text-decoration: underline; text-underline-offset: 0.15em; }
+.place-card li .art { flex: none; width: 34px; height: 34px; }
+
+.answered { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.answered h3 { margin: 0.5rem 0 0; font-size: 1.375rem; font-weight: 400; line-height: 1.1; text-decoration: underline; text-underline-offset: 0.15em; }
+.clash .bubble.moi { --bubble: var(--mine); color: var(--mine-text); max-width: calc(100% - 20px); margin: 0 20px 0 0; min-height: 0; }
+@container (width < 12rem) {
+  .answered .clash .bubble { max-width: 100%; min-height: 0; margin: 0; }
+  .answered .clash :is(.face, .tail) { display: none; }
+}
+.clash .recit p + p { margin-top: 0.25rem; }
+
 /* ---------- Notebook ---------- */
 
 .notebook .scroller { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 1rem; }
@@ -749,6 +870,14 @@ legend { padding: 0; font-size: 1.75rem; }
 [data-eco] .notebook .dock { background: var(--surface); color: var(--text); }
 [data-eco] .hour legend { padding-left: 0; min-height: 0; }
 [data-eco] .price { width: min(3.25rem, 21vw); height: 2.25rem; border-radius: 0; font-size: 1rem; }
+
+[data-eco] .log :is(.quotes, .proves, .accepts, .refuses).line { font-size: inherit; box-shadow: none; padding: 0.125rem 0; margin: 0; }
+[data-eco] .log :is(.quotes, .proves)::after { content: none; }
+[data-eco] .log .bubble.refuses { font-weight: 700; }
+[data-eco] .excuse { box-shadow: none !important; }
+[data-eco] .trust.doubts, [data-eco] .place-head { background: none; color: var(--text); }
+[data-eco] .trust.doubts { font-weight: 700; }
+[data-eco] :is(.excuse, .write) { font-size: 1.125rem; }
 
 /* ---------- Reduced motion ---------- */
 

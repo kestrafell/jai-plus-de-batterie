@@ -21,6 +21,10 @@ export interface View {
   map: Line[]
   /** `reason` says why it is refused, `warning` what it leads to. */
   options: (Option & { enabled: boolean; reason?: string; warning?: string })[]
+  /** The words of every excuse, as on its button. Empty when nobody asks anything. */
+  excuses: Record<ExcuseId, string>
+  /** What it costs to leave for the one who asks, from the start. */
+  departure: number
   /** What each refused excuse ran into: the words of the player, the facts, then why they clash, for the end screen. */
   clashes: { excuse: ExcuseId; said: string; facts: string[]; why: string }[]
   /** At the end, when no excuse was refused: what the one who asked thought of each. Empty otherwise. */
@@ -53,6 +57,8 @@ export class Session {
   private epilogue: Line[] = []
   private readonly clashes: View['clashes'] = []
   private opinions: View['opinions'] = []
+  private readonly excuses: View['excuses'] = {}
+  private departure = 0
   private pending: Arrival[]
   /** Notifications received, whose content can be bought. */
   private readonly notified = new Set<string>()
@@ -69,6 +75,11 @@ export class Session {
     this.phrases = byId<Phrase[]>(episode.contacts, () => [])
     this.pending = episode.arrivals
     this.decor = this.story.play('decor')
+    if (episode.ask) {
+      const { by } = episode.ask
+      for (const { action, text } of this.story.options(by)) if (action.kind === 'answer') this.excuses[action.id] = text
+      this.departure = this.story.options(ACTIONS).find(({ action }) => action.kind === 'leave' && action.to === by)!.cost
+    }
     this.deliver()
   }
 
@@ -83,6 +94,8 @@ export class Session {
       confronting: Object.fromEntries(this.episode.contacts.map(({ id }) => [id, this.confronting(id)])),
       map: this.map,
       options: this.offers().map(({ thread, ...option }) => option),
+      excuses: this.excuses,
+      departure: this.departure,
       clashes: this.clashes,
       opinions: this.opinions,
       epilogue: this.epilogue,
@@ -177,7 +190,7 @@ export class Session {
     this.write(by, lines)
     if (!this.state.slips.includes(excuse)) {
       // The next question comes with it.
-      this.write(by, story.play(`tient_${question}`))
+      this.write(by, story.accept(question))
       return
     }
     const said = lines.find(({ from }) => from === 'moi')!.text

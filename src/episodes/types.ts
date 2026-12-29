@@ -1,5 +1,6 @@
 /** What a night is made of. The engine and the screens know nothing else about it. */
 import type { Fact } from '../game/rules'
+import type { Mood } from '../ui/parts'
 
 // Names that each night chooses. They are also the words of its Ink tags and variables.
 export type EpisodeId = string
@@ -91,19 +92,29 @@ export interface MapLook {
   log: string
   /** Where the player is. */
   you: string
-  /** Knows nothing more than the facts the player was given. */
-  draw(facts: Fact[]): string
+  /** One drawing, followed by the same in writing. Knows nothing more than the facts the player was given. */
+  draw?(facts: Fact[]): string
+  /** In its place, for a map that is read rather than looked at: one card for each place. Knows nothing more either. */
+  places?(facts: Fact[]): PlaceInfo[]
+}
+
+export interface PlaceInfo {
+  name: string
+  drawing: string
+  /** What is true of this place, each with its own sign. */
+  notices: { sign: string; name: string; text: string }[]
 }
 
 /** Drawings are markup, made with src/ui/parts.ts. */
 export interface Look {
   /** Of the album, on the entry page. */
   cover(): string
-  scene(): string
-  portrait(who: Contact): string
+  scene(flavour: number): string
+  /** Of a contact, or of a member of a group. The mood is only for what the player has just been told in words. */
+  portrait(who: Contact, mood?: Mood): string
   map: MapLook
   /** `went` is where the player left for, or null when they never did. */
-  endPanel(ending: Ending, right: Contact, went: Contact | null): string
+  endPanel(ending: Ending, right: Contact, went: Contact | null, flavour: number): string
   /** What the end may tell, by the person it is about, from the false phrases the player found. */
   reveal(night: Night, proven: PointId[]): { who: Contact; title: string; panel: string; story: string }[]
 }
@@ -143,14 +154,52 @@ export interface Moment {
 export interface Ask {
   /** Who asks. */
   by: Contact
-  /** In order. The next one comes once an excuse has held. No two questions share an excuse. */
-  questions: { id: QuestionId; excuses: ExcuseId[] }[]
+  /** In order. The next one comes once an excuse has held. No two questions share an excuse. The end calls each by its title. */
+  questions: { id: QuestionId; title: string; excuses: ExcuseId[] }[]
   /** This many refused excuses, on any question, end the night. */
   slips: number
   /** What a refused excuse costs in battery. One that holds is free. */
   price: number
   /** For each excuse that does not hold, the fact that contradicts it, or the few that do so together. */
   against(night: Night): Record<ExcuseId, string[]>
+  /** What held, for each question. Only the end screen may ask. */
+  holds(night: Night): Record<QuestionId, ExcuseId>
+  words: AskWords
+}
+
+/** What the screens say around the questions. */
+export interface AskWords {
+  /** At the top of the conversation: before any refusal, then after one. */
+  trusts: string
+  doubts: string
+  /** The same place, while the last refusal is read: too many of them, or an empty battery. */
+  comes: string
+  dark: string
+  /** Before the excuses that held. */
+  told: string
+  /** Beside each question and beside the map: when the evening takes place. */
+  date: string
+  /** On an excuse that was refused. */
+  refused: string
+  /** What a refusal and the departure cost, before any answer. */
+  prices(slip: number, departure: number): string
+  /** In its place, when a refusal would empty the battery. */
+  lastPrice: string
+  /** Shows the excuses again, after a refusal. */
+  another: string
+  /** Goes on to the end, once the last refusal is read. */
+  next: string
+  /** Opens the small talk. */
+  chat: string
+  /** The screen with the facts found so far: its title, then what it says while there is none. */
+  known: string
+  nothing: string
+  /** From there or from the map, back to the questions. */
+  write: string
+  /** On the end screen: the answers, the excuse that held, then the button for another game after a refusal. */
+  answers: string
+  held: string
+  again: string
 }
 
 export interface Episode {
@@ -173,8 +222,6 @@ export interface Episode {
   notebook?(night: Night): Moment[]
   /** For a night where the player is the one who gets checked. */
   ask?: Ask
-  /** Its screens are still to come: only its code opens it. */
-  draft?: boolean
   /** The only prices that do not come from Ink, with the price of a refused excuse. */
   prices: { confront: number; ecoExit: number }
   batteries: { timed: number; untimed: number }

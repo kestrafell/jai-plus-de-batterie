@@ -205,6 +205,26 @@ describe('the ends of the surprise', () => {
     expect(toldOf(leaving)).toMatch(/Tes trois réponses tenaient/)
   })
 
+  it('each judged answer has its moment: one line that accepts, or the phrase, the facts and the verdict', () => {
+    const session = start()
+    const beats = () => session.view().threads.ines.flatMap(({ beat }) => beat ?? [])
+    all(session, HOLD[0])
+    expect(beats()).toEqual(['accepts'])
+    all(session, 'tele')
+    expect(beats()).toEqual(['accepts', 'quotes', 'proves', 'refuses'])
+    expect(session.view().threads.ines.filter(({ beat }) => beat === 'proves').map(({ text }) => text)).toEqual(session.view().clashes[0].facts)
+    // A place needs two facts.
+    const lost = start()
+    all(lost, 'piscine')
+    expect(lost.view().threads.ines.filter(({ beat }) => beat === 'proves')).toHaveLength(2)
+  })
+
+  it('the screens get the words of the nine excuses and the price of the departure from the start', () => {
+    const { excuses, departure } = start().view()
+    expect(Object.keys(excuses)).toEqual(surprise.ask!.questions.flatMap((question) => question.excuses))
+    expect(departure).toBe(departureCost())
+  })
+
   it('the pigeon is only for who met it', () => {
     const quick = start(true)
     expect(all(quick, ...HOLD, 'monter').told).not.toContain('pigeon')

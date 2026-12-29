@@ -58,16 +58,16 @@ describe('the facts', () => {
   const MUST: Record<string, Record<string, RegExp>> = {
     photo_repere: LANDMARK_WORDS,
     message_repere: LANDMARK_WORDS,
-    vocal_bruit: { tele: /19:31.*Karim demande.*tout le monde répond en même temps/, enfants: /19:31.*que des voix graves/, chorale: /19:31.*« Qui sait chanter, ici \? » Réponse générale : « Personne\. »/ },
+    vocal_bruit: { tele: /19:31.*Karim demande.*tout le monde répond en même temps/, enfants: /19:31.*que des voix graves/, chorale: /19:31.*« Vous chantez, vous \? » Réponse générale : « Jamais\. »/ },
     message_retour: { bus: /à propos de toi : « sa carte de bus est chez moi.*sans carte tu montes pas/, velo: /à propos de toi : « son vélo est chez moi.*plus un à louer.*personne prête le sien/, pied: /à propos de toi : « c'est une entorse.*marcher non/ },
     porte: LANDMARK_WORDS,
-    bruit: { tele: /L'unique télé s'éteint à 19 h\./, enfants: /Enfants : tous partis à 18 h\./, chorale: /On ne chante que le mardi\./ },
-    retour: { bus: /Un seul arrêt de bus, dernier passage à 19:20\./, velo: /Vélos au garage, obligatoire\. Il ferme à 19:35\./, pied: /À pied, c'est la passerelle ou rien\. Elle ferme à 19:35\./ },
+    bruit: { tele: /Télé : une seule ici, éteinte dès 19 h\./, enfants: /Enfants : tous partis à 18 h\./, chorale: /Chant : rien que le mardi\./ },
+    retour: { bus: /Bus : un seul arrêt, dernier passage à 19:20\./, velo: /Vélos : garage obligatoire, fermé dès 19:35\./, pied: /Passerelle : seul chemin à pied, fermée dès 19:35\./ },
   }
   /** The same notice when the map allows it: open at 19:31 for a noise, well after 20:00 for a departure, on a Friday. */
   const ALLOWS: Record<ExcuseId, RegExp> = {
-    tele: /L'unique télé s'éteint à 21 h\./, enfants: /Enfants : tous partis à 20 h\./, chorale: /On ne chante que le vendredi\./,
-    bus: /Un seul arrêt de bus, dernier passage à 23:20\./, velo: /Vélos au garage, obligatoire\. Il ferme à 23:35\./, pied: /À pied, c'est la passerelle ou rien\. Elle ferme à 23:35\./,
+    tele: /Télé : une seule ici, éteinte dès 21 h\./, enfants: /Enfants : tous partis à 20 h\./, chorale: /Chant : rien que le vendredi\./,
+    bus: /Bus : un seul arrêt, dernier passage à 23:20\./, velo: /Vélos : garage obligatoire, fermé dès 23:35\./, pied: /Passerelle : seul chemin à pied, fermée dès 23:35\./,
   }
 
   it.each(FACTS)('of %s say what the rules say they do, and nothing of the others', (fact) => {
@@ -212,7 +212,7 @@ describe('the end', () => {
   /** Words that only fit this fact against this excuse. */
   const REASONS: [fact: string, excuse: ExcuseId, words: RegExp][] = [
     ['photo_repere', 'piscine', /19:15.*devant Inès/], ['message_repere', 'piscine', /19:15.*devant Zoé.*Inès la croit/],
-    ['vocal_bruit', 'tele', /télé.*répond/], ['vocal_bruit', 'enfants', /enfant.*voix/], ['vocal_bruit', 'chorale', /chorale.*sait chanter/],
+    ['vocal_bruit', 'tele', /télé.*répond/], ['vocal_bruit', 'enfants', /enfant.*voix/], ['vocal_bruit', 'chorale', /chorale chante.*de temps en temps/],
     ['plan_piscine_bruit', 'tele', /19:31.*télé.*éteinte/], ['plan_piscine_bruit', 'enfants', /19:31.*enfants.*partis/], ['plan_piscine_bruit', 'chorale', /vendredi/],
     ['message_retour', 'bus', /carte.*bus/], ['message_retour', 'velo', /vélo.*chez Malo/], ['message_retour', 'pied', /docteur/],
     ['plan_piscine_retour', 'bus', /20 h.*bus/], ['plan_piscine_retour', 'velo', /20 h.*vélo.*enfermé/], ['plan_piscine_retour', 'pied', /20 h.*passerelle/],

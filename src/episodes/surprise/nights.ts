@@ -120,6 +120,9 @@ export function against({ values = {}, truth = {} }: Night): Record<ExcuseId, st
   ])
 }
 
+/** What held. For the end only: before it, nothing may ask. */
+export const holds = ({ truth = {} }: Night): Record<QuestionId, ExcuseId> => truth
+
 /** Whether these three are those of the list, in any order. */
 const isOrder = (order: string[], list: string[]): order is Order =>
   order.length === 3 && list.every((item) => order.includes(item))

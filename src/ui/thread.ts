@@ -3,9 +3,10 @@ import { accusationsLeft } from '../game/rules'
 import type { View } from '../game/session'
 import type { Line } from '../story/story'
 import { button, cueMore, h, offerList, pricedButton, type Offer } from './dom'
-import { bubbleTail, fromMarkup } from './parts'
+import { answerPanel, trustStrip } from './answer'
+import { bubbleTail, fromMarkup, type Mood } from './parts'
 
-/** 'lock', 'map', a contact for their conversation, their accusation, or the notebook as opened from any of these. */
+/** 'lock', 'map', a contact for their conversation, their accusation, or the notebook or the known facts as opened from any of these. */
 export type ScreenId = string
 
 const ACCUSATION = 'confront-'
@@ -15,9 +16,13 @@ const NOTEBOOK = 'notebook-'
 /** One notebook for the whole night, and one id for each way in: « Retour » goes back there. */
 export const notebookOf = (screen: ScreenId): ScreenId => NOTEBOOK + screen
 
+const KNOWN = 'known-'
+/** In the same way, one list of the known facts. */
+export const knownOf = (screen: ScreenId): ScreenId => KNOWN + screen
+
 /** Where « Retour » leads. */
 export function parentOf(screen: ScreenId): ScreenId {
-  const prefix = [NOTEBOOK, ACCUSATION].find((start) => screen.startsWith(start))
+  const prefix = [NOTEBOOK, KNOWN, ACCUSATION].find((start) => screen.startsWith(start))
   return prefix ? screen.slice(prefix.length) : 'lock'
 }
 
@@ -31,6 +36,8 @@ export interface GameActions {
   go(screen: ScreenId): void
   /** To the screen that led to this one. */
   back(): void
+  /** To the end, once its last messages are read. */
+  finish(): void
 }
 
 /** One screen of the phone, built once per game and updated in place. */
@@ -46,11 +53,25 @@ export interface Screen {
 
 export const contactOf = ({ contacts }: Episode, who: Contact) => contacts.find(({ id }) => id === who)!
 
+/** Whoever writes in this thread, apart from the player: the contact, or the members of the group. */
+const writersOf = ({ contacts }: Episode, thread: ThreadId) => {
+  const contact = contacts.find(({ id }) => id === thread)
+  return contact ? contact.members ?? [contact] : []
+}
+export const isWrittenIn = (episode: Episode, thread: ThreadId, { from }: Line): boolean =>
+  from === thread || writersOf(episode, thread).some(({ id }) => id === from)
+
 /** Empty for the narration, and for a text that already opens with its sender. */
 export function senderOf({ contacts, notices }: Episode, { from, text }: Line): string {
   if (from === 'moi') return 'Toi'
-  const name = [...contacts, ...notices].find(({ id }) => id === from)?.name ?? ''
+  const name = [...contacts, ...contacts.flatMap(({ members = [] }) => members), ...notices].find(({ id }) => id === from)?.name ?? ''
   return text.startsWith(`${name} :`) ? '' : name
+}
+
+/** The same away from the conversation: a member of a group comes with its name. */
+export function senderIn(episode: Episode, thread: ThreadId, line: Line): string {
+  const group = episode.contacts.find(({ id, members }) => id === thread && members)
+  return [...(group && line.from !== 'recit' ? [group.name] : []), senderOf(episode, line)].filter(Boolean).join(', ')
 }
 
 /** Room above the first new line, for its outline and the face beside it. */
@@ -59,20 +80,25 @@ const ABOVE_NEW = 8
 const ANSWER_LINES = 2
 const SAFE_RETURN_MS = 1000
 
+/** During the game a face says nothing, but for the one who has just accepted or refused an answer in words. */
+const MOODS: Partial<Record<NonNullable<Line['beat']>, Mood>> = { accepts: 'smile', refuses: 'doubting' }
+
 /** Adds the lines not shown yet: a thread only grows. */
 export function appendLines(episode: Episode, log: HTMLElement, lines: Line[]): void {
   const shown = log.children.length
   // Only what arrives under the player's eyes moves, and Éco never does.
   const arriving = log.getClientRects().length > 0 && !document.documentElement.hasAttribute('data-eco')
   lines.slice(shown).forEach((line, i) => {
-    const { from, text, caption } = line
+    const { from, text, caption, beat } = line
     // Someone's face and name come once, with the first of their messages in a row.
     const first = lines[shown + i - 1]?.from !== from
+    // What was just judged has a face of its own.
+    const mood = beat && MOODS[beat]
     const sender = senderOf(episode, line)
-    const isContact = episode.contacts.some(({ id }) => id === from)
+    const isContact = episode.contacts.some(({ id }) => isWrittenIn(episode, id, line))
     const inBubble = isContact || from === 'moi'
-    const element = h('p', { class: `line ${from}${inBubble ? ' bubble' : ''}${first ? ' first' : ''}${arriving ? ' arriving' : ''}` },
-      ...(first && isContact ? [fromMarkup(episode.look.portrait(from))] : []),
+    const element = h('p', { class: `line ${from}${inBubble ? ' bubble' : ''}${first ? ' first' : ''}${beat ? ` ${beat}` : ''}${arriving ? ' arriving' : ''}` },
+      ...(first && isContact ? [fromMarkup(episode.look.portrait(from, mood))] : []),
       ...(first && inBubble ? [fromMarkup(bubbleTail())] : []),
       ...(sender ? [h('b', { class: inBubble && (!first || from === 'moi') ? 'sender sr-only' : 'sender' }, sender), ' '] : []),
       h('span', {}, text),
@@ -95,23 +121,24 @@ export function decorBox() {
   }
 }
 
-/** The word before a name: whole, or cut before a vowel. */
+/** The word before a name: whole, cut before a vowel, or melted into the article of a group. */
 export const before = (word: 'de' | 'que', name: string): string =>
-  /^[AEIOUYÉÈI]/.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`
+  word === 'de' && name.startsWith('Le ') ? `du ${name.slice(3)}` : /^[AEIOUYÉÈI]/.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`
 
 /** How many accusations are left, in words. Null when there is one for each person: then each conversation says it. */
 export function countAccusations(episode: Episode, { state }: View): { left: number; words: string } | null {
-  if (episode.accusations >= episode.contacts.length) return null
+  if (episode.ask || episode.accusations >= episode.contacts.length) return null
   const left = accusationsLeft(episode, state)
   return { left, words: episode.words.left[left] }
 }
 
-/** The top of a screen about a contact. With a notebook, a third thing fits there: the name goes above its detail. */
+/** The top of a screen about a contact. With a notebook, or a list of what is known, a third thing fits there: the name goes above its detail. */
 export function topBar(episode: Episode, actions: GameActions, heading: HTMLElement, detail: string, screen: ScreenId) {
   const back = button({ class: 'back' }, actions.back, 'Retour')
   const small = h('span', { class: 'detail' }, detail)
-  if (!episode.notebook) return { element: h('header', { class: 'top' }, back, heading, small), notebook: null }
-  const notebook = button({ class: 'to-notebook' }, () => actions.go(notebookOf(screen)), 'Carnet')
+  const aside = episode.notebook ? { words: 'Carnet', screen: notebookOf(screen) } : episode.ask ? { words: episode.ask.words.known, screen: knownOf(screen) } : null
+  if (!aside) return { element: h('header', { class: 'top' }, back, heading, small), notebook: null }
+  const notebook = button({ class: 'to-notebook' }, () => actions.go(aside.screen), aside.words)
   return { element: h('header', { class: 'top with-notebook' }, back, h('div', { class: 'names' }, heading, small), notebook), notebook }
 }
 
@@ -132,7 +159,7 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
   // Holds the place of the departure, so that nothing moves under the finger.
   const noLeave = h('p', { class: 'no-leave' }, 'Tu ne sais pas encore où aller.')
   const replyList = h('div', { class: 'reply-list' }, replies)
-  const replyBox = h('details', { class: 'replies' }, h('summary', {}, 'Répondre'),
+  const replyBox = h('details', { class: 'replies' }, h('summary', {}, episode.ask?.words.chat ?? 'Répondre'),
     h('div', { class: 'reply-window' }, replyList))
   cueMore(replyList, replyBox)
   let acting = false
@@ -147,6 +174,24 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
     // A refused reply stays in sight, with its reason.
     if (act(key)) replyBox.open = false
   })
+  // The one who asks: the answers take the place of the accusation.
+  const asks = episode.ask?.by === who
+  const trust = asks ? trustStrip(episode) : null
+  const panel = asks ? answerPanel(episode, (excuse) => {
+    if (resting || !act(excuse)) return
+    restLeave()
+  }) : null
+  /** After a refusal, the messages have the room, until the player asks for the excuses again. */
+  let folded = false
+  const another = button({ class: 'write another' }, () => {
+    folded = false
+    showDock()
+    scrollDown()
+    panel!.question.focus()
+  }, episode.ask?.words.another ?? '')
+  const next = button({ class: 'go next' }, () => {
+    if (!resting) actions.finish()
+  }, episode.ask?.words.next ?? '')
   const updateLeave = offerList(leave, 'leave', (key) => {
     if (!resting) act(key)
   })
@@ -154,7 +199,11 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
   /** Just back from the accusation. The departure is where « Envoyer » was: one tap too many must not end the night. */
   let resting = false
   let rest = 0
-  const showLeave = () => updateLeave(departures.map((offer) => ({ ...offer, enabled: offer.enabled && !resting })))
+  let latest: View | null = null
+  const showLeave = () => {
+    updateLeave(departures.map((offer) => ({ ...offer, enabled: offer.enabled && !resting })))
+    showDock()
+  }
   const restLeave = () => {
     clearTimeout(rest)
     resting = true
@@ -164,8 +213,21 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       showLeave()
     }, SAFE_RETURN_MS)
   }
+  const asides = h('div', { class: 'asides' }, checks, replyBox)
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
-    checks, replyBox, accuse.element, leave, noLeave)
+    ...(episode.ask ? [asides, ...(panel ? [panel.element, leave, another, next] : [])] : [checks, replyBox, accuse.element, leave, noLeave]))
+  /** One thing at a time: the end, the way back to the excuses, or everything. */
+  const showDock = () => {
+    if (!panel || !latest) return
+    const isOver = latest.state.ending !== null
+    asides.hidden = folded || isOver
+    another.hidden = !folded || isOver
+    next.hidden = !isOver
+    if (folded || isOver) panel.element.hidden = true
+    else panel.update(latest, resting)
+    leave.hidden ||= folded || isOver
+    top.notebook!.hidden = isOver
+  }
 
   // The log follows its last message, unless the player went up to read.
   let atBottom = true
@@ -223,11 +285,11 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
 
   const top = topBar(episode, actions, heading, detail, who)
   return {
-    element: h('section', { class: `screen thread ${who}` }, top.element, log, dock),
+    element: h('section', { class: `screen thread ${who}${episode.ask ? ' answering' : ''}` }, top.element, ...(trust ? [trust.element] : []), log, dock),
     dock,
     reads: [who],
     focus(from) {
-      if (from === notebookOf(who)) {
+      if (from === notebookOf(who) || from === knownOf(who)) {
         top.notebook?.focus()
         showReturn()
         seen = log.children.length
@@ -244,6 +306,8 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
     },
     update(view) {
       const { threads, options, confronting } = view
+      const slipped = (latest?.state.slips.length ?? 0) < view.state.slips.length
+      latest = view
       const shown = log.children.length
       appendLines(episode, log, threads[who])
       updateChecks(options.filter((offer) => isCheckOf(episode, offer, who)))
@@ -253,6 +317,10 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       replyBox.hidden = answers.length === 0
       departures = options.filter(({ action }) => action.kind === 'leave' && action.to === who)
       showLeave()
+      trust?.update(view)
+      // Only when it is read here: whoever comes back finds the excuses at once.
+      if (slipped) folded = log.clientHeight > 0
+      showDock()
       noLeave.hidden = departures.length > 0
       const { enabled, reason } = confronting[who]
       // Opening it is free: the price is on the button that sends.
@@ -260,7 +328,8 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       const exhausted = count?.left === 0
       accuse.update({ text: 'Ça ne colle pas', cost: 0, enabled, reason: exhausted ? count.words : count && reason ? `${reason}. ${count.words}` : reason },
         count?.words ?? episode.words.invite?.(name))
-      const first = log.children[shown]
+      // Of a judged answer, what counts is what comes back: the player has just chosen the rest.
+      const first = (acting && [...log.children].slice(shown).find((line) => line.matches('.quotes, .accepts'))) || log.children[shown]
       if (first && log.clientHeight > 0) {
         showNew(first as HTMLElement)
         seen = log.children.length

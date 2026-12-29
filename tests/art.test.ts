@@ -171,7 +171,7 @@ describe('the drawings', () => {
 
 it.each(EPISODES)('$id has a cover, the shape of the others', ({ look }) => {
   expect(/viewBox="([^"]+)"/.exec(look.cover())?.[1]).toBe(/viewBox="([^"]+)"/.exec(EPISODES[0].look.cover())?.[1])
-  // The player waits, like in the game: no mood, nobody else.
+  // The player waits, like in the game: no mood, and no word.
   expect(look.cover()).not.toMatch(/<text|undefined|NaN/)
 })
 

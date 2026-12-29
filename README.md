@@ -7,6 +7,7 @@ Ton téléphone est à 1 %. On te dit où aller, et quelque chose ne colle pas. 
 - **Nuit 1, Le dernier bus.** Il est 23:47, la fête est finie. Deux personnes te disent où aller. L'une ment.
 - **Nuit 2, Le festival.** Il est 02:10, le dernier concert est fini. Trois personnes disent t'attendre. Une seule est vraiment là.
 - **Nuit 3, La coloc.** Il est 23:50, tu es devant ta porte. Une clé pour quatre, cachée trois fois ce soir. Personne ne ment, mais un téléphone n'a pas la bonne heure.
+- **Nuit 4, La surprise.** Il est 19:40. Tout le monde se cache dans ton salon pour l'anniversaire d'Inès, et elle est dans le quartier. Cette fois, c'est toi qui mens, et c'est elle qui vérifie.
 
 Une nuit s'ouvre dès qu'on a vu une fin de la précédente, bonne ou mauvaise. L'écran de cette fin l'annonce, une seule fois. Le réglage « Ouvrir toutes les nuits » les ouvre tout de suite.
 
@@ -63,6 +64,32 @@ Mesuré avec des joueurs simulés, sur une nuit sur cinq :
 | Ne calcule rien, envoie au hasard | 32,5 % | 50,1 % | 19,2 % | 0 % |
 | Compare les trois écarts entre début et heure annoncée, choisit le plus étrange | 58,4 % | 74,5 % | 56,7 % | 0 % |
 | Fait tout au hasard | 2,4 % | 32,3 % | 0,8 % | 0 % |
+
+### Nuit 4 : ce qui change
+
+- **On n'accuse personne.** Inès pose trois questions, l'une après l'autre : où tu es, d'où vient ce bruit, comment tu rentres. Chaque fois, il y a trois excuses, et une seule tient. Répondre est gratuit.
+- **Inès croit tout, sauf ce qui contredit un fait qu'elle connaît déjà.** Ces faits sont dans sa photo, la capture, le vocal et le plan du quartier. Chaque source coûte 10. « Ce qu'elle sait » garde ceux qu'on a trouvés, sans dire lesquels servent. Un message que personne n'a envoyé ne compte pas.
+- **Un lieu demande deux faits.** Un repère que quelqu'un surveille, et le plan, qui dit quelle porte est en face. Pour le bruit et le retour, un seul suffit.
+- **Un faux pas coûte 10.** Inès renvoie la phrase et le fait, comme le joueur le faisait avec « Ça ne colle pas ». Au deuxième, elle monte.
+- **Pour finir**, il faut lui dire de monter, pour 4. À 20:00, elle monte sans qu'on le lui dise.
+- **La fin** reprend les trois questions : ce qui tenait, et pourquoi chaque faux pas en était un. Sans faux pas, Inès donne son avis sur les trois excuses.
+
+La nuit 4 dure 7 min 50 au plus, contre 7 min 30 pour les trois autres : il y a plus à lire. Il y a plus de 60 millions de nuits. Rien dans l'ordre, le prix ou le dessin ne dit quelle excuse tient.
+
+Mesuré avec des joueurs simulés, sur une nuit sur 149, avec limite de temps :
+
+| Joueur | Aucun faux pas | Un faux pas au plus |
+|---|---|---|
+| Attentif, comprend 85 % des faits | 42,6 % | 72,9 % |
+| Attentif, en comprend 95 % et ne touche rien par erreur | 75,3 % | 91,6 % |
+| Attentif, en comprend 50 % | 9,8 % | 30,9 % |
+| Moyen | 9,5 % | 30,9 % |
+| Répond d'abord, vérifie après un refus | 3,8 % | 57,4 % |
+| Ne vérifie jamais rien | 3,8 % | 13,8 % |
+| Cherche les mots du plan, sans lire l'heure ni le jour | 19,1 % | 45,2 % |
+| Croit toujours le message que personne n'a envoyé | 35,7 % | 64,3 % |
+
+Sans limite de temps, les chiffres du joueur attentif sont les mêmes. Acheter toutes les blagues laisse finir une nuit sans faux pas, mais plus une nuit avec un faux pas.
 
 ### Pour toutes les nuits
 
@@ -126,6 +153,19 @@ Pour la nuit 3 : `?nuit=coloc-2210-2150-2220-J-avance-0`. Dans l'ordre :
 - les détails bizarres, mais vrais, séparés par des points : `OM`, `OJ`, `OI`, ou `0` s'il n'y en a pas ;
 - si on veut, les blagues, comme dans la nuit 1.
 
+Pour la nuit 4 : `?nuit=surprise-bibliotheque.piscine.supermarche-chorale.tele.enfants-pied.bus.velo-enfants.bus-tele.pied-poste.cinema.fontaine-121122-piscine`. Dans l'ordre :
+
+- pour le lieu : l'excuse qui tient, celle que la photo écarte, celle que la capture écarte ;
+- pour le bruit : celle qui tient, celle que le vocal écarte, celle que le plan écarte ;
+- pour le retour : celle qui tient, celle que la capture écarte, celle que le plan écarte ;
+- pour chacun des deux autres lieux, le bruit et le retour que le plan y écarte, dans l'ordre piscine, supermarché, bibliothèque ;
+- le repère en face de chaque lieu, dans le même ordre : `poste`, `cinema`, `fontaine` ;
+- six chiffres, deux par lieu, pour le bruit puis le retour : laquelle des deux autres excuses le plan nomme aussi, sans l'écarter, `1` ou `2` ;
+- l'excuse dont parle le message que personne n'a envoyé ;
+- si on veut, les blagues, comme dans la nuit 1.
+
+Pour voir ses cinq fins avec ce code : les trois excuses qui tiennent, puis « Dis-lui de monter » (Surprise !) ; la même chose après une excuse refusée (Elle a fait semblant) ; deux excuses refusées (Trop tôt) ; laisser passer 20:00 (Vu) ; sans limite de temps, tout acheter sans faux pas avant de lui dire de monter (Surprise, dans le noir).
+
 ## Publier
 
 1. `npm run build`
@@ -135,7 +175,7 @@ Le jeu sans réseau demande une adresse en `https`. Il demande aussi que l'hébe
 
 Pour une mise à jour, déposer d'abord le dossier `assets/`, puis le reste, et `index.html` en dernier. Un joueur qui a déjà le jeu voit la nouvelle version à son prochain chargement avec du réseau. Une partie en cours n'est pas touchée. Si le réseau manque, échoue ou met plus de 3 secondes à répondre, le jeu démarre avec la dernière version gardée en entier sur l'appareil.
 
-Les dessins de chaque nuit sont dans `src/episodes/<nuit>/art.ts`, et ce qu'ils partagent (trait, personnages, lune, panneaux, case) dans `src/ui/parts.ts`. Pendant la partie, tous les visages d'une nuit ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment, ni régler un indice à la place du joueur.
+Les dessins de chaque nuit sont dans `src/episodes/<nuit>/art.ts`, et ce qu'ils partagent (trait, joueur, lune, panneaux, case) dans `src/ui/parts.ts`. Les sept amis, qui reviennent d'une nuit à l'autre, sont dans `src/episodes/friends.ts`. Pendant la partie, tous les visages d'une nuit ont exactement les mêmes yeux et la même bouche : un dessin ne doit jamais trahir qui ment, ni régler un indice à la place du joueur. Dans la nuit 4, Inès change de visage après chaque réponse : elle vient de dire la même chose avec des mots.
 
 Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : `node tools/icons.mjs` (avec Playwright).
 

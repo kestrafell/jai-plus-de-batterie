@@ -1,5 +1,5 @@
 import { Story as InkStory } from 'inkjs'
-import type { Contact, Episode, ExcuseId, Night, PointId, Source, ThreadId } from '../episodes/types'
+import type { Contact, Episode, ExcuseId, Night, PointId, QuestionId, Source, ThreadId } from '../episodes/types'
 import { pointState } from '../game/night'
 import type { Answer } from '../game/rules'
 
@@ -29,6 +29,13 @@ export interface Line {
   fact?: string
   /** What this fact is about, when only the lines around it say so. */
   alone?: string
+  /** This line puts a question to the player. */
+  question?: QuestionId
+  /**
+   * What this line does with an answer: it accepts it, or it sends it back, then shows a fact against it, then concludes.
+   * The player just did the same with an accusation: the screen shows it with the same cards.
+   */
+  beat?: 'accepts' | 'quotes' | 'proves' | 'refuses'
 }
 
 /** The words of a fact away from the lines around it. */
@@ -81,8 +88,16 @@ export class Story {
   /** An excuse was refused: the contact sends it back with the facts, then either waits for another or comes. */
   refuse(excuse: string, facts: string[], isLast: boolean): Line[] {
     this.ink.variablesState.$('phrase_citee', excuse)
-    const told = facts.map((text): Line => ({ from: 'recit', text }))
-    return [...this.play('refuser'), ...told, ...this.play(isLast ? 'dernier_faux_pas' : 'premier_faux_pas')]
+    const told = facts.map((text): Line => ({ from: 'recit', text, beat: 'proves' }))
+    return [
+      ...withBeat('quotes', this.play('refuser')), ...told,
+      ...withBeat('refuses', this.play(isLast ? 'dernier_faux_pas' : 'premier_faux_pas')),
+    ]
+  }
+
+  /** An excuse has held: the contact believes it, then asks the next question. */
+  accept(question: QuestionId): Line[] {
+    return withBeat('accepts', this.play(`tient_${question}`))
   }
 
   /** For the end screen: why a refused excuse could not hold, given the first fact against it. */
@@ -161,6 +176,7 @@ export class Story {
       const phrase = tags.get('phrase')
       const fact = tags.get('fact')
       const alone = tags.get('alone')
+      const question = tags.get('question')
       lines.push({
         from: tags.get('from') ?? 'recit',
         text,
@@ -168,11 +184,15 @@ export class Story {
         ...(phrase ? { phrase } : {}),
         ...(fact ? { fact } : {}),
         ...(alone ? { alone } : {}),
+        ...(question ? { question } : {}),
       })
     }
     return lines
   }
 }
+
+/** The first line says it all: the ones after it are ordinary messages. */
+const withBeat = (beat: Line['beat'], [first, ...rest]: Line[]): Line[] => [{ ...first, beat }, ...rest]
 
 /** Reads 'name:value' tags. The value may hold colons too, as in 'do:leave:someone'. */
 function readTags(tags: string[] | null): Map<string, string> {

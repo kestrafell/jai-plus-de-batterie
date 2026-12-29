@@ -12,11 +12,13 @@ const test = (name, run) => tests.push({ name, run })
 const BUS = /^Nuit 1/
 const FIELD = /^Nuit 2/
 const FLAT = /^Nuit 3/
+const PARTY = /^Nuit 4/
 const LOCKED = /Termine la nuit 1, bien ou mal, pour ouvrir celle-ci\./
 /** Written once: the game then keeps its own. */
 const stored = (page, value) => page.addInitScript((words) => {
   if (!localStorage.getItem('bouge-pas')) localStorage.setItem('bouge-pas', words)
 }, value)
+const FLAT_NIGHT = '?nuit=coloc-2210-2150-2220-J-avance-0'
 const isChosen = async (page, name) => await button(page, name).getAttribute('aria-pressed') === 'true'
 const isLocked = async (page, name) => await button(page, name).getAttribute('aria-disabled') === 'true'
 
@@ -33,6 +35,8 @@ test('at first, the second night is locked, says why, and does nothing', async (
   // The third one names the second.
   assert.ok(await isLocked(page, FLAT))
   assert.match(await button(page, FLAT).innerText(), /Termine la nuit 2, bien ou mal/)
+  assert.ok(await isLocked(page, PARTY))
+  assert.match(await button(page, PARTY).innerText(), /Termine la nuit 3, bien ou mal/)
   // Reached with the keyboard all the same.
   await enter(page, FIELD)
   await checkFocus(page)
@@ -82,6 +86,26 @@ test('any ending of the second night opens the third, says so once, and leads to
   assert.doesNotMatch(await text(page), /est ouverte/)
 })
 
+test('any ending of the third night opens the fourth, says so once, and leads to it', async (page) => {
+  await stored(page, '{"endings":{"bus":["vu"],"festival":["vu"]}}')
+  await start(page, FLAT_NIGHT)
+  const finish = async () => {
+    await wait(page, 21)
+    await press(page, /^Malo/)
+    await press(page, /Sonner chez la voisine/)
+  }
+  await finish()
+  assert.match(await text(page), /La nuit 4 est ouverte\./)
+  await press(page, 'Voir la nuit 4')
+  await onEntry(page)
+  assert.ok(await isChosen(page, PARTY))
+  assert.match(await text(page), /19:40.*anniversaire d'Inès/)
+  await button(page, FLAT).click()
+  await press(page, 'Jouer')
+  await finish()
+  assert.doesNotMatch(await text(page), /est ouverte/)
+})
+
 test('nothing is announced when every night was already open', async (page) => {
   await stored(page, '{"allNights":true}')
   await start(page)
@@ -109,16 +133,18 @@ test('any ending of the first night opens the second, which is then offered', as
 })
 
 for (const [name, value, seen, next] of [
-  ['the list of the first version', '{"timed":false,"endings":["vu","rentre"]}', ['2', '0', '0'], FIELD],
-  ['one list per night', '{"endings":{"bus":["vu"],"festival":["rentre","perdu","vu"]}}', ['1', '2', '0'], FLAT],
-  ['only the second night', '{"endings":{"festival":["vu"]}}', ['0', '1', '0'], FLAT],
+  ['the list of the first version', '{"timed":false,"endings":["vu","rentre"]}', ['2', '0', '0', '0'], FIELD],
+  ['one list per night', '{"endings":{"bus":["vu"],"festival":["rentre","perdu","vu"]}}', ['1', '2', '0', '0'], FLAT],
+  ['three nights, before there was a fourth', '{"endings":{"bus":["vu"],"festival":["vu"],"coloc":["rentre","hasard"]}}', ['1', '1', '2', '0'], PARTY],
+  ['only the second night', '{"endings":{"festival":["vu"]}}', ['0', '1', '0', '0'], FLAT],
 ]) test(`stored endings open the next night at once: ${name}`, async (page) => {
   await stored(page, value)
   await open(page)
   assert.equal(await isLocked(page, FIELD), false)
-  assert.equal(await isLocked(page, FLAT), next !== FLAT)
+  assert.equal(await isLocked(page, FLAT), next === FIELD)
+  assert.equal(await isLocked(page, PARTY), next !== PARTY)
   assert.ok(await isChosen(page, next))
-  for (const [i, cover] of [BUS, FIELD, FLAT].entries()) {
+  for (const [i, cover] of [BUS, FIELD, FLAT, PARTY].entries()) {
     assert.match(await button(page, cover).innerText(), new RegExp(`Fins vues\\s: ${seen[i]} sur 5`))
   }
 })
@@ -132,7 +158,7 @@ test('stored endings that mean nothing leave it locked', async (page) => {
 test('« Ouvrir toutes les nuits » opens them, is kept, and closes them again', async (page) => {
   await open(page)
   await page.getByLabel(/Ouvrir toutes les nuits/).check()
-  for (const cover of [FIELD, FLAT]) {
+  for (const cover of [FIELD, FLAT, PARTY]) {
     assert.equal(await isLocked(page, cover), false)
     await button(page, cover).click()
     assert.ok(await isChosen(page, cover))
@@ -166,31 +192,32 @@ test('choosing a cover shows its night, and the page does not move', async (page
   assert.equal(await place(), before)
 })
 
-test('three covers: two and one on a phone, one under the other with large text, all in view and nothing cut', async (page) => {
+test('four covers: two by two on a phone, one under the other with large text, nothing cut', async (page) => {
   await page.addInitScript(installMeasures)
   const boxes = () => page.locator('.cover').evaluateAll((covers) => covers.map((cover) => {
     const { left, right, top, bottom } = cover.getBoundingClientRect()
     return { left: Math.round(left), right: Math.round(right), top: Math.round(top), bottom: Math.round(bottom) }
   }))
   await page.setViewportSize({ width: 320, height: 640 })
-  // With two locked covers, then with none.
-  for (const value of ['{}', '{"endings":{"bus":["vu"],"festival":["vu"]}}']) {
+  // With three locked covers, then with none.
+  for (const value of ['{}', '{"endings":{"bus":["vu"],"festival":["vu"],"coloc":["vu"]}}']) {
     await open(page)
     await page.evaluate((words) => localStorage.setItem('bouge-pas', words), value)
     await page.reload()
     for (const width of [320, 360, 412, 900]) {
       await page.setViewportSize({ width, height: 640 })
-      const [bus, field, flat] = await boxes()
-      assert.equal(bus.top, field.top)
-      assert.ok(flat.top > bus.bottom)
-      assert.deepEqual([flat.left, flat.right], [bus.left, field.right])
-      if (width < 900) assert.ok(flat.bottom < 640, `${width} px: the last cover ends at ${flat.bottom}`)
+      const [bus, field, flat, party] = await boxes()
+      assert.deepEqual([bus.top, flat.top], [field.top, party.top])
+      assert.ok(flat.top > Math.max(bus.bottom, field.bottom))
+      assert.deepEqual([flat.left, flat.right, party.left, party.right], [bus.left, bus.right, field.left, field.right])
+      // The second row begins on the first screen: nobody misses the last night.
+      if (width < 900) assert.ok(party.top < 640 - 80, `${width} px: the last cover starts at ${party.top}`)
       assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [])
     }
     await page.setViewportSize({ width: 320, height: 640 })
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-    const [bus, field, flat] = await boxes()
-    assert.ok(field.top > bus.bottom && flat.top > field.bottom)
+    const [bus, field, flat, party] = await boxes()
+    assert.ok(field.top > bus.bottom && flat.top > field.bottom && party.top > flat.bottom)
     assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [])
   }
 })

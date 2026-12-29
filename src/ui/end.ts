@@ -1,7 +1,7 @@
-import type { Episode, PointId } from '../episodes/types'
+import type { Ask, Episode, ExcuseId, PointId } from '../episodes/types'
 import { isProven } from '../game/rules'
 import type { View } from '../game/session'
-import { bubbleTail, fromMarkup } from './parts'
+import { bubbleTail, fromMarkup, type Mood } from './parts'
 import { button, h } from './dom'
 import { seenEndings } from './entry'
 import type { Settings } from './settings'
@@ -28,15 +28,19 @@ export function endScreen(episode: Episode, view: View, settings: Settings, { on
   appendLines(episode, epilogue, view.epilogue)
 
   const heading = h('h1', { tabindex: '-1' }, episode.endings[ending])
+  // The story ends on an offer: the button comes right after it.
+  const again = episode.ask && ending === 'arnaque'
   const element = h('div', { class: `page end ${ending}` },
     heading,
-    fromMarkup(episode.look.endPanel(ending, night.right, went)),
+    fromMarkup(episode.look.endPanel(ending, night.right, went, night.flavour)),
     epilogue,
+    ...(again ? [button({ class: 'go' }, onReplay, episode.ask!.words.again)] : []),
+    ...(episode.ask ? [h('h2', {}, episode.ask.words.answers), ...answers(episode, episode.ask, view)] : []),
     ...(found.length > 0 ? [h('h2', {}, 'Ce qui ne collait pas'), ...contradictions(episode, view, found)] : []),
     // The story of « Rentré, sans savoir » already says it.
     ...(found.length > 0 && !isProven(view.state) && ending !== 'hasard' ? [h('p', {}, 'Une autre phrase était fausse. Elle t\'a échappé.')] : []),
     ...absent.flatMap(({ title, panel, story }) => [h('h2', {}, title), fromMarkup(panel), h('p', {}, story)]),
-    button({ class: 'go' }, onReplay, 'Rejouer'),
+    ...(again ? [] : [button({ class: 'go' }, onReplay, 'Rejouer')]),
     ...(opened ? [
       h('p', { class: 'opened' }, `La nuit ${opened.number} est ouverte.`),
       button({ class: 'quiet' }, () => opened.onSee(), `Voir la nuit ${opened.number}`),
@@ -59,4 +63,25 @@ function contradictions(episode: Episode, { phrases, facts }: View, lies: PointI
     ...lies.filter((lie) => factOf(lie) === factId).map(phraseOf),
     h('p', { class: 'line recit' }, h('b', { class: 'sender' }, 'Ce que tu as trouvé'), ' ',
       h('span', {}, facts.find(({ id }) => id === factId)!.text))))
+}
+
+/** Each question: the refused excuses with what they ran into, then the one that held, with a word about it after a clean night. */
+function answers(episode: Episode, { by, questions, holds, words }: Ask, { state, excuses, clashes, opinions }: View): HTMLElement[] {
+  const held = holds(state.night)
+  const bubble = (from: string, text: string, mood?: Mood) => h('p', { class: `line bubble first ${from}` },
+    ...(from === 'moi' ? [] : [fromMarkup(episode.look.portrait(from, mood))]), fromMarkup(bubbleTail()),
+    h('b', { class: 'sender' }, from === 'moi' ? 'Toi' : contactOf(episode, by).name), ' ', h('span', {}, text))
+  const refused = (excuse: ExcuseId) => clashes.filter((clash) => clash.excuse === excuse).flatMap(({ said, facts, why }) => [
+    h('div', { class: 'clash' }, bubble('moi', said),
+      h('div', { class: 'line recit' }, h('b', { class: 'sender' }, words.known), ...facts.map((fact) => h('p', {}, fact)))),
+    h('p', { class: 'why' }, why),
+  ])
+  return questions.map(({ id, title, excuses: choices }) => {
+    const opinion = opinions.find(({ excuse }) => excuse === held[id])
+    return h('section', { class: 'answered' },
+      h('h3', {}, title),
+      ...choices.flatMap(refused),
+      h('p', { class: 'held' }, `${words.held} : `, h('b', {}, excuses[held[id]])),
+      ...(opinion ? [h('div', { class: 'clash' }, bubble(by, opinion.text, 'smile'))] : []))
+  })
 }

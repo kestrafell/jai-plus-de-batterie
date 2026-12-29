@@ -3,6 +3,7 @@
 // Lignes : #from: ines, leo, zoe, karim, malo, jeanne, idriss ou moi (sans étiquette : récit).
 // #fact: un fait qu'Inès connaît. Elle le renvoie tel quel au joueur : il doit se comprendre seul.
 // #alone: ce qu'il faut mettre devant ce fait quand il est renvoyé seul. Sur le plan, chaque lieu n'est nommé qu'une fois.
+// #question: la question qu'Inès pose. L'écran la rappelle au-dessus des excuses.
 // Choix : #cost: prix, #do: action, #key: nom unique dans tout le fichier.
 //
 // Le joueur ment, Inès vérifie. Trois questions, trois excuses chacune, une seule tient.
@@ -86,7 +87,7 @@ Inès a le même plan du quartier que toi. Les messages de la capture, elle les 
 - else:
   je suis dans le quartier. j'ai regardé mon programme, y a de la place #from:ines
 }
-t'es où ? #from:ines
+t'es où ? #from:ines #question:lieu
 -> DONE
 
 // Les mêmes mots, quelle que soit l'excuse qui a tenu.
@@ -99,7 +100,7 @@ t'es où ? #from:ines
 - else:
   ok. y a pire comme endroit #from:ines
 }
-et c'est quoi ce bruit derrière toi, dans ton vocal ? #from:ines
+et c'est quoi ce bruit derrière toi, dans ton vocal ? #from:ines #question:bruit
 -> DONE
 
 === tient_bruit
@@ -111,7 +112,7 @@ et c'est quoi ce bruit derrière toi, dans ton vocal ? #from:ines
 - else:
   ok. ça me va, je suis bon public #from:ines
 }
-et tu rentres comment ? #from:ines
+et tu rentres comment ? #from:ines #question:retour
 -> DONE
 
 === tient_retour
@@ -423,7 +424,7 @@ Tu réécoutes le vocal, comme Inès l'a entendu.
 { vocal_bruit:
 - "tele": Vocal de 19:31 : Karim demande où est sa veste. Derrière lui, tout le monde répond en même temps : « T'es assis dessus. » #fact:vocal_bruit
 - "enfants": Vocal de 19:31 : Karim respire. Derrière lui, ça parle ou ça chante, difficile à dire. Mais que des voix graves. La plus jeune a mué au siècle dernier. #fact:vocal_bruit
-- else: Vocal de 19:31 : Karim respire. Derrière lui, quelqu'un demande : « Qui sait chanter, ici ? » Réponse générale : « Personne. » #fact:vocal_bruit
+- else: Vocal de 19:31 : Karim respire. Derrière lui, quelqu'un demande : « Vous chantez, vous ? » Réponse générale : « Jamais. » #fact:vocal_bruit
 }
 -> DONE
 
@@ -453,14 +454,15 @@ Tu ouvres le plan. Inès a le même. Ce qui n'y est pas n'est pas interdit.
 -> DONE
 
 
-// Les annonces du plan. Même phrase, qu'elle écarte ou qu'elle permette : seul le jour ou l'heure change.
+// Les annonces du plan : « Nom : ce qu'il en est. » L'écran met chacune sur sa ligne, avec son nom et son dessin
+// (src/episodes/surprise/map.ts). Même phrase, qu'elle écarte ou qu'elle permette : seul le jour ou l'heure change.
 // Toujours dans l'ordre des boutons : l'ordre ne dit pas laquelle est écartée.
 === function annonce_tele(exclu, permis)
 { exclu == "tele":
-  ~ return " L'unique télé s'éteint à 19 h."
+  ~ return " Télé : une seule ici, éteinte dès 19 h."
 }
 { permis == "tele":
-  ~ return " L'unique télé s'éteint à 21 h."
+  ~ return " Télé : une seule ici, éteinte dès 21 h."
 }
 ~ return ""
 
@@ -475,37 +477,37 @@ Tu ouvres le plan. Inès a le même. Ce qui n'y est pas n'est pas interdit.
 
 === function annonce_chorale(exclu, permis)
 { exclu == "chorale":
-  ~ return " On ne chante que le mardi."
+  ~ return " Chant : rien que le mardi."
 }
 { permis == "chorale":
-  ~ return " On ne chante que le vendredi."
+  ~ return " Chant : rien que le vendredi."
 }
 ~ return ""
 
 === function annonce_bus(exclu, permis)
 { exclu == "bus":
-  ~ return " Un seul arrêt de bus, dernier passage à 19:20."
+  ~ return " Bus : un seul arrêt, dernier passage à 19:20."
 }
 { permis == "bus":
-  ~ return " Un seul arrêt de bus, dernier passage à 23:20."
+  ~ return " Bus : un seul arrêt, dernier passage à 23:20."
 }
 ~ return ""
 
 === function annonce_velo(exclu, permis)
 { exclu == "velo":
-  ~ return " Vélos au garage, obligatoire. Il ferme à 19:35."
+  ~ return " Vélos : garage obligatoire, fermé dès 19:35."
 }
 { permis == "velo":
-  ~ return " Vélos au garage, obligatoire. Il ferme à 23:35."
+  ~ return " Vélos : garage obligatoire, fermé dès 23:35."
 }
 ~ return ""
 
 === function annonce_pied(exclu, permis)
 { exclu == "pied":
-  ~ return " À pied, c'est la passerelle ou rien. Elle ferme à 19:35."
+  ~ return " Passerelle : seul chemin à pied, fermée dès 19:35."
 }
 { permis == "pied":
-  ~ return " À pied, c'est la passerelle ou rien. Elle ferme à 23:35."
+  ~ return " Passerelle : seul chemin à pied, fermée dès 23:35."
 }
 ~ return ""
 
@@ -521,7 +523,7 @@ Tu ouvres le plan. Inès a le même. Ce qui n'y est pas n'est pas interdit.
   { excuse_refusee:
   - "tele": Une télé ne répond pas quand on lui parle.
   - "enfants": Aucun enfant n'a cette voix-là.
-  - else: Dans une chorale, il y a toujours quelqu'un qui sait chanter. En principe.
+  - else: Une chorale chante. Au moins de temps en temps.
   }
 - "message_retour":
   { excuse_refusee:

@@ -1,7 +1,7 @@
 import { EPISODES } from './episodes'
 import type { Contact, Episode, EpisodeId, PointId, ThreadId } from './episodes/types'
 import { otherFlavour } from './game/night'
-import { Session, type View } from './game/session'
+import { Session } from './game/session'
 import { keepForOffline } from './offline'
 import type { Line } from './story/story'
 import { confrontScreen } from './ui/confront'
@@ -9,12 +9,13 @@ import { button, h, ignoreDoubleTaps, setText } from './ui/dom'
 import { endScreen } from './ui/end'
 import { entryScreen } from './ui/entry'
 import { trackHistory } from './ui/history'
+import { knownScreen } from './ui/known'
 import { lockScreen } from './ui/lock'
 import { mapScreen } from './ui/map'
 import { notebookScreen } from './ui/notebook'
 import { applySettings, followThemeColour, loadSettings, saveSettings } from './ui/settings'
 import { playCaptions, playVibration, startSound, stopSound } from './ui/sound'
-import { accusationOf, notebookOf, parentOf, senderOf, threadScreen, type Screen, type ScreenId } from './ui/thread'
+import { accusationOf, isWrittenIn, knownOf, notebookOf, parentOf, senderIn, threadScreen, type Screen, type ScreenId } from './ui/thread'
 
 const TITLE = 'Bouge pas'
 const TICK_MS = 250
@@ -30,8 +31,6 @@ followThemeColour()
 applySettings(settings)
 ignoreDoubleTaps(app)
 
-/** A night whose screens are still to come only shows when its code asks for it. */
-const LISTED = EPISODES.filter((episode) => !episode.draft || episode === askedEpisode())
 /** The game being played, if any. */
 let current: { show(screen: ScreenId): void; stop(): void } | null = null
 /** The night the entry page shows first, until the page closes: the one played last, or the one just opened. */
@@ -64,17 +63,17 @@ function seen(episode: Episode): boolean {
 
 /** An ending of the night before opens a night, whatever that ending. A code opens its own, for the tests. */
 function isOpen(episode: Episode): boolean {
-  const before = LISTED[LISTED.indexOf(episode) - 1]
+  const before = EPISODES[EPISODES.indexOf(episode) - 1]
   return !before || settings.allNights || seen(before) || seen(episode) || episode === askedEpisode()
 }
 
 function showEntry(): void {
   document.title = TITLE
-  const open = LISTED.filter(isOpen)
+  const open = EPISODES.filter(isOpen)
   const toDiscover = open.filter((episode) => !seen(episode))
   const lastSeen = open.map(seen).lastIndexOf(true)
   app.replaceChildren(entryScreen({
-    episodes: LISTED,
+    episodes: EPISODES,
     settings,
     // The one just played, otherwise the next to discover: after the last one played, even by someone who skipped one.
     first: preferred ?? askedEpisode() ?? toDiscover.find((episode) => open.indexOf(episode) > lastSeen) ?? toDiscover[0] ?? open.at(-1)!,
@@ -110,14 +109,20 @@ function play(episode: Episode): void {
       return sent
     },
     toggleEco: () => session.toggleEco(),
-    go: (next: ScreenId) => places.open(next),
-    back: () => places.open(parentOf(screen)),
+    go: (next: ScreenId) => (isOver ? finish() : places.open(next)),
+    back: () => actions.go(parentOf(screen)),
+    finish,
   }
   const screens: Record<ScreenId, Screen> = {
-    lock: lockScreen(episode, actions),
+    lock: lockScreen(episode, night.flavour, actions),
     ...Object.fromEntries(episode.contacts.map(({ id }) => [id, threadScreen(episode, id, actions)])),
     map: mapScreen(episode, actions),
-    ...Object.fromEntries(episode.contacts.map(({ id }) => [accusationOf(id), confrontScreen(episode, id, actions)])),
+    // Where the player is the one who gets checked, nobody can be accused.
+    ...(episode.ask ? {} : Object.fromEntries(episode.contacts.map(({ id }) => [accusationOf(id), confrontScreen(episode, id, actions)]))),
+  }
+  if (episode.ask) {
+    const known = knownScreen(episode, actions)
+    for (const { id } of episode.contacts) screens[knownOf(id)] = known
   }
   if (episode.notebook) {
     const notebook = notebookScreen(episode, episode.notebook(night), actions)
@@ -139,6 +144,8 @@ function play(episode: Episode): void {
   let screen: ScreenId = 'lock'
   let bannerScreen: ScreenId = 'lock'
   let acting = false
+  /** The last answer was refused: the night is over, but the player is still reading why. */
+  let isOver = false
   let battery = view.state.battery
   /** Lines already handled, then lines already read, per thread. */
   const handled: Record<ThreadId, number> = Object.fromEntries(threadIds().map((id) => [id, 0]))
@@ -170,14 +177,17 @@ function play(episode: Episode): void {
 
   const unsubscribe = session.subscribe((next) => {
     const mapOpened = view.map.length === 0 && next.map.length > 0
+    const refused = next.clashes.length > view.clashes.length
     view = next
-    if (view.state.ending) {
+    if (view.state.ending && refused && screen === episode.ask!.by) isOver = true
+    else if (view.state.ending) {
       finish()
       return
     }
     const focused = document.activeElement
     receive()
     render()
+    if (isOver) banner.hidden = true
     if (mapOpened) actions.go('map')
     else if (focused instanceof HTMLElement && focused !== document.body && !isShown(focused)) screens[screen].dock.focus()
   })
@@ -192,7 +202,7 @@ function play(episode: Episode): void {
     const { state } = view
     for (const id of screens[screen].reads) read[id] = view.threads[id].length
     const unread = Object.fromEntries(threadIds().map((id) =>
-      [id, view.threads[id].slice(read[id]).filter((line) => line.from === id).length]))
+      [id, view.threads[id].slice(read[id]).filter((line) => isWrittenIn(episode, id, line)).length]))
     document.documentElement.toggleAttribute('data-eco', state.eco)
     setText(clock, view.clock)
     const left = Math.floor(state.battery)
@@ -216,10 +226,10 @@ function play(episode: Episode): void {
       if (!acting || !(readHere || parentOf(screen) === id)) buzz = true
       captions.push(...lines.flatMap(({ caption }) => caption ?? []))
       if (readHere) continue
-      announcer.append(...lines.map((line) => h('p', {}, [senderOf(episode, line), line.text].filter(Boolean).join(' : '))))
+      announcer.append(...lines.map((line) => h('p', {}, [senderIn(episode, id, line), line.text].filter(Boolean).join(' : '))))
       // The answer to an accusation: the player is on the way to it.
       if (acting && parentOf(screen) === id) continue
-      const message = lines.find(({ from }) => from === id)
+      const message = lines.find((line) => isWrittenIn(episode, id, line))
       if (message && screen !== 'lock') showBanner(id, message)
     }
     if (buzz) playVibration()
@@ -231,7 +241,7 @@ function play(episode: Episode): void {
     bannerScreen = episode.contacts.some((contact) => contact.id === id) ? id : 'lock'
     banner.replaceChildren(
       h('span', { class: 'banner-new' }, 'Nouveau'), ' ',
-      h('b', {}, senderOf(episode, message)), ' ',
+      h('b', {}, senderIn(episode, id, message)), ' ',
       h('span', { class: 'banner-text' }, message.text))
     placeBanner()
     banner.hidden = false
@@ -244,6 +254,10 @@ function play(episode: Episode): void {
   }
 
   function show(next: ScreenId): void {
+    if (isOver && next !== screen) {
+      finish()
+      return
+    }
     const from = screen
     screen = next
     if (next === 'lock' || next === bannerScreen) banner.hidden = true
@@ -267,7 +281,7 @@ function play(episode: Episode): void {
     stop()
     places.end()
     const ending = view.state.ending!
-    const next = LISTED[LISTED.indexOf(episode) + 1]
+    const next = EPISODES[EPISODES.indexOf(episode) + 1]
     const opens = next && !isOpen(next)
     const known = settings.endings[episode.id]
     if (!known.includes(ending)) {
@@ -279,7 +293,7 @@ function play(episode: Episode): void {
       onHome: places.leave,
       ...(opens ? {
         opened: {
-          number: LISTED.indexOf(next) + 1,
+          number: EPISODES.indexOf(next) + 1,
           onSee() {
             preferred = next
             places.leave()

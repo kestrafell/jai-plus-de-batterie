@@ -1,7 +1,9 @@
 import story from '../../story/surprise.json'
 import type { Episode, FactInfo } from '../types'
 import { look } from './look'
-import { EXCUSES, against, allNights, drawNight, parseNight } from './nights'
+import { EXCUSES, against, allNights, drawNight, holds, parseNight } from './nights'
+
+const TITLES: Record<string, string> = { lieu: 'Où tu étais', bruit: 'Le bruit', retour: 'Le retour' }
 
 const onPlan = Object.fromEntries(EXCUSES.lieu.flatMap((place) =>
   ['porte', 'bruit', 'retour'].map((about): [string, FactInfo] => [`plan_${place}_${about}`, { source: 'plan', about: [] }])))
@@ -10,7 +12,6 @@ const onPlan = Object.fromEntries(EXCUSES.lieu.flatMap((place) =>
 export const surprise: Episode = {
   id: 'surprise',
   title: 'La surprise',
-  draft: true,
   intro: ['Il est 19:40. Tout le monde est caché dans ton salon pour l\'anniversaire d\'Inès. Elle est dans le quartier, et elle veut te voir. Ton téléphone est à 1 %.'],
   rule: [
     'Inès ne doit pas monter avant 20:00.',
@@ -55,10 +56,31 @@ export const surprise: Episode = {
   },
   ask: {
     by: 'ines',
-    questions: Object.entries(EXCUSES).map(([id, excuses]) => ({ id, excuses })),
+    questions: Object.entries(EXCUSES).map(([id, excuses]) => ({ id, title: TITLES[id], excuses })),
     slips: 2,
     price: 10,
     against,
+    holds,
+    words: {
+      trusts: 'Elle te croit.',
+      doubts: 'Elle doute : encore un faux pas et elle monte.',
+      comes: 'Elle ne te croit plus. Elle monte.',
+      dark: 'Batterie vide. Ton écran s\'éteint.',
+      told: 'Tu lui as dit',
+      date: 'Vendredi 14 janvier',
+      refused: 'elle n\'y croit plus',
+      prices: (slip, departure) => `Un faux pas coûte ${slip}. Lui dire de monter, ${departure}.`,
+      lastPrice: 'Un faux pas viderait la batterie, et elle monterait.',
+      another: 'Trouver autre chose',
+      next: 'La suite',
+      chat: 'Bavarder',
+      known: 'Ce qu\'elle sait',
+      nothing: 'Tu n\'as encore rien vérifié. Les photos, les captures et les vocaux s\'ouvrent dans les conversations, le plan depuis l\'écran verrouillé.',
+      write: 'Écrire à Inès',
+      answers: 'Tes trois réponses',
+      held: 'Ce qui tenait',
+      again: 'On la refait',
+    },
   },
   prices: { confront: 0, ecoExit: 4 },
   batteries: { timed: 100, untimed: 55 },

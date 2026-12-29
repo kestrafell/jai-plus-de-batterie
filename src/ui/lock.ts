@@ -2,15 +2,15 @@ import type { Contact, Episode, ThreadId } from '../episodes/types'
 import type { View } from '../game/session'
 import { button, cueMore, h, offerList, pricedButton, setText, typeset } from './dom'
 import { bubbleTail, fromMarkup } from './parts'
-import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, notebookOf, type GameActions, type Screen } from './thread'
+import { appendLines, contactOf, countAccusations, decorBox, isCheckOf, isWrittenIn, notebookOf, senderOf, type GameActions, type Screen } from './thread'
 
-/** What the card of a contact repeats from the thread: less when there are more than two of them. */
-const cardLines = ({ contacts }: Episode) => (contacts.length > 2 ? 1 : 2)
+/** What the card of a contact repeats from the thread: less when there are more than two of them, or for a group, whose names take room. */
+const cardLines = (episode: Episode, who: Contact) => (episode.contacts.length > 2 || contactOf(episode, who).members ? 1 : 2)
 
 const ABOVE_GOAL = 8
 
 /** The locked phone: latest messages, notifications, map and Éco. */
-export function lockScreen(episode: Episode, actions: GameActions): Screen {
+export function lockScreen(episode: Episode, flavour: number, actions: GameActions): Screen {
   const heading = h('h1', { class: 'sr-only', tabindex: '-1' }, 'Écran verrouillé')
   const decor = decorBox()
   const goal = h('p', { class: 'goal' }, episode.words.goal)
@@ -27,12 +27,14 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Actions', tabindex: '-1' },
     map, mapAgain.element, ...(episode.notebook ? [notebook.element] : []), eco.element)
 
-  const scroller = h('div', { class: 'scroller' }, fromMarkup(episode.look.scene()), decor.element, goal,
+  const scroller = h('div', { class: 'scroller' }, fromMarkup(episode.look.scene(flavour)), decor.element, goal,
     ...[...cards.values(), ...notices].map((card) => card.element))
   const element = h('section', { class: 'screen lock' }, heading, scroller, dock)
   // One conversation too many for a small phone: something must say that there is more below.
-  if (episode.contacts.length > 2) {
+  // The same with a group, whose card is long.
+  if (episode.contacts.length > 2 || episode.contacts.some(({ members }) => members)) {
     element.classList.add('crowded')
+    element.classList.toggle('many', episode.contacts.length > 2)
     cueMore(scroller, element)
   }
 
@@ -63,6 +65,11 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
         setText(goal, count.left > 0 ? count.words : episode.words.over)
         goal.hidden = false
       }
+      // Every answer has held: only the departure is left.
+      if (episode.ask && view.state.questions.length === 0) {
+        setText(goal, episode.words.over)
+        goal.hidden = false
+      }
       for (const [id, card] of cards) card.update(view, unread[id])
       for (const notice of notices) notice.update(view)
       updateMap(view.options.filter((offer) => isCheckOf(episode, offer)))
@@ -84,9 +91,9 @@ export function lockScreen(episode: Episode, actions: GameActions): Screen {
 }
 
 function contactCard(episode: Episode, who: Contact, actions: GameActions) {
-  const { name, detail } = contactOf(episode, who)
+  const { name, detail, members } = contactOf(episode, who)
   const status = h('span', { class: 'unread' })
-  const messages = Array.from({ length: cardLines(episode) }, () => h('span', { class: 'message' }))
+  const messages = Array.from({ length: cardLines(episode, who) }, () => h('span', { class: 'message' }))
   const element = button({ class: `card ${who}` }, () => actions.go(who),
     fromMarkup(episode.look.portrait(who)),
     h('span', { class: 'bubble' }, fromMarkup(bubbleTail()),
@@ -96,8 +103,12 @@ function contactCard(episode: Episode, who: Contact, actions: GameActions) {
     element,
     update({ state, threads }: View, unread: number) {
       element.hidden = !state.arrived[who]
-      const written = threads[who].filter((line) => line.from === who).slice(-messages.length)
-      messages.forEach((message, i) => setText(message, written[i]?.text ?? ''))
+      const written = threads[who].filter((line) => isWrittenIn(episode, who, line)).slice(-messages.length)
+      messages.forEach((message, i) => {
+        const line = written[i]
+        // In a group, who says it.
+        setText(message, !line ? '' : members ? `${senderOf(episode, line)} : ${line.text}` : line.text)
+      })
       setText(status, unread > 1 ? `${unread} nouveaux` : unread ? '1 nouveau' : '')
     },
   }

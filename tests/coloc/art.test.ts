@@ -28,7 +28,7 @@ describe('the three faces', () => {
     expect(features(look.portrait(CONTACTS[0]))).toMatch(/<path/)
     expect(new Set(CONTACTS.map((who) => features(look.portrait(who)))).size).toBe(1)
     expect(new Set(CONTACTS.map((who) => /viewBox="[^"]+"/.exec(look.portrait(who))?.[0])).size).toBe(1)
-    expect(new Set(CONTACTS.map(look.portrait)).size).toBe(3)
+    expect(new Set(CONTACTS.map((who) => look.portrait(who))).size).toBe(3)
   })
 })
 
@@ -36,7 +36,7 @@ describe('the timetable', () => {
   it('gives the first tram and how long after comes the last, never the hour that makes', () => {
     for (const night of NIGHTS.filter((_, i) => i % 101 === 0)) {
       const plan = readTimetable(factsOf(night))
-      const words = wordsOf(look.map.draw(factsOf(night)))
+      const words = wordsOf(look.map.draw!(factsOf(night)))
       expect([plan.first, plan.after]).toEqual([night.values!.tram_debut, night.values!.tram_duree])
       expect(words).toEqual(expect.arrayContaining([plan.first, plan.after]))
       expect(words.filter((word) => /\d\d:\d\d/.test(word))).toEqual([plan.first])
@@ -72,18 +72,18 @@ describe('what is on screen before the end', () => {
     expect(look.reveal({ ...NIGHT, truth: others }, ['HJ'])).not.toEqual(look.reveal(NIGHT, ['HJ']))
   })
 
-  it('cannot: only the draw and the end know them', () => {
+  it('cannot: only the draw and the end know them, tonight or on another night', () => {
     const src = fileURLToPath(new URL('../../src/', import.meta.url))
     const reading = readdirSync(src, { recursive: true, encoding: 'utf8' })
-      .filter((name) => name.endsWith('.ts') && !/festival|surprise/.test(name) && /\btruth\b/.test(readFileSync(src + name, 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*/g, '')))
-    expect(reading.map((name) => name.replaceAll('\\', '/')).sort()).toEqual(['episodes/coloc/look.ts', 'episodes/coloc/nights.ts', 'episodes/types.ts'])
+      .filter((name) => name.endsWith('.ts') && !name.includes('festival') && /\btruth\b/.test(readFileSync(src + name, 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*/g, '')))
+    expect(reading.map((name) => name.replaceAll('\\', '/')).sort()).toEqual(['episodes/coloc/look.ts', 'episodes/coloc/nights.ts', 'episodes/surprise/nights.ts', 'episodes/types.ts'])
     // In the look, the drawings of the night take no night.
     expect(look.scene).toHaveLength(0)
     expect(look.portrait(CONTACTS[0])).toBe(look.portrait(CONTACTS[0]))
   })
 
   it('has no clock and no key in the scene, on the cover or on a face', () => {
-    for (const markup of [look.cover(), look.scene(), ...CONTACTS.map(look.portrait)]) expect(markup).not.toMatch(/<text|\d\d:\d\d/)
+    for (const markup of [look.cover(), look.scene(0), ...CONTACTS.map((who) => look.portrait(who))]) expect(markup).not.toMatch(/<text|\d\d:\d\d/)
   })
 })
 
@@ -108,7 +108,7 @@ describe('the drawings of the end', () => {
   })
 
   it('are made of plain lines and flat colours, hidden from screen readers', () => {
-    const all = [...CONTACTS.map(look.portrait), look.scene(), look.cover(), ...CONTACTS.map(momentPanel), look.map.draw(factsOf(NIGHT)),
+    const all = [...CONTACTS.map((who) => look.portrait(who)), look.scene(0), look.cover(), ...CONTACTS.map(momentPanel), look.map.draw!(factsOf(NIGHT)),
       ...ENDINGS.flatMap((ending) => CONTACTS.map((who) => endPanel(ending, who, who)))].join('')
     expect(all).not.toMatch(/undefined|NaN|gradient|filter|<image|https?:/i)
     expect(all.match(/<svg(?! class="sign")/g)).toHaveLength(all.match(/<svg[^>]* aria-hidden="true"/g)!.length)
