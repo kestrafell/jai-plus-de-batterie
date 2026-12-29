@@ -37,6 +37,25 @@ test('the licences are one tap away, and Back returns to the entry', async (page
   await onLock(page)
 })
 
+test('« À propos » shows the logos of Kestrafell without asking the network, and closes', async (page) => {
+  await open(page)
+  await button(page, 'À propos').click()
+  const panel = page.getByRole('dialog', { name: 'À propos' })
+  await panel.getByRole('img', { name: 'Kestrafell, jeux libres, open games' }).waitFor()
+  const logos = await panel.locator('img').evaluateAll((images) => images.map((image) => [image.src.slice(0, 5), image.naturalWidth > 0]))
+  assert.deepEqual(logos, [['data:', true], ['data:', true]])
+  assert.ok(await page.evaluate(() => document.querySelector('.about').scrollWidth <= innerWidth))
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
+  // Sooner, it would be the second tap of a double tap.
+  await page.waitForTimeout(500)
+  await button(page, 'À propos').click()
+  await panel.getByRole('button', { name: 'Fermer' }).click()
+  await panel.waitFor({ state: 'hidden' })
+  await button(page, 'Jouer').click()
+  await onLock(page)
+})
+
 for (const eco of [false, true]) test(`below the price, the departure says what will happen${eco ? ', in Éco too' : ''}`, async (page) => {
   await start(page, LEO_LIES)
   await wait(page, 16)

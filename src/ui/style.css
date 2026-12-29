@@ -262,6 +262,15 @@ button, summary {
 .hint { font-size: 1.125rem; }
 .hint a { display: inline-block; padding: 0.5rem 0; color: inherit; }
 
+.about { box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; padding: 0; background: var(--surface); color: var(--text); overflow: auto; }
+.about .page { padding-top: max(1rem, env(safe-area-inset-top)); gap: 0.875rem; }
+.about h2 { font-size: min(2.5rem, 16vw); line-height: 1; }
+.about img { display: block; height: auto; }
+.about-logo { width: min(100%, 20rem); margin: 0.5rem 0; }
+.about-maker { display: flex; align-items: center; gap: 0.75rem; }
+.about-maker img { width: 3.5rem; }
+.about-maker a { min-width: 0; padding: 0.625rem 0; color: inherit; overflow-wrap: anywhere; }
+
 .go, .priced.leave {
   background: var(--go);
   color: var(--go-text);

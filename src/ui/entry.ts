@@ -1,4 +1,5 @@
 import type { Episode } from '../episodes/types'
+import { aboutPanel } from './about'
 import { button, h, setText } from './dom'
 import { fromMarkup } from './parts'
 import { applySettings, saveSettings, type Settings } from './settings'
@@ -37,6 +38,7 @@ export function entryScreen({ episodes, settings, first, isOpen, onPlay }: Entry
     return h('label', { class: 'setting' }, box, h('span', {}, h('b', {}, title), ' ', h('small', {}, detail)))
   }
 
+  const about = aboutPanel()
   const page = h('div', { class: 'page entry' },
     h('h1', { tabindex: '-1' }, 'Bouge pas'),
     h('p', {}, 'Un jeu. Moins de 8 minutes.'),
@@ -56,8 +58,10 @@ export function entryScreen({ episodes, settings, first, isOpen, onPlay }: Entry
       toggle('Ouvrir toutes les nuits', 'Dans l\'ordre que tu veux.', settings.allNights,
         (checked) => { settings.allNights = checked }),
     ),
+    about.opener,
     // Written by the build: there is no such file in development.
     ...(import.meta.env.PROD ? [h('p', { class: 'hint' }, h('a', { href: 'licences.txt' }, 'Licences'))] : []),
+    about.panel,
   )
   update()
   return page
