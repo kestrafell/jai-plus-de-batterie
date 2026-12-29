@@ -10,7 +10,7 @@ export function aboutPanel(): { opener: HTMLButtonElement; panel: HTMLDialogElem
       h('h2', { id: 'about-title' }, 'À propos'),
       h('img', { class: 'about-logo', src: logo, width: '720', height: '167', alt: 'Kestrafell, jeux libres, open games' }),
       h('p', {}, 'Bouge pas est un jeu d\'enquête en quatre nuits. Il te reste 1 % de batterie, et quelqu\'un se trompe, ou ment. Parfois, c\'est toi.'),
-      h('p', {}, 'Aucune publicité. Rien n\'est envoyé : tes réglages et tes fins restent dans ce navigateur.'),
+      h('p', {}, 'Aucune annonce, aucun achat. Rien n\'est envoyé : tes réglages et tes fins restent dans ce navigateur.'),
       h('p', {}, 'C\'est un jeu libre, sans garantie : tu peux le copier, le modifier et le partager, sous licence GPL 3 ou ultérieure. Seuls le nom et les logos Kestrafell n\'en font pas partie.'),
       // Written by the build: there is no such file in development.
       ...(import.meta.env.PROD ? [h('p', { class: 'hint' }, h('a', { href: 'licences.txt' }, 'Lire les licences'))] : []),

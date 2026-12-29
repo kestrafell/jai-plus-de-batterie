@@ -48,7 +48,7 @@ test('« À propos » shows the logos of Kestrafell without asking the network, 
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden' })
   // Sooner, it would be the second tap of a double tap.
-  await page.waitForTimeout(500)
+  await wait(page, 1)
   await button(page, 'À propos').click()
   await panel.getByRole('button', { name: 'Fermer' }).click()
   await panel.waitFor({ state: 'hidden' })
