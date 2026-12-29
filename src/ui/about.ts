@@ -17,6 +17,7 @@ export function aboutPanel(): { opener: HTMLButtonElement; panel: HTMLDialogElem
       h('p', { class: 'about-maker' },
         h('img', { src: icon, width: '192', height: '192', alt: '' }),
         h('a', { href: 'https://kestrafell.com/', target: '_blank', rel: 'noopener' }, 'kestrafell.com')),
+      h('p', { class: 'hint' }, '© 2026 Kestrafell'),
       button({ class: 'go' }, () => panel.close(), 'Fermer')))
   return { opener: button({ class: 'quiet' }, () => { panel.showModal(); panel.scrollTop = 0 }, 'À propos'), panel }
 }
