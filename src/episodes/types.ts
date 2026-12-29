@@ -196,8 +196,9 @@ export interface AskWords {
   nothing: string
   /** From there or from the map, back to the questions. */
   write: string
-  /** On the end screen: the answers, the excuse that held, then the button for another game after a refusal. */
+  /** On the end screen: the answers, or the questions when they did not all get one that held, the excuse that held, then the button for another game after a refusal. */
   answers: string
+  questions: string
   held: string
   again: string
 }

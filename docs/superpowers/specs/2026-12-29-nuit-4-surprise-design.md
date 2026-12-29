@@ -63,8 +63,7 @@ Dans le salon, on lit aussi une phrase qu'Inès n'a jamais reçue : commencée p
 
 Inès fait ce que tu as fait pendant trois nuits. Elle t'envoie ta phrase et ce qui la contredit. Pour un lieu, elle donne les deux morceaux :
 
-> **Inès :** tu me dis « je suis à la piscine depuis 19:15 »
-> **Inès :** et moi j'ai ça :
+> **Inès :** tu me dis « je suis à la piscine depuis 19:15 ». et moi j'ai ça :
 > *Sa photo, 19:38 : un banc devant la poste, depuis 19 h. Personne de connu.*
 > *Le plan : piscine, une seule porte, juste en face de la poste.*
 > **Inès :** ça ne colle pas
@@ -85,7 +84,7 @@ Ne pas répondre reste possible, mais la batterie baisse. Si elle se vide avant 
 - **Capture de Karim :** À 19:38, Zoé a écrit à Inès qu'elle attend devant le cinéma depuis 19 h, et qu'elle n'a vu personne de connu. Malo lui a écrit que ta carte de bus est chez lui jusqu'à lundi.
 - **Vocal de 19:31 :** Karim demande où est sa veste. Derrière lui, tout le monde répond en même temps : « T'es assis dessus. »
 - **Plan, les portes :** la piscine est en face de la poste, le supermarché en face du cinéma, la bibliothèque en face de la fontaine.
-- **Plan, le reste de la ligne bibliothèque :** « Enfants : tous partis à 18 h. On ne chante que le vendredi. » « Un seul arrêt de bus, dernier passage à 23:20. Vélos au garage, obligatoire. Il ferme à 19:35. »
+- **Plan, le reste de la ligne bibliothèque :** « Enfants : tous partis à 18 h. » « Chant : rien que le vendredi. » « Bus : un seul arrêt, dernier passage à 23:20. » « Vélos : garage obligatoire, fermé dès 19:35. »
 - **Salon :** Jeanne : « J'ai écrit à Inès que la bibliothèque refusait de te revoir. Vérification faite, c'est parti chez ma dentiste. »
 
 **Ce qu'on en tire**

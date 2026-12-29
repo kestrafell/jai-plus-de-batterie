@@ -54,8 +54,8 @@ describe('the questions of Inès', () => {
     const fact = `Bibliothèque. ${map.find((line) => line.fact === 'plan_bibliotheque_bruit')!.text}`
     expect(facts.find(({ id }) => id === 'plan_bibliotheque_bruit')!.text).toBe(fact)
     expect(clashes).toEqual([{ excuse: 'enfants', said: 'c\'est un groupe d\'enfants', facts: [fact], why: expect.stringContaining('19:31') }])
-    const last = threads.ines.slice(-6).map(({ text }) => text)
-    expect(last).toEqual(['c\'est un groupe d\'enfants', 'tu me dis « c\'est un groupe d\'enfants »', 'et moi j\'ai ça :', fact, 'ça ne colle pas', expect.stringContaining('une chance')])
+    const last = threads.ines.slice(-5).map(({ text }) => text)
+    expect(last).toEqual(['c\'est un groupe d\'enfants', 'tu me dis « c\'est un groupe d\'enfants ». et moi j\'ai ça :', fact, 'ça ne colle pas', expect.stringContaining('une chance')])
     // It opens no source.
     expect(facts).toHaveLength(9)
   })
@@ -66,7 +66,7 @@ describe('the questions of Inès', () => {
     const { threads, clashes } = session.view()
     const quoted = [expect.stringMatching(/^Zoé à Inès, 19:38 .*le cinéma/), expect.stringMatching(/^Supermarché .*en face du cinéma/)]
     expect(clashes).toEqual([{ excuse: 'supermarche', said: 'je suis au supermarché depuis 19:15', facts: quoted, why: expect.stringContaining('Zoé') }])
-    expect(threads.ines.slice(-5, -1).map(({ text }) => text)).toEqual(['et moi j\'ai ça :', ...quoted, 'ça ne colle pas'])
+    expect(threads.ines.slice(-5, -1).map(({ text }) => text)).toEqual([expect.stringMatching(/^tu me dis .*et moi j'ai ça :$/), ...quoted, 'ça ne colle pas'])
   })
 
   it('take one tap for one answer, and nothing that is not asked', () => {
@@ -142,6 +142,14 @@ describe('the ends of the surprise', () => {
     expect(slipped.view().opinions).toEqual([])
   })
 
+  it('without a time limit, the reserve pays for the sources, a slip, any two jokes and the departure, but not for everything', () => {
+    for (const pair of [['froid', 'soiree'], ['cachette', 'cadeau'], ['froid', 'cadeau']]) {
+      expect(all(start(), ...SOURCES, 'piscine', ...pair, ...HOLD, 'monter')).toMatchObject({ ending: 'hasard' })
+    }
+    // Three first, and the slip is one too many.
+    expect(all(start(), ...SOURCES, 'froid', 'soiree', 'cachette', 'piscine')).toMatchObject({ ending: 'vu' })
+  })
+
   it('one slip: she pretends, and comes with soup below the price', () => {
     expect(all(start(), 'piscine', ...HOLD, 'monter')).toMatchObject({ ending: 'hasard', told: expect.stringContaining('étonnée') })
     const session = start(true)
@@ -202,7 +210,8 @@ describe('the ends of the surprise', () => {
     all(leaving, ...SOURCES, 'piscine', ...HOLD)
     expect(all(low(leaving, 3), 'monter').ending).toBe('vu')
     expect(toldOf(leaving).match(/écran s'éteint/g)).toHaveLength(1)
-    expect(toldOf(leaving)).toMatch(/Tes trois réponses tenaient/)
+    // The three that held are not all that was said.
+    expect(toldOf(leaving)).toMatch(/Tes trois réponses ont fini par tenir/)
   })
 
   it('each judged answer has its moment: one line that accepts, or the phrase, the facts and the verdict', () => {

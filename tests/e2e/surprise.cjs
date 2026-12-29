@@ -95,11 +95,11 @@ test('one slip: she sends it back with her fact, the way the player used to, and
   await say(page, /Une télé/)
   assert.ok(before - await reserve(page) >= 10)
   // The phrase, then the fact, each on its card, then the words of the button of the other nights.
-  const refusal = await page.locator('.log .line').evaluateAll((lines) => lines.slice(-5).map((line) => [line.className.match(/quotes|proves|refuses/)?.[0], line.innerText.replace(/\s+/g, ' ')]))
-  assert.deepEqual(refusal.map(([card]) => card), ['quotes', undefined, 'proves', 'refuses', undefined])
-  assert.match(refusal[0][1], /tu me dis « c'est une télé »/)
-  assert.match(refusal[2][1], /Vocal de 19:31 : Karim demande/)
-  assert.match(refusal[3][1], /ça ne colle pas/)
+  const refusal = await page.locator('.log .line').evaluateAll((lines) => lines.slice(-4).map((line) => [line.className.match(/quotes|proves|refuses/)?.[0], line.innerText.replace(/\s+/g, ' ')]))
+  assert.deepEqual(refusal.map(([card]) => card), ['quotes', 'proves', 'refuses', undefined])
+  assert.match(refusal[0][1], /tu me dis « c'est une télé »\. et moi j'ai ça :/)
+  assert.match(refusal[1][1], /Vocal de 19:31 : Karim demande/)
+  assert.match(refusal[2][1], /ça ne colle pas/)
   assert.match(await trust(page), /Elle doute\s: encore un faux pas et elle monte\./)
   // The messages have the room until the player asks for the excuses.
   assert.equal(await page.locator('.excuse:visible').count(), 0)
@@ -169,6 +169,8 @@ test('silence: at 20:00 she comes with a soup, whatever screen is open', async (
   assert.equal(await ending(page), 'Vu')
   const shown = await text(page)
   assert.match(shown, /Il est 20:00, et tu n'as pas dit à Inès de monter\..*une soupe/)
+  // None was given.
+  assert.match(shown, /Les trois questions Où tu étais/)
   assert.match(shown, /Ce qui tenait : À la bibliothèque.*Ce qui tenait : Une chorale.*Ce qui tenait : À pied/)
 })
 
@@ -205,6 +207,7 @@ test('a slip that empties the battery is read before the end too', async (page) 
   await press(page, /plan du quartier/)
   await press(page, 'Écrire à Inès')
   await press(page, /photo d'Inès/)
+  await ask(page, /pas froid/)
   await say(page, /À la piscine/)
   assert.equal(await trust(page), 'Batterie vide. Ton écran s\'éteint.')
   await press(page, 'La suite')
@@ -366,7 +369,7 @@ test('Éco: only text, the same words, enough contrast, and the end is within re
     await checkContrast(page, screen, screen !== 'end')
     if (screen === 'end') return
     assert.equal(await page.locator('.phone .art:visible').count(), 0, screen)
-    if (screen === 'refused') assert.match(await text(page), /Elle doute.*tu me dis « c'est une télé ».*et moi j'ai ça :.*ça ne colle pas/)
+    if (screen === 'refused') assert.match(await text(page), /Elle doute.*tu me dis « c'est une télé »\. et moi j'ai ça :.*ça ne colle pas/)
   })
   assert.ok(looks.includes('end'))
 })
@@ -382,11 +385,118 @@ for (const [width, height, size] of [[320, 568, 100], [320, 640, 200], [390, 844
     await eachScreen(page, async (screen) => {
       assert.deepEqual(await page.evaluate(() => measure.cutTexts()), [], screen)
       assert.ok(await page.evaluate(() => measure.smallestText()) >= 16 * size / 100, screen)
+      assert.deepEqual(await page.evaluate(() => measure.brokenWords()), [], screen)
       const small = await page.locator('button:visible, summary:visible').evaluateAll((buttons) => buttons.map((one) => [one.textContent, one.getBoundingClientRect().height]).filter(([, tall]) => tall < 44))
       assert.deepEqual(small, [], screen)
     })
   })
 }
+
+/** How far each line goes out of the part of the messages on screen, from the first chosen one to the last. */
+const hiddenPart = (page, first, last) => page.locator('.log:visible').evaluate((log, [from, to]) => {
+  const { top, bottom } = log.getBoundingClientRect()
+  const start = [...log.querySelectorAll(from)].at(-1).getBoundingClientRect()
+  const end = [...log.querySelectorAll(to)].at(-1).getBoundingClientRect()
+  return Math.max(0, top - start.top, end.bottom - bottom)
+}, [first, last])
+
+for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+  test(`at ${width} × ${height}, a refused place shows the phrase, both facts and the verdict at once, a message waiting or not`, async (page) => {
+    await loadStill(page)
+    await page.setViewportSize({ width, height })
+    await start(page, LIBRARY)
+    await press(page, INES)
+    // The room writes meanwhile.
+    await wait(page, 60)
+    await page.locator('.banner').waitFor()
+    await say(page, /Au supermarché/)
+    assert.equal(await page.locator('.log:visible .proves').count(), 2)
+    assert.equal(await hiddenPart(page, '.quotes', '.refuses'), 0)
+    assert.equal(await page.locator('.banner:visible').count(), 0)
+    await again(page)
+    await page.locator('.banner').waitFor()
+    await say(page, /À la piscine/)
+    assert.equal(await page.locator('.log:visible .proves').count(), 4)
+    assert.equal(await hiddenPart(page, '.quotes', '.refuses'), 0)
+  })
+}
+
+test('what does not fit below a refusal is announced by an arrow, until it is read', async (page) => {
+  await loadStill(page)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await open(page, LIBRARY)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '150%' })
+  await button(page, 'Jouer').click()
+  await press(page, INES)
+  await say(page, /Au supermarché/)
+  await page.locator('.thread.more:visible').waitFor()
+  await page.locator('.log:visible').evaluate((log) => { log.scrollTop = log.scrollHeight })
+  await page.locator('.thread:not(.more):visible').waitFor()
+})
+
+test('the answer to a paid joke comes into view, with Inès and in the room', async (page) => {
+  await loadStill(page)
+  await page.setViewportSize({ width: 390, height: 664 })
+  await start(page, LIBRARY)
+  await wait(page, 16)
+  for (const [who, jokes] of [[ROOM, [/bien caché/, /un cadeau/]], [INES, [/pas froid/, /prévu quoi/]]]) {
+    await press(page, who)
+    for (const joke of jokes) {
+      await ask(page, joke)
+      assert.equal(await hiddenPart(page, '.moi + .line', '.line'), 0, String(joke))
+    }
+    await press(page, 'Retour')
+  }
+})
+
+test('« Écrire à Inès » finds the excuses at once, and an answer closes « Bavarder »', async (page) => {
+  await start(page, LIBRARY)
+  await press(page, INES)
+  await say(page, /Une télé|À la piscine/)
+  assert.equal(await page.locator('.excuse:visible').count(), 0)
+  await press(page, 'Ce qu\'elle sait')
+  await press(page, 'Écrire à Inès')
+  assert.equal(await page.locator('.excuse:visible').count(), 3)
+  await page.locator('summary:visible').click()
+  await settle(page)
+  assert.ok(await page.locator('.reply:visible').count() > 0)
+  await say(page, HELD[0])
+  assert.equal(await page.locator('.reply:visible').count(), 0)
+})
+
+test('after the last slip, « La suite » says that it rests for a second, and the ending is kept already', async (page) => {
+  await start(page, LIBRARY)
+  await press(page, INES)
+  await say(page, /À la piscine/)
+  await again(page)
+  await excuse(page, /Au supermarché/).click()
+  const next = button(page, 'La suite')
+  assert.equal(await next.getAttribute('aria-disabled'), 'true')
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('bouge-pas')).endings.surprise), ['arnaque'])
+  await wait(page, 1.2)
+  assert.equal(await next.getAttribute('aria-disabled'), 'false')
+  await press(page, 'La suite')
+  assert.equal(await ending(page), 'Trop tôt')
+})
+
+test('the face of Inès says what her words say: pleased when she accepts, doubting when she refuses', async (page) => {
+  await start(page, LIBRARY)
+  await press(page, INES)
+  const face = (where) => page.locator(`${where} .face:visible .features`).last().innerHTML()
+  const flat = await face('.log .ines')
+  const calm = await face('.trust')
+  await say(page, HELD[0])
+  const pleased = await face('.log .accepts')
+  assert.equal(await face('.trust'), calm)
+  await say(page, /Une télé/)
+  const doubting = await face('.log .refuses')
+  assert.equal(await face('.trust'), doubting)
+  assert.equal(new Set([flat, pleased, doubting]).size, 3)
+  // The next one that holds, with the same face.
+  await again(page)
+  await say(page, HELD[1])
+  assert.equal(await face('.log .accepts'), pleased)
+})
 
 test('on a small phone, the three excuses and their price show without a scroll', async (page) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -404,7 +514,7 @@ test('screen readers: the question is a heading, trust is announced, the refusal
   await say(page, /Au supermarché/)
   await page.getByRole('status').filter({ hasText: 'Elle doute' }).waitFor()
   const log = page.getByRole('log', { name: 'Messages d\'Inès' })
-  assert.match((await log.innerText()).replace(/\s+/g, ' '), /tu me dis « je suis au supermarché depuis 19:15 » Inès et moi j'ai ça : Zoé à Inès, 19:38.*Supermarché : une seule porte.*ça ne colle pas/)
+  assert.match((await log.innerText()).replace(/\s+/g, ' '), /tu me dis « je suis au supermarché depuis 19:15 »\. et moi j'ai ça : Zoé à Inès, 19:38.*Supermarché : une seule porte.*ça ne colle pas/)
   assert.equal(await page.locator('svg:not([aria-hidden="true"]):not(.sign)').count(), 0)
 })
 

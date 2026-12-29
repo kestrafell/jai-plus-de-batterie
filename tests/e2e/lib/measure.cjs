@@ -132,6 +132,17 @@ function installMeasures() {
     smallestText: () => Math.min(...visibleTexts().filter(({ element }) => !element.ownerSVGElement)
       .map(({ element }) => parseFloat(getComputedStyle(element).fontSize))),
 
+    /** The words that go on to a second line. A line may end after a hyphen. */
+    brokenWords() {
+      return visibleTexts().flatMap(({ element }) => [...element.childNodes].filter(({ nodeType }) => nodeType === Node.TEXT_NODE).flatMap((node) =>
+        [...node.data.matchAll(/[^\s-]+/g)].filter(({ 0: word, index }) => {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + word.length)
+          const tops = [...range.getClientRects()].filter(({ width }) => width > 0).map(({ top }) => top)
+          return Math.max(...tops) - Math.min(...tops) > 4
+        }).map(([word]) => word)))
+    },
     /** Texts out of the screen sideways, out of their painted box, or cut by an ancestor. */
     cutTexts() {
       const cut = visibleTexts().filter(({ element, rects }) => {

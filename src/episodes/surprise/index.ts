@@ -78,12 +78,13 @@ export const surprise: Episode = {
       nothing: 'Tu n\'as encore rien vérifié. Les photos, les captures et les vocaux s\'ouvrent dans les conversations, le plan depuis l\'écran verrouillé.',
       write: 'Écrire à Inès',
       answers: 'Tes trois réponses',
+      questions: 'Les trois questions',
       held: 'Ce qui tenait',
       again: 'On la refait',
     },
   },
   prices: { confront: 0, ecoExit: 4 },
-  batteries: { timed: 100, untimed: 55 },
+  batteries: { timed: 100, untimed: 66 },
   // 19:40 to 20:00, in a little under eight minutes: half a minute more than the other nights, for all there is to read.
   clock: { start: 19 * 60 + 40, minutes: 20, seconds: 470 },
   arrivals: [

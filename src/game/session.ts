@@ -76,6 +76,7 @@ export class Session {
     this.pending = episode.arrivals
     this.decor = this.story.play('decor')
     if (episode.ask) {
+      this.story.setTimed(timed)
       const { by } = episode.ask
       for (const { action, text } of this.story.options(by)) if (action.kind === 'answer') this.excuses[action.id] = text
       this.departure = this.story.options(ACTIONS).find(({ action }) => action.kind === 'leave' && action.to === by)!.cost
@@ -265,7 +266,7 @@ export class Session {
   private finish(walk: Line[] = []): void {
     const { ending, went, proven, battery, questions, answers, slips } = this.state
     this.story.conclude(went, proven.length)
-    if (this.episode.ask) this.story.explain(battery === 0, questions.length === 0, this.talks)
+    if (this.episode.ask) this.story.explain(battery === 0, questions.length === 0, slips.length, this.talks)
     const stopped = walk.length > 0 && ending === 'vu'
     const knots = [...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`]
     // Nobody asks anything in the other nights: no answers there.

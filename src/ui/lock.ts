@@ -29,7 +29,7 @@ export function lockScreen(episode: Episode, flavour: number, actions: GameActio
 
   const scroller = h('div', { class: 'scroller' }, fromMarkup(episode.look.scene(flavour)), decor.element, goal,
     ...[...cards.values(), ...notices].map((card) => card.element))
-  const element = h('section', { class: 'screen lock' }, heading, scroller, dock)
+  const element = h('section', { class: `screen lock${episode.ask ? ' asking' : ''}` }, heading, scroller, dock)
   // One conversation too many for a small phone: something must say that there is more below.
   // The same with a group, whose card is long.
   if (episode.contacts.length > 2 || episode.contacts.some(({ members }) => members)) {

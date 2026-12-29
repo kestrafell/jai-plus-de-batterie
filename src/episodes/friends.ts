@@ -27,14 +27,18 @@ export const zoeHead = (mood: Mood = 'flat', look = 0) =>
   + shape('light-skin', 'M-19 -36C-8 -38 6 -42 13 -48C14 -42 16 -38 19 -36C19 -10 12 0 0 0S-19 -10 -19 -36z')
   + features(mood, look)
 
+/** His mother has the same. */
+export const karimCap = () =>
+  shape('sky', 'M-23 -36C-25 -58 -13 -67 0 -67S25 -58 23 -36z') + line('M0 -67v-2')
+  + shape('sky', 'M-24 -40C-14 -46 14 -46 24 -40C30 -34 28 -29 22 -30C10 -34 -10 -34 -22 -30C-28 -29 -30 -34 -24 -40z')
+
 /** A cap, and a beard under the chin that leaves the mouth clear. */
 export const karimHead = (mood: Mood = 'flat', look = 0) =>
   disc('dark-skin', -20, -20, 4.5) + disc('dark-skin', 20, -20, 4.5)
   + shape('ink', 'M-19 -24C-21 -4 -13 9 0 9S21 -4 19 -24z')
   + shape('dark-skin', 'M-19 -36H19C19 -10 12 -2 0 -2S-19 -10 -19 -36z')
   + features(mood, look)
-  + shape('sky', 'M-23 -36C-25 -58 -13 -67 0 -67S25 -58 23 -36z') + line('M0 -67v-2')
-  + shape('sky', 'M-24 -40C-14 -46 14 -46 24 -40C30 -34 28 -29 22 -30C10 -34 -10 -34 -22 -30C-28 -29 -30 -34 -24 -40z')
+  + karimCap()
 
 /** Fair hair that nobody combed. */
 export const maloHead = (mood: Mood = 'flat', look = 0) =>

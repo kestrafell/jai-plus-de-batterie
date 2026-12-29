@@ -73,6 +73,11 @@ export class Story {
     for (const [name, value] of Object.entries(night.values ?? {})) variables.$(name, value)
   }
 
+  /** For a night of questions: whether time counts, which some prices depend on. */
+  setTimed(timed: boolean): void {
+    this.ink.variablesState.$('limite', timed)
+  }
+
   /** Plays one knot, such as 'decor' or 'fin_vu'. */
   play(knot: string): Line[] {
     return this.enter(PLAY_FLOW, knot)
@@ -121,9 +126,10 @@ export class Story {
   }
 
   /** For a night of questions, before the knots of the end too: why it ends. */
-  explain(isDead: boolean, allHeld: boolean, talks: number): void {
+  explain(isDead: boolean, allHeld: boolean, slips: number, talks: number): void {
     this.ink.variablesState.$('batterie_vide', isDead)
     this.ink.variablesState.$('tout_tient', allHeld)
+    this.ink.variablesState.$('faux_pas', slips)
     this.ink.variablesState.$('bavardages', talks)
   }
 

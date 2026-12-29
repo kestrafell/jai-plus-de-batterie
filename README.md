@@ -89,7 +89,16 @@ Mesuré avec des joueurs simulés, sur une nuit sur 149, avec limite de temps :
 | Cherche les mots du plan, sans lire l'heure ni le jour | 19,1 % | 45,2 % |
 | Croit toujours le message que personne n'a envoyé | 35,7 % | 64,3 % |
 
-Sans limite de temps, les chiffres du joueur attentif sont les mêmes. Acheter toutes les blagues laisse finir une nuit sans faux pas, mais plus une nuit avec un faux pas.
+Sans limite de temps, les chiffres de ces joueurs sont les mêmes. Seules les dépenses comptent alors : une blague coûte 6 au lieu de 3, et la réserve, de 66, paie les quatre sources, un faux pas, le départ et deux blagues. Qui achète les quatre blagues :
+
+| Joueur, quatre sources et quatre blagues | Aucun faux pas | Un faux pas au plus | Vu | Dans le noir |
+|---|---|---|---|---|
+| Attentif (85 %), avec limite de temps | 42,6 % | 72,9 % | 0 % | 0 % |
+| Le même, lit deux fois moins vite, avec limite | 42,1 % | 43,0 % | 54,0 % | 42,0 % |
+| Attentif (85 %), sans limite | 42,6 % | 43,8 % | 53,0 % | 42,4 % |
+| Moyen, sans limite | 9,5 % | 9,8 % | 86,0 % | 9,5 % |
+
+Une nuit finie dans le noir est une nuit sans faux pas : Inès est surprise quand même.
 
 ### Pour toutes les nuits
 
@@ -181,7 +190,7 @@ Les icônes PNG viennent de `public/icon.svg`. Après un changement du dessin : 
 
 ## Changer les textes
 
-Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, ceux de la nuit 2 dans `story/festival.ink`, ceux de la nuit 3 dans `story/coloc.ink`, au format [Ink](https://github.com/inkle/ink). La règle de la nuit 1, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts` ; pour les autres, dans `src/episodes/festival/index.ts` et `src/episodes/coloc/index.ts`. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
+Les messages, les choix, les prix et les fins de la nuit 1 sont dans `story/bus.ink`, ceux de la nuit 2 dans `story/festival.ink`, ceux de la nuit 3 dans `story/coloc.ink`, ceux de la nuit 4 dans `story/surprise.ink`, au format [Ink](https://github.com/inkle/ink). La règle de la nuit 1, ses noms, les titres de ses fins, son calendrier et le prix d'une accusation sont dans `src/episodes/bus/index.ts` ; pour les autres, dans `src/episodes/festival/index.ts`, `src/episodes/coloc/index.ts` et `src/episodes/surprise/index.ts`. Ce dernier contient aussi le prix d'un faux pas et les mots qui entourent les questions. Les textes communs à toutes les nuits (réglages, boutons, noms des écrans) sont dans `src/ui/`.
 
 Dans `story/bus.ink` :
 
@@ -191,7 +200,7 @@ Dans `story/bus.ink` :
 - `#phrase` marque ce qu'on peut accuser, `#fact` ce qu'on peut opposer. L'écran d'accusation recopie ces lignes : elles doivent se comprendre seules.
 - Le fait qui contredit une version d'une phrase est mot pour mot celui qui colle à l'autre version. Sans cela, un fait lu seul donnerait la réponse.
 - Hors des parties `esquive_`, `explique_`, `accord_`, `rapport_` et `fin_`, un texte ne doit jamais trahir qui ment.
-- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter. Celle de la nuit 2 lit `camping` et `manege` (`src/episodes/festival/map.ts`). Les horaires de la nuit 3 lisent `tram` et `tarif` (`src/episodes/coloc/map.ts`).
+- Le dessin de la carte lit les faits `niveau`, `position` et `arret` (`readPlan` dans `src/episodes/bus/map.ts`). Si leur tournure change, l'adapter. Celle de la nuit 2 lit `camping` et `manege` (`src/episodes/festival/map.ts`). Les horaires de la nuit 3 lisent `tram` et `tarif` (`src/episodes/coloc/map.ts`). Le plan de la nuit 4 lit les neuf faits `plan_` : chaque annonce s'écrit « Nom : ce qu'il en est. » (`src/episodes/surprise/map.ts`).
 - `saveur` choisit une des trois versions des messages d'ambiance, des faits sans rapport et des petites phrases après une question. Elle est tirée sans regarder qui ment. Une version ne donne ni heure, ni lieu, ni personne, ni couleur que le joueur pourrait opposer à autre chose.
 
 ### Ajouter un point
@@ -214,7 +223,18 @@ Une nuit est une description (`Episode` dans `src/episodes/types.ts`) et un fich
 5. La nuit dans la liste de `src/episodes/index.ts`, où l'ordre est celui de l'accueil : une fin de la nuit précédente ouvre la suivante. Et ses lieux dans la liste de `tests/episodes.test.ts`.
 6. Si la nuit demande de ranger des heures, `notebook` donne les cachettes et les heures annoncées : le carnet apparaît alors partout. Il ne doit rien recevoir d'autre. Si personne n'y ment, `words` remplace les mots communs qui parlent d'accuser.
 
-Tant que ses écrans ne sont pas faits, `draft: true` dans la description cache la nuit de l'accueil : seul son code `?nuit=` l'ouvre.
+Une nuit où c'est le joueur qui répond, comme la nuit 4, demande en plus :
+
+1. `ask` dans la description : qui pose les questions, les questions dans l'ordre avec leurs excuses, le nombre de faux pas permis et leur prix, `against` (les faits qui contredisent chaque excuse), `holds` (ce qui tient, que seul l'écran de fin peut demander) et `words` (les mots de l'écran). `accusations` vaut alors 0, et aucune nuit n'a de phrase fausse.
+2. Dans le fichier Ink, `#question:` sur la ligne qui pose chaque question. L'écran la rappelle au-dessus des excuses. Chaque excuse est un choix `#do:answer:`, au prix de 0.
+3. Les parties `tient_` par question (la réponse est crue, et la question suivante arrive), `refuser` (la phrase du joueur, dans `phrase_citee`), `premier_faux_pas`, `dernier_faux_pas`, `pourquoi` (une ligne pour l'écran de fin, d'après `excuse_refusee` et `fait_decisif`) et `avis_` par excuse. Les parties `stop_`, `confronter`, `esquive_`, `explique_`, `accord_` et `rapport_` ne servent pas.
+4. Les variables `limite` (faux sans limite de temps, un prix peut en dépendre), puis, juste avant la fin, `batterie_vide`, `tout_tient`, `faux_pas` et `bavardages`.
+5. `portrait` reçoit une humeur, seulement pour la personne qui vient de juger une réponse avec des mots : `smile` quand elle y croit, `doubting` quand elle refuse. Tous les autres visages restent neutres.
+
+Deux choses servent à n'importe quelle nuit :
+
+- `members` dans un contact en fait un groupe. Ses messages portent l'identifiant de chaque membre dans `#from`, et `portrait` dessine le groupe et chacun de ses membres.
+- `places` dans `look.map` remplace `draw` : une carte par lieu, avec un dessin et ses annonces. Quand un fait n'y nomme pas son lieu, `#alone:` donne les mots à mettre devant lui ailleurs.
 
 Les identifiants `lock`, `map`, `actions`, `moi` et `recit` sont réservés. Un identifiant qui est aussi un mot courant du code, comme `plan` ou `app`, est à ajouter à `ORDINARY` dans `tests/episodes.test.ts` : le test ne le cherche alors que là où le code s'en sert pour reconnaître quelqu'un ou quelque chose.
 
@@ -239,9 +259,11 @@ Après chaque changement, lancer `npm test`, puis `npm run build && npm run e2e`
 5. Lui montrer l'accueil et noter si elle lance la nuit 2 sans qu'on le lui demande. Après cette nuit, lui demander : « Quel témoin avait tort ? » Certaines nuits, aucun. La fin permet de vérifier sa réponse si elle a trouvé les deux phrases fausses.
 6. Même chose avec la nuit 3. Après, demander : « Quel téléphone se trompait, et dans quel sens ? » Noter aussi si le carnet a servi.
 
+7. Même chose avec la nuit 4. Après, demander : « Pourquoi Inès n'a-t-elle pas cru cette excuse ? », ou, sans faux pas, « Comment savais-tu que celle-ci tenait ? » Noter aussi si elle a ouvert le plan avant de répondre sur le lieu, et si elle a relu les faits après un refus.
+
 Le jeu est réussi si au moins quatre personnes disent avoir hésité, si la moitié au moins sait dire quelle phrase était fausse, et si au moins trois relancent une partie d'elles-mêmes.
 
-La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et si celles qui l'ont finie savent dire quel témoin avait tort. La nuit 3 est réussie si au moins la moitié sait dire quel téléphone se trompait, et dans quel sens.
+La nuit 2 est réussie si au moins trois personnes la lancent d'elles-mêmes, et si celles qui l'ont finie savent dire quel témoin avait tort. La nuit 3 est réussie si au moins la moitié sait dire quel téléphone se trompait, et dans quel sens. La nuit 4 est réussie si au moins la moitié sait expliquer un refus ou une réponse par un fait, et si personne ne dit qu'Inès est ridicule.
 
 ## Licences
 

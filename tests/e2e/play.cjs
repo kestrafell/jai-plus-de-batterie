@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict')
 const {
   BASE_URL, settle, wait, button, press, open, start, reserve, ending, text, focused, onEntry, onLock, travel, setVisibility, runAll,
-  ask, choice, accuseButton, sendButton, accuse, prove, buyAll, LEO_LIES, INES_LIES,
+  ask, choice, accuseButton, sendButton, accuse, prove, buyAll, LEO_LIES, INES_LIES, ZOE_THERE,
 } = require('./lib/harness.cjs')
 
 const tests = []
@@ -886,6 +886,35 @@ test('a reload in a thread starts over with a clean history', async (page) => {
   await onLock(page)
   await travel(page, 'goBack')
   await onEntry(page)
+})
+
+test('the answer to a question comes into view, in the three nights with a liar or a wrong clock', async (page) => {
+  await page.addInitScript(() => localStorage.setItem('bouge-pas', '{"reducedMotion":true,"allNights":true}'))
+  await page.setViewportSize({ width: 390, height: 664 })
+  await open(page)
+  for (const [night, contacts] of [[LEO_LIES, [/^Léo/, /^Inès/]], [ZOE_THERE, [/^Zoé/, /^Karim/]], ['?nuit=coloc-2210-2150-2220-J-avance-0', [/^Malo/, /^Jeanne/]]]) {
+    await page.goto(BASE_URL + night)
+    await button(page, 'Jouer').click()
+    await wait(page, 45)
+    for (const who of contacts) {
+      await press(page, who)
+      while (await page.locator('.replies:visible').count() > 0 && await page.locator('.reply').count() > 0) {
+        await page.locator('.replies:visible summary').click()
+        await settle(page)
+        const reply = page.locator('.reply:visible').first()
+        if (await reply.getAttribute('aria-disabled') === 'true') break
+        await reply.click()
+        await settle(page)
+        const hidden = await page.locator('.log:visible').evaluate((log) => {
+          const { top, bottom } = log.getBoundingClientRect()
+          const answer = [...log.querySelectorAll('.moi')].at(-1).nextElementSibling.getBoundingClientRect()
+          return Math.max(0, top - answer.top, log.lastElementChild.getBoundingClientRect().bottom - bottom)
+        })
+        assert.equal(hidden, 0, `${night} ${who}`)
+      }
+      await press(page, 'Retour')
+    }
+  }
 })
 
 runAll('play.cjs', tests)

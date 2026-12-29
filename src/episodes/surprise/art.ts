@@ -5,7 +5,7 @@ import {
   FACE_BOX, LEFT_SHOULDER, RIGHT_SHOULDER, armDown, at, disc, drawing, features, limb, line, lookingAtPhone, moon, offPhone,
   panel, patch, person, phone, player, playerHead, shape, sign, sky, turned, type Arm, type Colour, type Mood,
 } from '../../ui/parts'
-import { FRIENDS, friend, type FriendId } from '../friends'
+import { FRIENDS, friend, karimCap, type FriendId } from '../friends'
 
 // ---------- Faces ----------
 
@@ -36,11 +36,11 @@ const crouching = (head: string, coat: Colour, skin: Colour, pattern = '') =>
   + disc(skin, -12, -14, 4.5) + disc(skin, 12, -14, 4.5) + at(0, -31, head)
 const crouched = (who: FriendId, mood: Mood, look = 0) => crouching(FRIENDS[who].head(mood, look), FRIENDS[who].coat, FRIENDS[who].skin)
 
-/** Karim's mother, in a headscarf, with a dish for twelve. */
+/** Karim's mother: his skin, his smile, his red coat and the same cap, with a dish for twelve. */
 const mother = () => person({
-  coat: 'lamp', skin: 'dark-skin',
-  head: shape('sky', 'M-24 4C-32 -20 -26 -56 0 -58S32 -20 24 4C12 10 -12 10 -24 4z')
-    + shape('dark-skin', 'M-17 -30C-10 -40 10 -40 17 -30C17 -10 11 -1 0 -1S-17 -10 -17 -30z') + features('laughing'),
+  coat: 'red', skin: 'dark-skin',
+  head: shape('ink', 'M-24 4C-31 -6 -29 -24 -26 -38H26C29 -24 31 -6 24 4C19 7 14 5 11 0H-11C-14 5 -19 7 -24 4z')
+    + shape('dark-skin', 'M-19 -36H19C19 -10 12 0 0 0S-19 -10 -19 -36z') + features('laughing') + karimCap(),
   arms: [
     { path: `${LEFT_SHOULDER}C-24 -50 -24 -46 -20 -42`, hand: [-20, -41] },
     { path: `${RIGHT_SHOULDER}C24 -50 24 -46 20 -42`, hand: [20, -41] },
@@ -57,7 +57,7 @@ const cake = (candles: Candles) =>
   + shape('red', 'M-33 -28H33V-3H-33z')
   + shape('paper', 'M-34 -30H34V-19C30 -11 25 -11 22 -18C18 -9 11 -9 8 -17C4 -10 -3 -10 -6 -18C-10 -9 -17 -9 -20 -17C-24 -11 -31 -12 -34 -19z')
   + [-24, -12, 0, 12, 24].map((x) => shape('sky', `M${x - 2.5} -30V-44H${x + 2.5}V-30z`)
-    + (candles === 'lit' ? shape('lamp', `M${x} -58C${x + 6} -52 ${x + 5} -46 ${x} -46S${x - 6} -52 ${x} -58z`) : line(`M${x} -44v-4`))).join('')
+    + (candles === 'lit' ? shape('red', `M${x} -60C${x + 6} -53 ${x + 5} -46 ${x} -46S${x - 6} -53 ${x} -60z`) : line(`M${x} -44v-4`))).join('')
 const smoke = () => [-24, -12, 0, 12, 24].map((x, i) => line(`M${x} -54c-6 -6 6 -10 0 -17${i % 2 ? 'c-5 -6 5 -8 1 -14' : ''}`)).join('')
 
 const table = (half: number, height: number) =>
@@ -199,7 +199,7 @@ function surprised(flavour: number): string {
     + at(226, 350, friend('idriss', [raised('left'), asleep ? { path: `${RIGHT_SHOULDER}C26 -50 30 -44 34 -40`, hand: [35, -38] } : raised('right')], 'laughing', -1, { scale: 0.92 }), 0.92)
     + at(287, 352, friend('leo', [asleep ? { path: `${LEFT_SHOULDER}C-26 -50 -30 -44 -34 -40`, hand: [-34, -38] } : raised('left'), asleep ? armDown('right') : raised('right')], asleep ? 'asleep' : 'laughing', -2, { scale: 0.92 }), 0.92)
     + at(164, 372, table(52, 36)) + at(164, 335, cake('lit'))
-    + at(298, 362, theEnd())
+    + at(298, 377, theEnd())
 }
 
 /** Arms over a face, which `person` draws under it. */
@@ -250,7 +250,10 @@ const catches = (mood: Mood = 'doubting') =>
 
 const boxCaught = () =>
   catches()
-  + at(230, 170, friend('karim', [{ path: `${LEFT_SHOULDER}C-26 -50 -24 -44 -14 -42`, hand: [-12, -42] }, armDown('right')], 'sorry', -3, { scale: 0.7 }), 0.7)
+  // The cake is safe with him.
+  + at(230, 176, friend('karim', [
+    { path: `${LEFT_SHOULDER}C-36 -70 -42 -112 -26 -138`, hand: [-25, -140] }, { path: `${RIGHT_SHOULDER}C36 -70 42 -112 26 -138`, hand: [25, -140] },
+  ], 'sorry', -3, { scale: 0.7 }), 0.7) + at(230, 76, cake('new'), 0.6)
   + at(168, 212, box(at(0, 12, friend('malo', cheering(), 'laughing', -3, { legs: [] }))) + leg())
   // « Page un. »
   + at(284, 208, friend('jeanne', [
@@ -259,10 +262,11 @@ const boxCaught = () =>
 
 const handsCaught = () =>
   catches()
-  + at(144, 184, friend('zoe', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
+  + at(157, 188, friend('zoe', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
   + at(300, 184, friend('karim', [palm('left'), palm('right')], 'surprised', 0, { scale: 0.84 }), 0.84)
   + at(190, 210, friend('idriss', [armDown('left'), { path: `${RIGHT_SHOULDER}C26 -50 26 -46 28 -42`, hand: [29, -41] }], 'smile', 2))
   + at(248, 210, friend('leo', [{ path: `${LEFT_SHOULDER}C-26 -50 -26 -46 -28 -42`, hand: [-28, -41] }, armDown('right')], 'asleep'))
+  + at(296, 214, table(38, 26), 0.72) + at(296, 194, cake('new'), 0.62)
   + line('M258 58h8l-8 9h8M272 38h10l-10 11h10')
 
 const phoneCaught = () =>
@@ -272,6 +276,7 @@ const phoneCaught = () =>
     { path: `${LEFT_SHOULDER}C-28 -52 -36 -54 -40 -62`, hand: [-41, -65] },
     { path: `${RIGHT_SHOULDER}C36 -58 38 -76 28 -84`, hand: [27, -86], holds: phone(25, -86, true) },
   ], 'sorry', -4))
+  + at(247, 214, cake('new'), 0.56)
   // His mother, on the other end. She asks if everybody has eaten.
   + shape('paper', 'M232 40C228 16 244 6 276 6S322 16 320 42S304 74 278 74C270 74 262 73 256 71L244 98L243 65C236 59 233 51 232 40z')
   + at(276, 54, shape('red', 'M-22 -14H22C22 2 12 6 0 6S-22 2 -22 -14z') + line('M-28 -14H28M-10 -21c-4 -5 4 -8 0 -13M2 -21c-4 -5 4 -8 0 -13M14 -21c-4 -5 4 -8 0 -13'))
@@ -295,7 +300,7 @@ const seen = () =>
 export function endPanel(ending: Ending, flavour: number): string {
   switch (ending) {
     // The last page of the album: the largest.
-    case 'rentre': return panel('ending', 380, surprised(flavour))
+    case 'rentre': return panel('ending', 394, surprised(flavour))
     case 'eteint': return panel('ending', 220, inTheDark())
     case 'hasard': return panel('ending', 220, pretending())
     case 'arnaque': return panel('ending', 220, CAUGHT[flavour]())
@@ -310,14 +315,14 @@ const PLACES: Record<PlaceId, () => string> = {
   piscine: () => shape('sky', 'M-36 0V-18C-28 -24 -20 -12 -12 -18S4 -24 12 -18S28 -24 36 -18V0z') + line('M-26 -6c5 -4 9 4 14 0s9 4 14 0s9 4 14 0')
     + line('M10 -20V-38C10 -44 18 -44 18 -38M24 -20V-38C24 -44 32 -44 32 -38M10 -30H24') + disc('red', -18, -24, 8) + disc('paper', -18, -24, 3),
   supermarche: () => line('M-36 -38H-26L-16 -10H22') + shape('red', 'M-23 -32H30L22 -14H-17z') + line('M-10 -32l3 18M4 -32v18M18 -32l-4 18') + disc('ink', -10, -2, 4) + disc('ink', 18, -2, 4),
-  bibliotheque: () => shape('red', 'M-34 0V-38H-22V0z') + shape('lamp', 'M-22 0V-32H-11V0z') + shape('sky', 'M-11 0V-41H1V0z') + turned(4, 0, 18, shape('paper', 'M0 0V-36H12V0z')) + line('M-28 -30v8M-5 -33v8'),
+  bibliotheque: () => shape('red', 'M-34 0V-38H-22V0z') + shape('pale', 'M-22 0V-32H-11V0z') + shape('sky', 'M-11 0V-41H1V0z') + turned(4, 0, 18, shape('paper', 'M0 0V-36H12V0z')) + line('M-28 -30v8M-5 -33v8'),
 }
 export const placeDrawing = (id: PlaceId) => drawing('place', PLACE_BOX, PLACES[id]())
 
 const LANDMARK_BOX = [-22, -40, 44, 44] as const
 const LANDMARKS: Record<LandmarkId, () => string> = {
   // A letter box, a screen, a fountain.
-  poste: () => line('M0 0V-12') + shape('lamp', 'M-15 -10V-30C-15 -40 15 -40 15 -30V-10z') + line('M-9 -28H9') + shape('paper', 'M-8 -23H8V-14H-8zM-8 -23L0 -17L8 -23'),
+  poste: () => line('M0 0V-12') + shape('pale', 'M-15 -10V-30C-15 -40 15 -40 15 -30V-10z') + line('M-9 -28H9') + shape('paper', 'M-8 -23H8V-14H-8zM-8 -23L0 -17L8 -23'),
   cinema: () => shape('paper', 'M-19 -36H19V-10H-19z') + shape('ink', 'M-5 -30L7 -23L-5 -16z') + line('M-10 0l4 -10M10 0l-4 -10'),
   fontaine: () => line('M0 -12V-30M0 -30C-4 -38 -14 -36 -14 -24M0 -30C4 -38 14 -36 14 -24M-7 -20v3M7 -20v3') + shape('sky', 'M-20 -12H20C18 -2 12 0 0 0S-18 -2 -20 -12z'),
 }

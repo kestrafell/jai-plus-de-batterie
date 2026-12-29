@@ -172,14 +172,21 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
   const updateChecks = offerList(checks, 'check', act)
   const updateReplies = offerList(replies, 'reply', (key) => {
     // A refused reply stays in sight, with its reason.
-    if (act(key)) replyBox.open = false
+    const shown = log.children.length
+    if (!act(key)) return
+    // The messages gain the room of the list: only now is it known what fits.
+    replyBox.open = false
+    const own = log.children[shown]
+    if (own) showAnswer(own as HTMLElement)
   })
   // The one who asks: the answers take the place of the accusation.
   const asks = episode.ask?.by === who
   const trust = asks ? trustStrip(episode) : null
   const panel = asks ? answerPanel(episode, (excuse) => {
-    if (resting || !act(excuse)) return
-    restLeave()
+    if (resting) return
+    // First, so that what comes back has the whole room.
+    replyBox.open = false
+    if (act(excuse)) restLeave()
   }) : null
   /** After a refusal, the messages have the room, until the player asks for the excuses again. */
   let folded = false
@@ -223,6 +230,8 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
     asides.hidden = folded || isOver
     another.hidden = !folded || isOver
     next.hidden = !isOver
+    next.setAttribute('aria-disabled', String(resting))
+    element.classList.toggle('folded', folded || isOver)
     if (folded || isOver) panel.element.hidden = true
     else panel.update(latest, resting)
     leave.hidden ||= folded || isOver
@@ -271,6 +280,12 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
     log.scrollTop = Math.min(topOf(answer), Math.max(topOf(added[sent]), end - log.clientHeight))
     noteBottom()
   }
+  /** What was said to the player, from its first line if it is too long. Their own line may go. */
+  const showAnswer = (own: HTMLElement) => {
+    const answer = own.nextElementSibling as HTMLElement | null
+    log.scrollTop = Math.min(topOf(answer ?? own), log.scrollHeight - log.clientHeight)
+    noteBottom()
+  }
   /** What the player asked for shows from its first line. What comes on its own never moves the text being read out of view. */
   const showNew = (first: HTMLElement) => {
     // Not the rectangles: a bubble that pops is smaller at first.
@@ -279,16 +294,23 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
     if (acting && !fits) {
       log.scrollTop = start
       noteBottom()
+      // Even a few pixels from the end: the first line of a refusal must not go when the dock changes.
+      if (panel) atBottom = false
     } else if (acting || (atBottom && fits)) scrollDown()
     else noteBottom()
   }
 
   const top = topBar(episode, actions, heading, detail, who)
+  const element = h('section', { class: `screen thread ${who}${episode.ask ? ' answering' : ''}` }, top.element, ...(trust ? [trust.element] : []), log, dock)
+  const cueLog = episode.ask ? cueMore(log, element) : () => {}
   return {
-    element: h('section', { class: `screen thread ${who}${episode.ask ? ' answering' : ''}` }, top.element, ...(trust ? [trust.element] : []), log, dock),
+    element,
     dock,
     reads: [who],
     focus(from) {
+      // Whoever comes to write finds the excuses at once.
+      folded = false
+      showDock()
       if (from === notebookOf(who) || from === knownOf(who)) {
         top.notebook?.focus()
         showReturn()
@@ -318,7 +340,7 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       departures = options.filter(({ action }) => action.kind === 'leave' && action.to === who)
       showLeave()
       trust?.update(view)
-      // Only when it is read here: whoever comes back finds the excuses at once.
+      // Only when it is read here.
       if (slipped) folded = log.clientHeight > 0
       showDock()
       noLeave.hidden = departures.length > 0
@@ -333,6 +355,7 @@ export function threadScreen(episode: Episode, who: Contact, actions: GameAction
       if (first && log.clientHeight > 0) {
         showNew(first as HTMLElement)
         seen = log.children.length
+        cueLog()
       }
     },
   }

@@ -113,6 +113,13 @@ describe('the drawings', () => {
     for (const ending of ENDINGS.filter((other) => other !== 'rentre')) expect(height(endPanel('rentre', 0))).toBeGreaterThan(1.5 * height(endPanel(ending, 0)))
   })
 
+  it('show the cake each time the party starts too early, and keep yellow, the colour of the player in high contrast, off the map', () => {
+    // The five candles, which nobody has lit.
+    for (const flavour of JOKES) expect(endPanel('arnaque', flavour).match(/class="sky" d="M-?\d+(\.5)? -30V-44H/g)).toHaveLength(5)
+    const map = look.map.places!(factsOf(NIGHT)).flatMap(({ drawing, notices }) => [drawing, ...notices.map(({ sign }) => sign)])
+    expect(map.join('')).not.toMatch(/class="lamp"/)
+  })
+
   it('are made of plain lines and flat colours, hidden from screen readers', () => {
     const places = look.map.places!(factsOf(NIGHT))
     const all = [...SPEAKERS.map((who) => portrait(who)), ...JOKES.map(livingRoomScene), look.cover(),

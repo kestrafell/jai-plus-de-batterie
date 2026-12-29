@@ -146,6 +146,9 @@ function play(episode: Episode): void {
   let acting = false
   /** The last answer was refused: the night is over, but the player is still reading why. */
   let isOver = false
+  const next = EPISODES[EPISODES.indexOf(episode) + 1]
+  /** Whether this game has opened the next night. */
+  let opens = false
   let battery = view.state.battery
   /** Lines already handled, then lines already read, per thread. */
   const handled: Record<ThreadId, number> = Object.fromEntries(threadIds().map((id) => [id, 0]))
@@ -179,7 +182,10 @@ function play(episode: Episode): void {
     const mapOpened = view.map.length === 0 && next.map.length > 0
     const refused = next.clashes.length > view.clashes.length
     view = next
-    if (view.state.ending && refused && screen === episode.ask!.by) isOver = true
+    if (view.state.ending && refused && screen === episode.ask!.by) {
+      isOver = true
+      record()
+    }
     else if (view.state.ending) {
       finish()
       return
@@ -277,17 +283,20 @@ function play(episode: Episode): void {
     document.documentElement.removeAttribute('data-eco')
   }
 
+  /** Keeps the ending as soon as the night is over: the player may close the page before « La suite ». */
+  function record(): void {
+    const ending = view.state.ending!
+    const known = settings.endings[episode.id]
+    if (known.includes(ending)) return
+    opens = next !== undefined && !isOpen(next)
+    known.push(ending)
+    saveSettings(settings)
+  }
+
   function finish(): void {
     stop()
     places.end()
-    const ending = view.state.ending!
-    const next = EPISODES[EPISODES.indexOf(episode) + 1]
-    const opens = next && !isOpen(next)
-    const known = settings.endings[episode.id]
-    if (!known.includes(ending)) {
-      known.push(ending)
-      saveSettings(settings)
-    }
+    record()
     const end = endScreen(episode, view, settings, {
       onReplay: () => places.start(() => play(episode)),
       onHome: places.leave,

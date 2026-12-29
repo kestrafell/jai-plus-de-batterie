@@ -26,7 +26,7 @@ export function notebookScreen(episode: Episode, moments: Moment[], actions: Gam
   const list = h('ol', { class: 'order' })
   const none = h('p', { class: 'none' }, 'Aucune heure pour l\'instant. Ouvre les conversations.')
   const scroller = h('div', { class: 'scroller', role: 'region', tabindex: '0', 'aria-label': 'Les heures' },
-    h('p', { class: 'about' }, 'Le carnet range. Il ne sait pas si c\'est juste.'), ...lines.map(({ element }) => element))
+    h('p', { class: 'notebook-rule' }, 'Le carnet range. Il ne sait pas si c\'est juste.'), ...lines.map(({ element }) => element))
   const dock = h('div', { class: 'dock', role: 'group', 'aria-label': 'Ton ordre', tabindex: '-1' },
     fromMarkup(rings()), fromMarkup(rings()), h('h2', {}, 'Ton ordre, du premier au dernier'), h('div', { role: 'status' }, none, list))
   const element = h('section', { class: 'screen notebook' },

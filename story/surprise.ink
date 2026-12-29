@@ -29,6 +29,8 @@
 
 VAR present = "ines"
 VAR saveur = 0
+// Avec ou sans limite de temps. Sans elle, seules les blagues usent la batterie : elles coûtent le double.
+VAR limite = true
 
 VAR photo_repere = "poste"
 VAR message_repere = "cinema"
@@ -62,6 +64,7 @@ VAR parti = ""
 VAR trouves = 0
 VAR batterie_vide = false
 VAR tout_tient = false
+VAR faux_pas = 0
 // Combien d'échanges le joueur a achetés.
 VAR bavardages = 0
 
@@ -151,8 +154,7 @@ bon, et moi je fais quoi ? je reste là ou je monte ? #from:ines
 
 // Le code ajoute ensuite les faits, mot pour mot, puis un des deux morceaux qui suivent.
 === refuser
-tu me dis « {phrase_citee} » #from:ines
-et moi j'ai ça : #from:ines
+tu me dis « {phrase_citee} ». et moi j'ai ça : #from:ines
 -> DONE
 
 === premier_faux_pas
@@ -320,7 +322,7 @@ J'ai une capture de ce qu'on lui a envoyé. Envoyé pour de vrai. #from:karim
   je pars à 20 h, je rentre à vélo #from:moi
 * [À pied #cost:0 #do:answer:pied #key:pied]
   je pars à 20 h, je rentre à pied #from:moi
-* [T'as pas froid ? #cost:3 #do:reply:ines #key:froid]
+* [T'as pas froid ? #cost:{limite:3|6} #do:reply:ines #key:froid]
   T'as pas froid ? #from:moi
   { saveur:
   - 0:
@@ -331,7 +333,7 @@ J'ai une capture de ce qu'on lui a envoyé. Envoyé pour de vrai. #from:karim
   - else:
     j'ai plus de nez. sinon ça va #from:ines
   }
-* [T'as prévu quoi, ce soir ? #cost:3 #do:reply:ines #key:soiree]
+* [T'as prévu quoi, ce soir ? #cost:{limite:3|6} #do:reply:ines #key:soiree]
   T'as prévu quoi, ce soir ? #from:moi
   { saveur:
   - 0:
@@ -348,7 +350,7 @@ J'ai une capture de ce qu'on lui a envoyé. Envoyé pour de vrai. #from:karim
 - -> DONE
 
 === fil_salon
-* [Tout le monde est bien caché ? #cost:3 #do:reply:salon #key:cachette]
+* [Tout le monde est bien caché ? #cost:{limite:3|6} #do:reply:salon #key:cachette]
   Tout le monde est bien caché ? #from:moi
   { saveur:
   - 0:
@@ -361,7 +363,7 @@ J'ai une capture de ce qu'on lui a envoyé. Envoyé pour de vrai. #from:karim
     J'ai trouvé un coussin, chef. Je bouge plus. #from:leo
     C'est mon ventre. Tu peux rester. #from:idriss
   }
-* [Vous avez pensé à un cadeau ? #cost:3 #do:reply:salon #key:cadeau]
+* [Vous avez pensé à un cadeau ? #cost:{limite:3|6} #do:reply:salon #key:cadeau]
   Vous avez pensé à un cadeau ? #from:moi
   { saveur:
   - 0:
@@ -629,7 +631,7 @@ Ton écran s'éteint avant que le message parte.
 - else:
   Il est 20:00, et tu n'as pas dit à Inès de monter.
 }
-{ tout_tient: Tes trois réponses tenaient. Il manquait juste « monte ». }
+{ tout_tient: {faux_pas > 0:Tes trois réponses ont fini par tenir|Tes trois réponses tenaient}. Il manquait juste « monte ». }
 Plus de réponse. Inès s'inquiète, et elle monte avec une soupe.
 Elle allume. Sept personnes accroupies la regardent. « Surprise », dit Idriss, tout doucement.
 C'est elle qui vous a eus. Et il y a de la soupe pour huit.

@@ -164,6 +164,9 @@ test('the notebook: free, says what it does not have, keeps the choices, and say
   const notebook = page.locator('.notebook')
   const about = /Le carnet range\. Il ne sait pas si c'est juste\./g
   assert.match(await notebook.innerText(), /n'a pas encore donné d'heure/)
+  // The hours come right under the rule, not a screen lower.
+  const rule = await notebook.locator('.notebook-rule').boundingBox()
+  assert.ok(rule.height < 80, `the rule takes ${rule.height}`)
   assert.ok(await page.getByRole('img', { name: /^Réserve/ }).isVisible())
   // The time goes on, and the others write.
   await wait(page, 21)

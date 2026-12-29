@@ -35,7 +35,7 @@ export function endScreen(episode: Episode, view: View, settings: Settings, { on
     fromMarkup(episode.look.endPanel(ending, night.right, went, night.flavour)),
     epilogue,
     ...(again ? [button({ class: 'go' }, onReplay, episode.ask!.words.again)] : []),
-    ...(episode.ask ? [h('h2', {}, episode.ask.words.answers), ...answers(episode, episode.ask, view)] : []),
+    ...(episode.ask ? [h('h2', {}, view.state.questions.length > 0 ? episode.ask.words.questions : episode.ask.words.answers), ...answers(episode, episode.ask, view)] : []),
     ...(found.length > 0 ? [h('h2', {}, 'Ce qui ne collait pas'), ...contradictions(episode, view, found)] : []),
     // The story of « Rentré, sans savoir » already says it.
     ...(found.length > 0 && !isProven(view.state) && ending !== 'hasard' ? [h('p', {}, 'Une autre phrase était fausse. Elle t\'a échappé.')] : []),
