@@ -32,6 +32,7 @@ export function endScreen(episode: Episode, view: View, settings: Settings, { on
   const again = episode.ask && ending === 'arnaque'
   const element = h('div', { class: `page end ${ending}` },
     heading,
+    h('p', { class: 'result' }, episode.results[ending]),
     fromMarkup(episode.look.endPanel(ending, night.right, went, night.flavour)),
     epilogue,
     ...(again ? [button({ class: 'go' }, onReplay, episode.ask!.words.again)] : []),

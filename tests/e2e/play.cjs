@@ -171,6 +171,7 @@ test('a wrong accusation costs the same, closes that person only, and proves not
   assert.ok(await accuseButton(page).isEnabled())
   await press(page, /Aller à l'arrêt/)
   assert.equal(await ending(page), 'Rentré, sans savoir')
+  assert.equal(await page.locator('h1 + p').textContent(), 'À moitié réussi\u00a0: bon choix, mais sans preuve.')
   assert.doesNotMatch(await text(page), /mentait|ne collait pas/)
 })
 

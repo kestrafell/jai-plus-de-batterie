@@ -240,5 +240,7 @@ export interface Episode {
   story: Record<string, unknown>
   /** The title of each ending. */
   endings: Record<Ending, string>
+  /** Under the title: won, half won or lost, and why. */
+  results: Record<Ending, string>
   look: Look
 }

@@ -88,5 +88,12 @@ export const festival: Episode = {
     hasard: 'Rentré, sans savoir',
     vu: 'Vu',
   },
+  results: {
+    rentre: 'Réussi : bon choix, et tu as trouvé tout ce qui était faux.',
+    eteint: 'Réussi : tu as trouvé tout ce qui était faux. Ta batterie a lâché en route.',
+    hasard: 'À moitié réussi : bon choix, mais il te manque une preuve.',
+    arnaque: 'Raté : tu as suivi la mauvaise personne.',
+    vu: 'Raté : plus de batterie, ou plus de temps.',
+  },
   look,
 }

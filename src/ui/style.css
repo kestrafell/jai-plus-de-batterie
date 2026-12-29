@@ -317,6 +317,8 @@ legend { padding: 0; font-size: 1.75rem; }
 .setting small { display: block; font-size: 1.0625rem; }
 
 .end h1 { font-size: min(3.5rem, 15vw); padding-top: 0.75rem; }
+/* Close to the title it explains. */
+.result { font-size: 1.375rem; line-height: 1.15; margin-bottom: 0.25rem; }
 .end h2 { font-size: 1.75rem; margin-top: 0.75rem; }
 /* The phrase and the fact face to face, one above the other when the page is narrow. */
 .clash { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start; }

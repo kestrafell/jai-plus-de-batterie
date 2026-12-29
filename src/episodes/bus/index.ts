@@ -82,6 +82,13 @@ export const bus: Episode = {
     hasard: 'Rentré, sans savoir',
     vu: 'Vu',
   },
+  results: {
+    rentre: 'Réussi : bon choix, et tu as démasqué qui mentait.',
+    eteint: 'Réussi : tu as démasqué qui mentait. Ta batterie a lâché en route.',
+    hasard: 'À moitié réussi : bon choix, mais sans preuve.',
+    arnaque: 'Raté : tu as suivi la mauvaise personne.',
+    vu: 'Raté : plus de batterie, ou plus de temps.',
+  },
   look: {
     cover,
     scene: streetScene,

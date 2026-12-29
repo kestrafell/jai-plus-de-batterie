@@ -110,5 +110,12 @@ export const surprise: Episode = {
     arnaque: 'Trop tôt',
     vu: 'Vu',
   },
+  results: {
+    rentre: 'Réussi : tes trois excuses ont tenu du premier coup.',
+    eteint: 'Réussi : tes trois excuses ont tenu. Ta batterie, non.',
+    hasard: 'À moitié réussi : une de tes excuses n\'a pas tenu.',
+    arnaque: 'Raté : deux de tes excuses n\'ont pas tenu.',
+    vu: 'Raté : Inès n\'a jamais reçu ton « monte ».',
+  },
   look,
 }

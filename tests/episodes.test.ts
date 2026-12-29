@@ -115,3 +115,12 @@ describe.each(EPISODES.map((episode) => [episode.title, episode] as const))('the
     expect(sold.sort()).toEqual(ids(sources).sort())
   })
 })
+
+it('every ending says whether the night is won', () => {
+  const verdicts = { rentre: 'Réussi : ', eteint: 'Réussi : ', hasard: 'À moitié réussi : ', arnaque: 'Raté : ', vu: 'Raté : ' }
+  for (const { id, results } of EPISODES) {
+    for (const [ending, verdict] of Object.entries(verdicts)) {
+      expect(results[ending as keyof typeof verdicts].startsWith(verdict), `${id} ${ending}`).toBe(true)
+    }
+  }
+})

@@ -96,5 +96,12 @@ export const coloc: Episode = {
     hasard: 'Rentré, sans savoir',
     vu: 'Vu',
   },
+  results: {
+    rentre: 'Réussi : la clé est là, et tu sais quel téléphone se trompait.',
+    eteint: 'Réussi : tu sais quel téléphone se trompait. Le tien a lâché en route.',
+    hasard: 'À moitié réussi : la clé est là, mais tu ne sais pas quel téléphone se trompait.',
+    arnaque: 'Raté : la clé n\'était pas là.',
+    vu: 'Raté : plus de batterie, ou plus de temps.',
+  },
   look,
 }
