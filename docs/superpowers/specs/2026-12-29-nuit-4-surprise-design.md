@@ -53,7 +53,7 @@ Pour chaque question, deux excuses sont fausses. Chacune est contredite, et jama
 
 Un lieu se démontre en deux temps : quelqu'un surveille la poste, et la porte de la piscine est en face de la poste. Ni la photo, ni la capture, ni le plan ne disent rien du lieu à eux seuls. Zoé ment pour aider, mais Inès la croit.
 
-Pour le bruit et le retour, la bonne ligne du plan dépend de ta première réponse. C'est le croisement de la nuit. Le plan donne des heures et des jours, au joueur d'en tirer ce qu'il faut : « Enfants : tous dehors à 18 h », alors que le vocal est de 19:31. L'excuse permise a la même annonce, avec une autre heure ou un autre jour, et elle est tirée à pile ou face parmi les deux autres. Trouver le mot ne suffit donc pas. Une excuse que la ligne ne nomme pas n'est pas écartée : le plan « ne signale pas tout ».
+Pour le bruit et le retour, la bonne ligne du plan dépend de ta première réponse. C'est le croisement de la nuit. Le plan donne des heures et des jours, au joueur d'en tirer ce qu'il faut : « Enfants : tous partis à 18 h », alors que le vocal est de 19:31. L'excuse permise a la même annonce, avec une autre heure ou un autre jour, et elle est tirée à pile ou face parmi les deux autres. Trouver le mot ne suffit donc pas. Une excuse que la ligne ne nomme pas n'est pas écartée : « ce qui n'y est pas n'est pas interdit ».
 
 ### Le piège
 
@@ -83,9 +83,9 @@ Ne pas répondre reste possible, mais la batterie baisse. Si elle se vide avant 
 
 - **Photo d'Inès, 19:38 :** un banc devant la poste. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais ».
 - **Capture de Karim :** À 19:38, Zoé a écrit à Inès qu'elle attend devant le cinéma depuis 19 h, et qu'elle n'a vu personne de connu. Malo lui a écrit que ta carte de bus est chez lui jusqu'à lundi.
-- **Vocal de 19:31 :** Karim demande où est sa veste. Le bruit de derrière lui répond : « T'es assis dessus. »
+- **Vocal de 19:31 :** Karim demande où est sa veste. Derrière lui, tout le monde répond en même temps : « T'es assis dessus. »
 - **Plan, les portes :** la piscine est en face de la poste, le supermarché en face du cinéma, la bibliothèque en face de la fontaine.
-- **Plan, le reste de la ligne bibliothèque :** « Enfants : tous dehors à 18 h. Chorales : le vendredi, jamais un autre jour. » « Bus : un seul arrêt, dernier à 23:20. Vélos : garage obligatoire, fermé dès 19:35. »
+- **Plan, le reste de la ligne bibliothèque :** « Enfants : tous partis à 18 h. On ne chante que le vendredi. » « Un seul arrêt de bus, dernier passage à 23:20. Vélos au garage, obligatoire. Il ferme à 19:35. »
 - **Salon :** Jeanne : « J'ai écrit à Inès que la bibliothèque refusait de te revoir. Vérification faite, c'est parti chez ma dentiste. »
 
 **Ce qu'on en tire**
@@ -107,7 +107,7 @@ Avec la ligne de la piscine ou du supermarché, le plan aurait pu écarter autre
 | Aucun faux pas | **Surprise !** Inès ouvre la porte. Pour une fois, elle n'a rien vu venir |
 | Aucun faux pas, téléphone éteint en envoyant | **Surprise, dans le noir.** Elle entre sans lumière et souffle les bougies par erreur |
 | Un faux pas | **Elle a fait semblant.** Elle joue l'étonnée, plutôt bien. Karim l'avait invitée |
-| Deux faux pas | **Trop tôt.** Elle ouvre sur Malo dans un carton et Jeanne qui répète le discours |
+| Deux faux pas | **Trop tôt.** Elle ouvre sur ce qui se passait dans le salon : Malo et son carton, la main que tient Idriss, ou Karim au téléphone avec sa mère |
 | Batterie vide | **Vu.** Elle s'inquiète et arrive avec une soupe. C'est elle qui te surprend |
 
 La fin montre les trois questions, l'excuse qui tenait et ce qui écartait chaque faux pas. Sans faux pas, elle révèle aussi ce qu'Inès pensait de tes réponses.

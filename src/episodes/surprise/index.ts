@@ -61,9 +61,9 @@ export const surprise: Episode = {
     against,
   },
   prices: { confront: 0, ecoExit: 4 },
-  batteries: { timed: 100, untimed: 58 },
-  // 19:40 to 20:00, in seven and a half minutes.
-  clock: { start: 19 * 60 + 40, minutes: 20, seconds: 450 },
+  batteries: { timed: 100, untimed: 55 },
+  // 19:40 to 20:00, in a little under eight minutes: half a minute more than the other nights, for all there is to read.
+  clock: { start: 19 * 60 + 40, minutes: 20, seconds: 470 },
   arrivals: [
     { knot: 'ines_0', thread: 'ines', seconds: 0, actions: 0 },
     { knot: 'salon_0', thread: 'salon', seconds: 0, actions: 0 },
@@ -74,7 +74,7 @@ export const surprise: Episode = {
     { knot: 'salon_3', thread: 'salon', seconds: 210, actions: 4 },
     { knot: 'salon_4', thread: 'salon', seconds: 270, actions: 5 },
     { knot: 'ines_2', thread: 'ines', seconds: 330, actions: 6 },
-    { knot: 'dernier_appel', thread: 'salon', seconds: 405 },
+    { knot: 'dernier_appel', thread: 'salon', seconds: 425 },
   ],
   allNights,
   drawNight,

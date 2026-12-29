@@ -1,5 +1,5 @@
 import type { Arrival, Contact, Episode, ExcuseId, Night, PointId, Source, SourceInfo, ThreadId } from '../episodes/types'
-import { ACTIONS, Story, type Line, type Option } from '../story/story'
+import { ACTIONS, Story, standing, type Line, type Option } from '../story/story'
 import { clockTime } from './clock'
 import * as rules from './rules'
 import type { Fact, GameState, Phrase } from './rules'
@@ -57,6 +57,8 @@ export class Session {
   /** Notifications received, whose content can be bought. */
   private readonly notified = new Set<string>()
   private actions = 0
+  /** Replies bought. */
+  private talks = 0
   private paused = false
   private readonly listeners = new Set<(view: View) => void>()
 
@@ -108,7 +110,7 @@ export class Session {
         const { thread: destination, brings } = this.source(action.id)
         this.state = rules.check(this.episode, this.state, action.id, cost)
         this.deliver(({ knot }) => knot === brings)
-        for (const { fact, text } of lines) if (fact) this.facts.push({ id: fact, source: action.id, text })
+        for (const line of lines) if (line.fact) this.facts.push({ id: line.fact, source: action.id, text: standing(line) })
         if (destination) this.write(destination, lines)
         else this.map = lines
         break
@@ -118,6 +120,7 @@ export class Session {
         this.write(this.episode.arrivals.find((arrival) => arrival.knot === action.id)!.thread, lines)
         break
       case 'reply':
+        this.talks++
         this.state = rules.spend(this.state, cost)
         this.write(action.to, lines)
         break
@@ -247,8 +250,9 @@ export class Session {
   }
 
   private finish(walk: Line[] = []): void {
-    const { ending, went, proven, answers, slips } = this.state
+    const { ending, went, proven, battery, questions, answers, slips } = this.state
     this.story.conclude(went, proven.length)
+    if (this.episode.ask) this.story.explain(battery === 0, questions.length === 0, this.talks)
     const stopped = walk.length > 0 && ending === 'vu'
     const knots = [...(stopped ? ['ecran_eteint'] : []), `fin_${ending}`]
     // Nobody asks anything in the other nights: no answers there.

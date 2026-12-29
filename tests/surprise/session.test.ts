@@ -41,7 +41,7 @@ describe('the questions of Inès', () => {
     expect(session.view().state.battery).toBe(battery)
   })
 
-  it('send back the phrase and the fact when it does not, word for word as its source says it', () => {
+  it('send back the phrase and the fact when it does not, word for word as its source says it, with the place', () => {
     const session = start(true)
     session.act('plan')
     const { state: { battery }, map } = session.view()
@@ -50,7 +50,9 @@ describe('the questions of Inès', () => {
     const { state, threads, clashes, facts } = session.view()
     expect(state).toMatchObject({ slips: ['enfants'], questions: ['bruit', 'retour'], battery: battery - surprise.ask!.price, ending: null })
     expect(answers(session)).toEqual(['tele', 'chorale'])
-    const fact = map.find((line) => line.fact === 'plan_bibliotheque_bruit')!.text
+    // On the map, the place is only named above.
+    const fact = `Bibliothèque. ${map.find((line) => line.fact === 'plan_bibliotheque_bruit')!.text}`
+    expect(facts.find(({ id }) => id === 'plan_bibliotheque_bruit')!.text).toBe(fact)
     expect(clashes).toEqual([{ excuse: 'enfants', said: 'c\'est un groupe d\'enfants', facts: [fact], why: expect.stringContaining('19:31') }])
     const last = threads.ines.slice(-6).map(({ text }) => text)
     expect(last).toEqual(['c\'est un groupe d\'enfants', 'tu me dis « c\'est un groupe d\'enfants »', 'et moi j\'ai ça :', fact, 'ça ne colle pas', expect.stringContaining('une chance')])
@@ -93,7 +95,7 @@ describe('the questions of Inès', () => {
 
   it('come in a group where each message says from whom it is', () => {
     const session = start(true)
-    wait(session, 410)
+    wait(session, 430)
     const members = surprise.contacts.find(({ id }) => id === 'salon')!.members!.map(({ id }) => id)
     const writers = new Set(session.view().threads.salon.map(({ from }) => from))
     expect([...writers].sort()).toEqual([...members].sort())
@@ -113,7 +115,7 @@ describe('the ends of the surprise', () => {
     expect(all(start(), ...HOLD, 'monter')).toMatchObject({ ending: 'rentre', told: expect.stringContaining('à 20 h') })
     const session = start(true)
     all(session, ...SOURCES, ...HOLD)
-    expect(all(low(session, 3), 'monter')).toMatchObject({ ending: 'eteint', told: expect.stringContaining('bougies par erreur') })
+    expect(all(low(session, 3), 'monter')).toMatchObject({ ending: 'eteint', told: expect.stringContaining('souffle par erreur') })
   })
 
   it('no slip but too much small talk: in the dark, with or without a time limit', () => {
@@ -124,7 +126,7 @@ describe('the ends of the surprise', () => {
     expect(all(untimed, 'monter')).toMatchObject({ ending: 'eteint' })
     const timed = start(true)
     all(timed, ...SOURCES, ...talk, ...HOLD)
-    wait(timed, 410)
+    wait(timed, 450)
     expect(all(timed, 'monter')).toMatchObject({ ending: 'eteint' })
     // A slip on top of it, and she comes with soup.
     const slipped = start()
@@ -171,10 +173,44 @@ describe('the ends of the surprise', () => {
     expect(all(low(other, 2), 'supermarche')).toMatchObject({ ending: 'arnaque' })
   })
 
-  it('silence: she worries, at 20:00', () => {
+  const toldOf = (session: Session) => session.view().epilogue.map(({ text }) => text).join(' ')
+
+  it('silence: she worries, at 20:00, and the end says so', () => {
     const session = start(true)
-    wait(session, 451)
+    wait(session, 471)
     expect(session.view()).toMatchObject({ clock: '20:00', state: { ending: 'vu' } })
+    expect(toldOf(session)).toMatch(/20:00.*Inès de monter/)
+    expect(toldOf(session)).not.toMatch(/écran|blagues|trois réponses/)
+    const held = start(true)
+    all(held, 'froid', ...HOLD)
+    wait(held, 471)
+    expect(toldOf(held)).toMatch(/20:00.*Tes trois réponses tenaient/)
+    expect(toldOf(held)).not.toMatch(/écran|blagues/)
+  })
+
+  it('an empty battery says so too, blames the small talk only when some was bought, and names the screen once', () => {
+    const bought = start()
+    expect(all(bought, ...SOURCES, 'froid', 'soiree', 'cachette', 'cadeau', 'piscine').ending).toBe('vu')
+    expect(toldOf(bought)).toMatch(/écran s'éteint.*blagues, ça consomme/)
+    expect(toldOf(bought)).not.toMatch(/20:00|trois réponses/)
+    const quiet = start(true)
+    all(quiet, ...SOURCES)
+    expect(all(low(quiet, 10), 'piscine').ending).toBe('vu')
+    expect(toldOf(quiet)).toMatch(/écran s'éteint/)
+    expect(toldOf(quiet)).not.toMatch(/blagues|20:00/)
+    const leaving = start(true)
+    all(leaving, ...SOURCES, 'piscine', ...HOLD)
+    expect(all(low(leaving, 3), 'monter').ending).toBe('vu')
+    expect(toldOf(leaving).match(/écran s'éteint/g)).toHaveLength(1)
+    expect(toldOf(leaving)).toMatch(/Tes trois réponses tenaient/)
+  })
+
+  it('the pigeon is only for who met it', () => {
+    const quick = start(true)
+    expect(all(quick, ...HOLD, 'monter').told).not.toContain('pigeon')
+    const slow = start(true)
+    wait(slow, 200)
+    expect(all(slow, ...HOLD, 'monter').told).toContain('pigeon')
   })
 })
 

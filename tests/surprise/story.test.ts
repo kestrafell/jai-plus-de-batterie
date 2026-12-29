@@ -16,8 +16,10 @@ const permittedBy = (fact: string, excuse: ExcuseId) => (/^plan_\w+_(bruit|retou
 const textOf = (fact: string, excuse: ExcuseId, allowed = permittedBy(fact, excuse)[0]) =>
   new Story(surprise, withValues({ [fact]: excuse, ...(allowed ? { [fact.replace('plan', 'permis')]: allowed } : {}) })).factText(surprise.facts[fact].source, fact)
 
+const PLACE_NAMES: Record<ExcuseId, string> = { piscine: 'Piscine', supermarche: 'Supermarché', bibliotheque: 'Bibliothèque' }
+
 const INK = readFileSync(new URL('../../story/surprise.ink', import.meta.url), 'utf8')
-const KNOTS = new Map([...INK.matchAll(/^=== (?:function )?(\w+)(?:\(\))?\n(.*?)(?=^===|(?![^]))/gms)].map(([, knot, body]) => [knot, body.replace(/^\/\/.*$/gm, '')]))
+const KNOTS = new Map([...INK.matchAll(/^=== (?:function )?(\w+)(?:\([^)]*\))?\n(.*?)(?=^===|(?![^]))/gms)].map(([, knot, body]) => [knot, body.replace(/^\/\/.*$/gm, '')]))
 /** Which knots depend on these variables. The end only has their names between quotes. */
 const reading = (names: RegExp) => [...KNOTS].filter(([, body]) => names.test(body.replace(/"\w+"/g, ''))).map(([knot]) => knot).sort()
 
@@ -56,16 +58,16 @@ describe('the facts', () => {
   const MUST: Record<string, Record<string, RegExp>> = {
     photo_repere: LANDMARK_WORDS,
     message_repere: LANDMARK_WORDS,
-    vocal_bruit: { tele: /19:31.*lui répond/, enfants: /19:31.*que des voix graves/, chorale: /19:31.*propose de chanter\. Tout le monde dit non/ },
-    message_retour: { bus: /à propos de toi : « sa carte de bus est chez moi.*sans carte, plus personne monte/, velo: /à propos de toi : « son vélo est chez moi.*plus un à louer.*personne prête le sien/, pied: /à propos de toi : « c'est une entorse.*marcher non/ },
+    vocal_bruit: { tele: /19:31.*Karim demande.*tout le monde répond en même temps/, enfants: /19:31.*que des voix graves/, chorale: /19:31.*« Qui sait chanter, ici \? » Réponse générale : « Personne\. »/ },
+    message_retour: { bus: /à propos de toi : « sa carte de bus est chez moi.*sans carte tu montes pas/, velo: /à propos de toi : « son vélo est chez moi.*plus un à louer.*personne prête le sien/, pied: /à propos de toi : « c'est une entorse.*marcher non/ },
     porte: LANDMARK_WORDS,
-    bruit: { tele: /Télé : une seule, éteinte dès 19 h\./, enfants: /Enfants : tous dehors à 18 h\./, chorale: /Chorales : le mardi, jamais un autre jour\./ },
-    retour: { bus: /Bus : un seul arrêt, dernier à 19:20\./, velo: /Vélos : garage obligatoire, fermé dès 19:35\./, pied: /À pied : passerelle obligatoire, fermée dès 19:35\./ },
+    bruit: { tele: /L'unique télé s'éteint à 19 h\./, enfants: /Enfants : tous partis à 18 h\./, chorale: /On ne chante que le mardi\./ },
+    retour: { bus: /Un seul arrêt de bus, dernier passage à 19:20\./, velo: /Vélos au garage, obligatoire\. Il ferme à 19:35\./, pied: /À pied, c'est la passerelle ou rien\. Elle ferme à 19:35\./ },
   }
   /** The same notice when the map allows it: open at 19:31 for a noise, well after 20:00 for a departure, on a Friday. */
   const ALLOWS: Record<ExcuseId, RegExp> = {
-    tele: /Télé : une seule, éteinte dès 21 h\./, enfants: /Enfants : tous dehors à 20 h\./, chorale: /Chorales : le vendredi, jamais un autre jour\./,
-    bus: /Bus : un seul arrêt, dernier à 23:20\./, velo: /Vélos : garage obligatoire, fermé dès 23:35\./, pied: /À pied : passerelle obligatoire, fermée dès 23:35\./,
+    tele: /L'unique télé s'éteint à 21 h\./, enfants: /Enfants : tous partis à 20 h\./, chorale: /On ne chante que le vendredi\./,
+    bus: /Un seul arrêt de bus, dernier passage à 23:20\./, velo: /Vélos au garage, obligatoire\. Il ferme à 23:35\./, pied: /À pied, c'est la passerelle ou rien\. Elle ferme à 23:35\./,
   }
 
   it.each(FACTS)('of %s say what the rules say they do, and nothing of the others', (fact) => {
@@ -89,9 +91,9 @@ describe('the facts', () => {
       expect(inOrder, text).toEqual([...inOrder].sort((a, b) => a - b))
       // The third one may well be there.
       expect(text).not.toMatch(/seulement|uniquement|rien d'autre/)
-      expect(text.length, text).toBeLessThanOrEqual(110)
+      expect(text.length, text).toBeLessThanOrEqual(120)
     }
-    expect(new Story(surprise, NIGHT).play('check_plan')[0].text).toMatch(/ne signale pas tout/)
+    expect(new Story(surprise, NIGHT).play('check_plan')[0].text).toMatch(/Ce qui n'y est pas n'est pas interdit/)
   })
 
   it('of a watcher leave no way past: since 19:00, everybody, nobody known', () => {
@@ -173,7 +175,7 @@ describe('the small talk', () => {
 
   it('can be bought twice from Inès and twice in the room, at one small price', () => {
     const story = storyOf(0)
-    for (const thread of ['ines', 'salon']) expect(bought(story, thread).map(({ cost }) => cost)).toEqual([4, 4])
+    for (const thread of ['ines', 'salon']) expect(bought(story, thread).map(({ cost }) => cost)).toEqual([3, 3])
   })
 
   it('and every message that comes by itself say nothing of any excuse, and change with each set of jokes', () => {
@@ -205,17 +207,48 @@ describe('the small talk', () => {
   })
 })
 
-it('the end has a reason of its own for each way to be wrong, and a word of Inès for each excuse', () => {
+describe('the end', () => {
   const story = new Story(surprise, NIGHT)
-  const ways = [
-    ...['photo_repere', 'message_repere'].map((fact) => ['piscine', fact]),
-    ...['vocal_bruit', 'plan_piscine_bruit'].flatMap((fact) => EXCUSES.bruit.map((excuse) => [excuse, fact])),
-    ...['message_retour', 'plan_piscine_retour'].flatMap((fact) => EXCUSES.retour.map((excuse) => [excuse, fact])),
+  /** Words that only fit this fact against this excuse. */
+  const REASONS: [fact: string, excuse: ExcuseId, words: RegExp][] = [
+    ['photo_repere', 'piscine', /19:15.*devant Inès/], ['message_repere', 'piscine', /19:15.*devant Zoé.*Inès la croit/],
+    ['vocal_bruit', 'tele', /télé.*répond/], ['vocal_bruit', 'enfants', /enfant.*voix/], ['vocal_bruit', 'chorale', /chorale.*sait chanter/],
+    ['plan_piscine_bruit', 'tele', /19:31.*télé.*éteinte/], ['plan_piscine_bruit', 'enfants', /19:31.*enfants.*partis/], ['plan_piscine_bruit', 'chorale', /vendredi/],
+    ['message_retour', 'bus', /carte.*bus/], ['message_retour', 'velo', /vélo.*chez Malo/], ['message_retour', 'pied', /docteur/],
+    ['plan_piscine_retour', 'bus', /20 h.*bus/], ['plan_piscine_retour', 'velo', /20 h.*vélo.*enfermé/], ['plan_piscine_retour', 'pied', /20 h.*passerelle/],
   ]
-  const reasons = ways.map(([excuse, fact]) => story.why(excuse, fact))
-  expect(new Set(reasons).size).toBe(14)
-  expect(reasons).not.toContain('')
-  const opinions = Object.values(EXCUSES).flat().map((excuse) => story.play(`avis_${excuse}`))
-  expect(new Set(opinions.map(([{ text }]) => text)).size).toBe(9)
-  expect(opinions.every((lines) => lines.length === 1 && lines[0].from === 'ines')).toBe(true)
+
+  it.each(REASONS)('says why %s refuses %s, and gives no other reason', (fact, excuse, words) => {
+    expect(REASONS.filter(([otherFact, other]) => words.test(story.why(other, otherFact))).map(([otherFact, other]) => `${otherFact} ${other}`)).toEqual([`${fact} ${excuse}`])
+  })
+
+  it('has a word of Inès for each excuse, about this one', () => {
+    const WORDS: Record<ExcuseId, RegExp> = { piscine: /piscine/, supermarche: /supermarché/, bibliotheque: /bibliothèque/, tele: /télé/,
+      enfants: /enfants/, chorale: /chorale/, bus: /\bbus\b/, velo: /vélo/, pied: /à pied/ }
+    for (const excuse of Object.values(EXCUSES).flat()) {
+      const lines = story.play(`avis_${excuse}`)
+      expect(lines).toHaveLength(1)
+      expect(lines[0].from).toBe('ines')
+      expect(Object.keys(WORDS).filter((other) => WORDS[other].test(lines[0].text)), lines[0].text).toEqual([excuse])
+    }
+  })
+
+  it('« Trop tôt » shows what this game joked about', () => {
+    const told = [0, 1, 2].map((flavour) => new Story(surprise, { ...NIGHT, flavour }).play('fin_arnaque').map(({ text }) => text).join(' '))
+    for (const [flavour, words] of [/carton.*Jeanne/, /Idriss tient une main/, /Karim est au téléphone.*maman/].entries()) {
+      expect(told.map((text) => words.test(text))).toEqual([0, 1, 2].map((other) => other === flavour))
+      expect(told[flavour]).toMatch(/On la refait/)
+    }
+  })
+})
+
+it('a line of the map names its place once it is alone, and only then', () => {
+  const story = new Story(surprise, NIGHT)
+  const lines = story.play('check_plan').filter(({ fact }) => fact)
+  for (const line of lines) {
+    const place = line.fact!.split('_')[1]
+    const isDoor = line.fact!.endsWith('_porte')
+    expect(Object.values(PLACE_NAMES).filter((name) => line.text.includes(name))).toEqual(isDoor ? [PLACE_NAMES[place]] : [])
+    expect(story.factText('plan', line.fact!)).toBe(isDoor ? line.text : `${PLACE_NAMES[place]}. ${line.text}`)
+  }
 })

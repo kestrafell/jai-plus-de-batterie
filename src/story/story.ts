@@ -27,7 +27,12 @@ export interface Line {
   phrase?: PointId
   /** This line is a fact, with this id. */
   fact?: string
+  /** What this fact is about, when only the lines around it say so. */
+  alone?: string
 }
+
+/** The words of a fact away from the lines around it. */
+export const standing = ({ alone, text }: Line): string => (alone ? `${alone}. ${text}` : text)
 
 /** What can be done outside the answers to a contact: the sources, the notices, the departures. */
 export const ACTIONS = 'actions'
@@ -87,17 +92,24 @@ export class Story {
     return this.play('pourquoi').map(({ text }) => text).join(' ')
   }
 
-  /** The words of a fact, exactly as its source gives them, whether the player opened it or not. */
+  /** The words of a fact as its source gives them, able to stand alone, whether the player opened it or not. */
   factText(source: Source, id: string): string {
     const line = this.play(`check_${source}`).find(({ fact }) => fact === id)
     if (!line) throw new Error(`No fact "${id}" in source "${source}"`)
-    return line.text
+    return standing(line)
   }
 
   /** Before the knots of the end: where the player went, if they left, and how many lies they found. */
   conclude(went: Contact | null, found: number): void {
     this.ink.variablesState.$('parti', went ?? '')
     this.ink.variablesState.$('trouves', found)
+  }
+
+  /** For a night of questions, before the knots of the end too: why it ends. */
+  explain(isDead: boolean, allHeld: boolean, talks: number): void {
+    this.ink.variablesState.$('batterie_vide', isDead)
+    this.ink.variablesState.$('tout_tient', allHeld)
+    this.ink.variablesState.$('bavardages', talks)
   }
 
   /** Every option not used yet in this thread. */
@@ -148,12 +160,14 @@ export class Story {
       const caption = tags.get('caption')
       const phrase = tags.get('phrase')
       const fact = tags.get('fact')
+      const alone = tags.get('alone')
       lines.push({
         from: tags.get('from') ?? 'recit',
         text,
         ...(caption ? { caption } : {}),
         ...(phrase ? { phrase } : {}),
         ...(fact ? { fact } : {}),
+        ...(alone ? { alone } : {}),
       })
     }
     return lines
