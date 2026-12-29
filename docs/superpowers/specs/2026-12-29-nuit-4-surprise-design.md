@@ -1,6 +1,6 @@
 # Nuit 4, La surprise : document de conception
 
-29 décembre 2026. Statut : à valider par l'auteur. Rien n'est construit.
+29 décembre 2026. Statut : validé par l'auteur le 29 décembre 2026.
 `2026-12-28-trois-nuits-design.md` et `2026-12-28-nuit-1-confronter-design.md` font référence pour tout ce qui n'est pas dit ici.
 
 ## 1. Intention
