@@ -33,36 +33,40 @@ C'est aussi la nuit des retrouvailles : Léo, Zoé, Karim, Malo, Jeanne et Idris
 | Question d'Inès | Les excuses |
 |---|---|
 | « t'es où ? » | à la piscine, au supermarché, à la bibliothèque |
-| « c'est quoi ce bruit derrière toi ? » | la télé, des travaux, un groupe d'enfants |
+| « c'est quoi ce bruit derrière toi ? » | la télé, un groupe d'enfants, une chorale |
 | « tu rentres comment ? » | en bus, à vélo, à pied |
 
 Le bruit vient de Karim, qui s'est assis sur ton téléphone et a envoyé un vocal.
 
-La deuxième et la troisième question arrivent quand tu as répondu à la précédente. Tes excuses se suivent : si tu es à la bibliothèque, le bruit et le retour doivent aller avec la bibliothèque.
+La deuxième et la troisième question arrivent quand tu as répondu à la précédente. Tu viens d'arriver là où tu dis être, et tu en pars à 20 h. Tes excuses se suivent : si tu es à la bibliothèque, le bruit et le retour doivent aller avec la bibliothèque.
 
 ### Quatre vérifications
 
-Pour chaque question, deux excuses sont fausses. Chacune est contredite par un fait, et les deux faits ne sont jamais au même endroit.
+Pour chaque question, deux excuses sont fausses. Chacune est contredite, et jamais au même endroit que l'autre.
 
-| Vérification | Ce qu'elle écarte |
+| Vérification | Ce qu'elle apprend |
 |---|---|
-| **La photo d'Inès**, prise ce soir devant une porte fermée | un lieu |
-| **La capture de Karim**, ce que les autres ont vraiment envoyé à Inès | un lieu et un moyen de rentrer |
-| **Le vocal**, réécouté comme Inès l'entend | un bruit |
-| **Le plan du quartier**, qu'Inès a aussi | un bruit et un moyen de rentrer, **différents selon le lieu** |
+| **La photo d'Inès** | devant quoi elle est assise depuis 19 h : la poste, le cinéma ou la fontaine. Elle n'a vu passer personne de connu |
+| **La capture de Karim**, ce que les autres ont vraiment envoyé à Inès | devant quoi Zoé dit attendre depuis 19 h, sans avoir vu personne. Et un moyen de rentrer écarté |
+| **Le vocal**, réécouté comme Inès l'entend | un bruit écarté |
+| **Le plan du quartier**, qu'Inès a aussi | ce qu'on voit de la seule porte de chaque lieu. Et, **pour chaque lieu**, un bruit et un moyen de rentrer écartés |
 
-Le plan ne sert donc que si tu sais où tu es censé être. C'est le croisement de la nuit : la bonne ligne du plan dépend de ta première réponse.
+Un lieu se démontre en deux temps : quelqu'un surveille la poste, et la porte de la piscine est en face de la poste. Ni la photo, ni la capture, ni le plan ne disent rien du lieu à eux seuls. Zoé ment pour aider, mais Inès la croit.
+
+Pour le bruit et le retour, la bonne ligne du plan dépend de ta première réponse. C'est le croisement de la nuit. Le plan donne des heures et des jours, au joueur d'en tirer ce qu'il faut : « groupes d'enfants jusqu'à 18 h », alors que le vocal est de 19:31.
 
 ### Le piège
 
-Dans le salon, on lit aussi des phrases jamais envoyées : « j'ai failli lui dire que t'étais à la piscine ». Inès ne les connaît pas, donc elles n'écartent rien. Seule la capture dit ce qui est parti. C'est le détail bizarre de cette nuit.
+Dans le salon, on lit aussi une phrase qu'Inès n'a jamais reçue : commencée puis abandonnée, partie chez la mauvaise personne, ou effacée. Inès ne la connaît pas, donc elle n'écarte rien. Seule la capture dit ce qui est parti. C'est le détail bizarre de cette nuit.
 
 ### Quand une excuse ne tient pas
 
-Inès fait ce que tu as fait pendant trois nuits. Elle t'envoie ta phrase et le fait :
+Inès fait ce que tu as fait pendant trois nuits. Elle t'envoie ta phrase et ce qui la contredit. Pour un lieu, elle donne les deux morceaux :
 
-> **Inès :** tu me dis « je suis à la piscine »
-> **Inès :** et moi j'ai ça. *(sa photo : la piscine, rideau baissé)*
+> **Inès :** tu me dis « je viens d'arriver à la piscine »
+> **Inès :** et moi j'ai ça :
+> *Sa photo : un banc devant la poste, depuis 19 h. Personne de connu.*
+> *Le plan : piscine, une seule porte, juste en face de la poste.*
 > **Inès :** ça ne colle pas
 
 L'excuse est barrée. Il t'en reste deux pour la même question, et Inès doute. Un deuxième faux pas, sur n'importe quelle question, et elle monte.
@@ -77,23 +81,24 @@ Ne pas répondre reste possible, mais la batterie baisse. Si elle se vide avant 
 
 **Ce qu'on trouve**
 
-- **Photo d'Inès :** la piscine, rideau baissé. « Fermée ce soir. Fuite. » Sa légende : « même l'eau est partie ».
-- **Capture de Karim :** Zoé a écrit à Inès « on fait les courses demain, tous ensemble, même les flemmards ». Malo lui a écrit que tu boycottais le bus depuis mardi.
-- **Vocal :** une voix demande où sont les bougies. Le bruit de derrière lui répond.
-- **Plan, ligne bibliothèque :** « Pas de groupes d'enfants après 18 h. Quai fermé aux vélos. »
-- **Salon :** Léo : « J'ai failli lui dire que la bibliothèque voulait plus te voir. »
+- **Photo d'Inès :** un banc devant la poste. « j'y suis depuis 19 h, je regarde passer tout le monde. personne que je connais ».
+- **Capture de Karim :** Zoé a écrit à Inès qu'elle attend devant le cinéma depuis 19 h, et qu'elle n'a vu personne de connu. Malo lui a écrit que ta carte de bus est chez lui jusqu'à lundi.
+- **Vocal de 19:31 :** Karim demande où est sa veste. Le bruit de derrière lui répond : « T'es assis dessus. »
+- **Plan, les portes :** la piscine est en face de la poste, le supermarché en face du cinéma, la bibliothèque en face de la fontaine.
+- **Plan, le reste de la ligne bibliothèque :** « Groupes d'enfants jusqu'à 18 h. » « Vélos : garage obligatoire. Il ferme à 19:45 et rouvre à 7 h. »
+- **Salon :** Jeanne : « J'ai écrit à Inès que la bibliothèque refusait de te revoir. Vérification faite, c'est parti chez ma dentiste. »
 
 **Ce qu'on en tire**
 
 | Question | Écarté | Écarté | Tient |
 |---|---|---|---|
-| Où | piscine (photo) | supermarché (capture) | **bibliothèque** |
-| Bruit | télé (vocal : une télé ne répond pas) | enfants (plan) | **travaux** |
-| Retour | bus (capture) | vélo (plan) | **à pied** |
+| Où | piscine (Inès aurait vu ton arrivée) | supermarché (Zoé l'aurait vue) | **bibliothèque** |
+| Bruit | télé (une télé ne répond pas) | enfants (partis à 18 h) | **chorale** |
+| Retour | bus (pas de carte) | vélo (enfermé quand tu pars, à 20 h) | **à pied** |
 
-La phrase de Léo fait hésiter sur la bibliothèque, mais il ne l'a pas envoyée.
+La phrase de Jeanne fait hésiter sur la bibliothèque, mais Inès ne l'a jamais reçue.
 
-Avec la ligne de la piscine ou du supermarché, le plan aurait écarté autre chose : lire la mauvaise ligne trompe.
+Avec la ligne de la piscine ou du supermarché, le plan aurait pu écarter autre chose : lire la mauvaise ligne trompe.
 
 ## 5. Fins
 
@@ -109,7 +114,7 @@ La fin montre les trois questions, l'excuse qui tenait et ce qui écartait chaqu
 
 ## 6. Tirage et équilibre
 
-**Tirage :** pour chaque question, l'excuse qui tient (3) et quelle vérification écarte laquelle des deux autres (2), soit 216 cas. Les deux autres lignes du plan sont tirées à part (81). Cela donne 17 496 nuits, sans compter les phrases jamais envoyées et les blagues.
+**Tirage :** pour chaque question, l'excuse qui tient (3) et quelle vérification écarte laquelle des deux autres (2), soit 216 cas. Ce que voit la porte de chaque lieu (6 façons) et les deux autres lignes du plan (81) sont tirés à part. Cela donne 104 976 nuits, ou 944 784 avec les neuf sujets de la phrase jamais reçue, sans compter les blagues.
 
 Chaque excuse tient une fois sur trois. Ni l'ordre des boutons, ni le ton d'Inès, ni une phrase jamais envoyée ne doivent donner d'indice.
 
@@ -125,12 +130,14 @@ Chaque excuse tient une fois sur trois. Ni l'ordre des boutons, ni le ton d'Inè
 
 | Joueur | Cible |
 |---|---|
-| Attentif : aucun faux pas | 40 à 55 % |
-| Attentif : un faux pas au plus | 70 % au moins |
+| Attentif, 85 % de lectures justes : aucun faux pas | 35 à 55 % |
+| Le même : un faux pas au plus | 65 % au moins |
+| Très attentif, 95 %, sans erreur de doigt : aucun faux pas | 80 % au plus |
+| N'ouvre que deux vérifications : aucun faux pas | 25 % au plus |
 | Répond avant de vérifier, puis corrige | 25 % au plus |
 | Lit le plan sans regarder le lieu | nettement moins que l'attentif |
 
-Les quatre vérifications doivent tenir dans la batterie, mais de justesse. Le mode sans limite de temps suit les mêmes cibles.
+La difficulté vient de la lecture, pas de la batterie : les quatre vérifications, un faux pas et l'envoi final tiennent dedans, même pour qui lit lentement. Aucune vérification ne doit être inutile. Le mode sans limite de temps suit les mêmes cibles.
 
 ## 7. Écrans et dessins
 

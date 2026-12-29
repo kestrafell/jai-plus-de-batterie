@@ -73,16 +73,18 @@ export class Story {
     return [...this.play('confronter'), ...this.play(ANSWER_KNOTS[answer](phrase.id, this.episode.points[phrase.id].speaker))]
   }
 
-  /** An excuse was refused: the contact sends it back with the fact, then either waits for another or comes. */
-  refuse(excuse: string, fact: string, isLast: boolean): Line[] {
+  /** An excuse was refused: the contact sends it back with the facts, then either waits for another or comes. */
+  refuse(excuse: string, facts: string[], isLast: boolean): Line[] {
     this.ink.variablesState.$('phrase_citee', excuse)
-    this.ink.variablesState.$('fait_cite', fact)
-    return [...this.play('refuser'), ...this.play(isLast ? 'dernier_faux_pas' : 'premier_faux_pas')]
+    const told = facts.map((text): Line => ({ from: 'recit', text }))
+    return [...this.play('refuser'), ...told, ...this.play(isLast ? 'dernier_faux_pas' : 'premier_faux_pas')]
   }
 
   /** The words of a fact, exactly as its source gives them, whether the player opened it or not. */
   factText(source: Source, id: string): string {
-    return this.play(`check_${source}`).find(({ fact }) => fact === id)!.text
+    const line = this.play(`check_${source}`).find(({ fact }) => fact === id)
+    if (!line) throw new Error(`No fact "${id}" in source "${source}"`)
+    return line.text
   }
 
   /** Before the knots of the end: where the player went, if they left, and how many lies they found. */

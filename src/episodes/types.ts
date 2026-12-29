@@ -149,8 +149,8 @@ export interface Ask {
   slips: number
   /** What a refused excuse costs in battery. One that holds is free. */
   price: number
-  /** For each excuse that does not hold, the only fact that contradicts it. */
-  against(night: Night): Record<ExcuseId, string>
+  /** For each excuse that does not hold, the fact that contradicts it, or the few that do so together. */
+  against(night: Night): Record<ExcuseId, string[]>
 }
 
 export interface Episode {

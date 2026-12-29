@@ -10,61 +10,78 @@ import { ANY_NIGHT } from './players'
 const NIGHTS = surprise.allNights()
 const ALL = Object.values(EXCUSES).flat()
 const PLACES = EXCUSES.lieu
-/** The unsent message aside, each night once. */
-const CASES = NIGHTS.filter(({ values }) => values!.jamais === ALL[0])
 const holds = ({ truth }: Night, excuse: ExcuseId) => Object.values(truth!).includes(excuse)
 const share = (list: readonly Night[], is: (night: Night) => boolean) => list.filter(is).length / list.length
+const keyOf = (night: Night) => JSON.stringify([night.truth, night.values])
+const doorsOf = ({ values }: Night) => PLACES.map((place) => values![`plan_${place}_porte`]).join('.')
 
 describe('the nights', () => {
-  it('are 216 cases, with 81 maps for the two other places and nine unsent messages, all as likely', () => {
-    const cases = groups(NIGHTS, (night) => JSON.stringify([night.truth, against(night)]))
+  it('are 216 cases, with six ways to set the doors and 81 maps for the two other places, all as likely', () => {
+    const cases = groups(NIGHTS, (night) => JSON.stringify([night.truth, Object.keys(against(night))]))
     expect(cases).toHaveLength(216)
-    expect(new Set(cases.map(({ length }) => length))).toEqual(new Set([81 * 9]))
-    expect(new Set(NIGHTS.map(({ values, truth }) => JSON.stringify([values, truth]))).size).toBe(216 * 81 * 9)
+    for (const nights of cases) expect(groups(nights, doorsOf).map(({ length }) => length)).toEqual(Array(6).fill(81))
+    expect(new Set(NIGHTS.map(keyOf)).size).toBe(216 * 6 * 81)
     expect(new Set(NIGHTS.map(({ weight }) => weight))).toEqual(new Set([1]))
   })
 
-  it('have one single excuse that holds for each question, and two others, each contradicted by one fact of another source', () => {
-    const wrong = CASES.filter((night) => {
+  it('have one single excuse that holds for each question, and two others, contradicted from two different sources', () => {
+    const wrong = NIGHTS.filter((night) => {
       const facts = against(night)
+      const sourcesOf = (excuse: ExcuseId) => facts[excuse].map((fact) => surprise.facts[fact].source)
       return !Object.entries(EXCUSES).every(([question, excuses]) => {
         const refused = excuses.filter((excuse) => excuse in facts)
-        const sources = new Set(refused.map((excuse) => surprise.facts[facts[excuse]].source))
-        return refused.length === 2 && sources.size === 2 && !refused.includes(night.truth![question])
-          && refused.every((excuse) => night.values![facts[excuse]] === excuse)
+        return refused.length === 2 && !refused.includes(night.truth![question])
+          && new Set(refused.map((excuse) => sourcesOf(excuse)[0])).size === 2
+          // A place takes a watcher and a door.
+          && refused.every((excuse) => sourcesOf(excuse).slice(1).join() === (question === 'lieu' ? 'plan' : ''))
       })
     })
     expect(wrong).toEqual([])
   })
 
-  it('let each excuse hold one time in three, and each source rule out either of the others', () => {
-    for (const excuse of ALL) expect(share(CASES, (night) => holds(night, excuse))).toBeCloseTo(1 / 3, 10)
-    for (const group of groups(CASES, ({ truth }) => JSON.stringify(truth))) {
-      expect(group).toHaveLength(8 * 81)
-      const { lieu } = group[0].truth!
-      for (const fact of ['photo_lieu', 'message_lieu', 'vocal_bruit', 'message_retour', `plan_${lieu}_bruit`, `plan_${lieu}_retour`]) {
-        expect(groups(group, ({ values }) => values![fact]).map(({ length }) => length)).toEqual([4 * 81, 4 * 81])
-      }
+  it('refuse a place by the landmark that somebody watches and that its own door faces', () => {
+    for (const night of NIGHTS) {
+      const refused = PLACES.filter((place) => place !== night.truth!.lieu).map((place) => {
+        const [watcher, door] = against(night)[place]
+        return door === `plan_${place}_porte` && night.values![watcher] === night.values![door] ? watcher : ''
+      })
+      if (refused.sort().join() !== 'message_repere,photo_repere') throw new Error(keyOf(night))
     }
   })
 
-  it('are drawn with one number, as often as the list says, and read again from their code', () => {
-    let calls = 0
-    const draw = (at: number) => surprise.drawNight(() => { calls++; return at })
-    const total = NIGHTS.length * FLAVOURS
-    for (let i = 0; i < total; i += 9973) {
-      const { weight, ...night } = NIGHTS[Math.floor(i / FLAVOURS)]
-      expect(draw((i + 0.5) / total)).toEqual({ ...night, flavour: i % FLAVOURS })
+  it('let each excuse hold one time in three, and each source rule out either of the others', () => {
+    for (const excuse of ALL) expect(share(NIGHTS, (night) => holds(night, excuse))).toBeCloseTo(1 / 3, 10)
+    for (const group of groups(NIGHTS, ({ truth }) => JSON.stringify(truth))) {
+      const { lieu } = group[0].truth!
+      const ruled = [...['photo_repere', 'message_repere'].map((fact) => (night: Night) => PLACES.find((place) => against(night)[place]?.[0] === fact)!),
+        ...['vocal_bruit', 'message_retour', `plan_${lieu}_bruit`, `plan_${lieu}_retour`].map((fact) => ({ values }: Night) => values![fact])]
+      for (const by of ruled) expect(groups(group, by).map(({ length }) => length)).toEqual([group.length / 2, group.length / 2])
     }
-    expect(calls).toBe(Math.ceil(total / 9973))
+  })
+
+  it('are drawn with one number, from the whole list with any unsent message, and read again from their code', () => {
+    let calls = 0
+    const listed = new Set(NIGHTS.map(({ truth, values }) => JSON.stringify([truth, { ...values, jamais: '' }])))
+    const drawn = Array.from({ length: 2000 }, (_, i) => surprise.drawNight(() => { calls++; return (i + 0.5) / 2000 }))
+    expect(calls).toBe(2000)
+    for (const { truth, values } of drawn) expect(listed).toContain(JSON.stringify([truth, { ...values, jamais: '' }]))
+    expect(new Set(drawn.map(keyOf)).size).toBe(2000)
+    // The first 27 only differ by their unsent message and their jokes.
+    const total = NIGHTS.length * 9 * FLAVOURS
+    const row = Array.from({ length: 27 }, (_, i) => surprise.drawNight(() => (i + 0.5) / total))
+    expect(new Set(row.map(({ values, flavour }) => `${values!.jamais} ${flavour}`)).size).toBe(27)
+    const cases = Array.from({ length: 216 }, (_, i) => surprise.drawNight(() => (i + 0.5) / 216))
+    expect(new Set(cases.map((night) => JSON.stringify([night.truth, Object.keys(against(night))]))).size).toBe(216)
     expect(surprise.parseNight(ANY_NIGHT)).toMatchObject({
-      truth: { lieu: 'bibliotheque', bruit: 'travaux', retour: 'pied' }, flavour: 0,
-      values: { photo_lieu: 'piscine', message_lieu: 'supermarche', vocal_bruit: 'tele', message_retour: 'bus', jamais: 'piscine',
-        plan_piscine_bruit: 'enfants', plan_piscine_retour: 'bus', plan_supermarche_bruit: 'tele', plan_supermarche_retour: 'pied',
-        plan_bibliotheque_bruit: 'enfants', plan_bibliotheque_retour: 'velo' },
+      truth: { lieu: 'bibliotheque', bruit: 'chorale', retour: 'pied' }, flavour: 0,
+      values: { photo_repere: 'poste', message_repere: 'cinema', vocal_bruit: 'tele', message_retour: 'bus', jamais: 'piscine',
+        plan_piscine_porte: 'poste', plan_piscine_bruit: 'enfants', plan_piscine_retour: 'bus',
+        plan_supermarche_porte: 'cinema', plan_supermarche_bruit: 'tele', plan_supermarche_retour: 'pied',
+        plan_bibliotheque_porte: 'fontaine', plan_bibliotheque_bruit: 'enfants', plan_bibliotheque_retour: 'velo' },
     })
     expect(surprise.parseNight(`${ANY_NIGHT}-2`)).toMatchObject({ flavour: 2 })
-    for (const wrong of ['', 'surprise', `${ANY_NIGHT}-3`, `${ANY_NIGHT}-1-1`, ANY_NIGHT.replace('piscine.', 'bibliotheque.'), ANY_NIGHT.replace('-enfants.bus', '-bus.enfants')]) {
+    for (const wrong of ['', 'surprise', `${ANY_NIGHT}-3`, `${ANY_NIGHT}-1-1`, ANY_NIGHT.replace('piscine.', 'bibliotheque.'),
+      ANY_NIGHT.replace('-enfants.bus', '-bus.enfants'), ANY_NIGHT.replace('poste.', 'cinema.')]) {
       expect(surprise.parseNight(wrong), wrong).toBeUndefined()
     }
   })
@@ -93,34 +110,52 @@ describe('answers without any fact', () => {
   })
 })
 
+describe('questions', () => {
+  it('are only open once Inès has written', () => {
+    const before = newGame(surprise, surprise.parseNight(ANY_NIGHT)!, true)
+    expect(openExcuses(surprise, before)).toEqual([])
+    expect(answer(surprise, before, 'bibliotheque')).toBe(before)
+    expect(openExcuses(surprise, { ...before, arrived: { ines: true, salon: false } })).toEqual(EXCUSES.lieu)
+  })
+})
+
 describe('someone who reads everything right', () => {
+  const ALL_FOUR = ['photo', 'capture', 'vocal', 'plan']
+  const without = (source: string) => bestChance(NIGHTS, shownBy(ALL_FOUR.filter((id) => id !== source)))
+
   it('knows the three answers with the four sources, and not with three', () => {
-    expect(bestChance(CASES, shownBy(['photo', 'capture', 'vocal', 'plan']))).toBe(1)
-    const without = (source: string) => bestChance(CASES, shownBy(['photo', 'capture', 'vocal', 'plan'].filter((id) => id !== source)))
+    expect(bestChance(NIGHTS, shownBy(ALL_FOUR))).toBe(1)
     // Without the photo, a place can be ruled out because its line of the map repeats what is already ruled out.
     expect(without('photo')).toBeCloseTo(7 / 9, 10)
     expect(without('capture')).toBeCloseTo(1 / 3, 10)
     expect(without('vocal')).toBeCloseTo(1 / 2, 10)
-    expect(without('plan')).toBeCloseTo(1 / 4, 10)
+    // Nothing on the place at all.
+    expect(without('plan')).toBeCloseTo(1 / 12, 10)
   })
 
-  it('finds almost nothing at a glance: one source never does better than one night in twelve', () => {
-    expect(bestChance(CASES, shownBy([]))).toBeCloseTo(1 / 27, 10)
-    for (const { id } of surprise.sources) expect(bestChance(CASES, shownBy([id])), id).toBeLessThanOrEqual(1 / 12 + 1e-9)
+  it('knows nothing of the place without the map, and nothing at a glance', () => {
+    for (const seen of [[], ['photo']]) expect(bestChance(NIGHTS, shownBy(seen))).toBeCloseTo(1 / 27, 10)
+    // Only what the capture says of the way back.
+    expect(bestChance(NIGHTS, shownBy(['photo', 'capture']))).toBeCloseTo(1 / 18, 10)
+    for (const { id } of surprise.sources) expect(bestChance(NIGHTS, shownBy([id])), id).toBeLessThanOrEqual(1 / 12 + 1e-9)
+    // The doors alone, by any name.
+    expect(bestChance(NIGHTS, (values) => PLACES.map((place) => values[`plan_${place}_porte`]).join())).toBeCloseTo(1 / 27, 10)
   })
 
   it('cannot do without the place on the map: counting what its three lines name is not enough', () => {
     const others = shownBy(['photo', 'capture', 'vocal'])
     const names = (values: Record<string, string>, question: string) => PLACES.map((place) => values[`plan_${place}_${question}`]).sort().join()
-    const counted = (values: Record<string, string>) => `${others(values)} ${names(values, 'bruit')} ${names(values, 'retour')}`
-    expect(bestChance(CASES, counted)).toBeLessThan(0.61)
+    const doors = (values: Record<string, string>) => PLACES.map((place) => values[`plan_${place}_porte`]).join()
+    const counted = (values: Record<string, string>) => `${others(values)} ${doors(values)} ${names(values, 'bruit')} ${names(values, 'retour')}`
+    expect(bestChance(NIGHTS, counted)).toBeLessThan(0.61)
   })
 
-  it('learns nothing from the message that nobody sent, right as often as any excuse, whatever else is on screen', () => {
-    for (const unsent of ALL) {
-      const nights = NIGHTS.filter(({ values }) => values!.jamais === unsent)
-      expect(share(nights, (night) => holds(night, unsent))).toBeCloseTo(1 / 3, 10)
-      expect(groups(nights, ({ values, truth }) => JSON.stringify([{ ...values, jamais: '' }, truth]))).toHaveLength(CASES.length)
+  it('learns nothing from the message that nobody sent, right as often as any excuse', () => {
+    expect(bestChance(NIGHTS, ({ jamais }) => jamais)).toBeCloseTo(1 / 27, 10)
+    for (const nights of groups(NIGHTS, ({ values }) => values!.jamais)) {
+      expect(nights).toHaveLength(NIGHTS.length / 9)
+      expect(share(nights, (night) => holds(night, night.values!.jamais))).toBeCloseTo(1 / 3, 10)
+      expect(groups(nights, (night) => `${JSON.stringify(night.truth)} ${doorsOf(night)}`).map(({ length }) => length)).toEqual(Array(27 * 6).fill(72))
     }
   })
 })

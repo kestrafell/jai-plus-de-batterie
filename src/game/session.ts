@@ -21,8 +21,8 @@ export interface View {
   map: Line[]
   /** `reason` says why it is refused, `warning` what it leads to. */
   options: (Option & { enabled: boolean; reason?: string; warning?: string })[]
-  /** What each refused excuse ran into: the words of the player, then the fact. */
-  clashes: { excuse: ExcuseId; said: string; fact: string }[]
+  /** What each refused excuse ran into: the words of the player, then the facts. */
+  clashes: { excuse: ExcuseId; said: string; facts: string[] }[]
   /** Empty until the end. */
   epilogue: Line[]
 }
@@ -173,11 +173,10 @@ export class Session {
       this.write(by, story.play(`tient_${question}`))
       return
     }
-    const id = against(this.state.night)[excuse]
     const said = lines.find(({ from }) => from === 'moi')!.text
-    const fact = story.factText(episode.facts[id].source, id)
-    this.clashes.push({ excuse, said, fact })
-    this.write(by, story.refuse(said, fact, this.state.ending === 'arnaque'))
+    const facts = against(this.state.night)[excuse].map((id) => story.factText(episode.facts[id].source, id))
+    this.clashes.push({ excuse, said, facts })
+    this.write(by, story.refuse(said, facts, this.state.ending === 'arnaque'))
   }
 
   /** After each action: the end, or the messages that waited for it. */

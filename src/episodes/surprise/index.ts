@@ -4,7 +4,7 @@ import { look } from './look'
 import { EXCUSES, against, allNights, drawNight, parseNight } from './nights'
 
 const onPlan = Object.fromEntries(EXCUSES.lieu.flatMap((place) =>
-  ['bruit', 'retour'].map((question): [string, FactInfo] => [`plan_${place}_${question}`, { source: 'plan', about: [] }])))
+  ['porte', 'bruit', 'retour'].map((about): [string, FactInfo] => [`plan_${place}_${about}`, { source: 'plan', about: [] }])))
 
 /** Night 4. The player lies, for a surprise party, and Inès checks. */
 export const surprise: Episode = {
@@ -20,7 +20,7 @@ export const surprise: Episode = {
     'Au premier faux pas, elle doute. Au deuxième, elle monte.',
   ],
   contacts: [
-    { id: 'ines', name: 'Inès', detail: 'en bas, dehors' },
+    { id: 'ines', name: 'Inès', detail: 'dehors, tout près' },
     { id: 'salon', name: 'Le salon', detail: 'groupe, 6 personnes', members: [
       { id: 'leo', name: 'Léo' }, { id: 'zoe', name: 'Zoé' }, { id: 'karim', name: 'Karim' },
       { id: 'malo', name: 'Malo' }, { id: 'jeanne', name: 'Jeanne' }, { id: 'idriss', name: 'Idriss' },
@@ -35,8 +35,8 @@ export const surprise: Episode = {
   ],
   points: {},
   facts: {
-    photo_lieu: { source: 'photo', about: [] },
-    message_lieu: { source: 'capture', about: [] },
+    photo_repere: { source: 'photo', about: [] },
+    message_repere: { source: 'capture', about: [] },
     message_retour: { source: 'capture', about: [] },
     vocal_bruit: { source: 'vocal', about: [] },
     ...onPlan,
@@ -56,11 +56,11 @@ export const surprise: Episode = {
     by: 'ines',
     questions: Object.entries(EXCUSES).map(([id, excuses]) => ({ id, excuses })),
     slips: 2,
-    price: 14,
+    price: 12,
     against,
   },
   prices: { confront: 0, ecoExit: 4 },
-  batteries: { timed: 100, untimed: 73 },
+  batteries: { timed: 100, untimed: 62 },
   // 19:40 to 20:00, in seven and a half minutes.
   clock: { start: 19 * 60 + 40, minutes: 20, seconds: 450 },
   arrivals: [

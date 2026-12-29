@@ -5,7 +5,7 @@ import { Session } from '../../src/game/session'
 import { MODES, wait } from '../players'
 import { ANY_NIGHT, departureCost } from './players'
 
-// The library, roadworks, on foot. The photo rules out the swimming pool, the messages the supermarket and the bus.
+// The library, a choir, on foot. Inès watches the door of the swimming pool, Zoé that of the supermarket.
 const NIGHT = surprise.parseNight(ANY_NIGHT)!
 const start = (timed = false) => new Session(surprise, NIGHT, timed)
 const answers = (session: Session) => session.view().options.flatMap(({ action }) => (action.kind === 'answer' ? action.id : []))
@@ -14,7 +14,7 @@ const all = (session: Session, ...keys: string[]) => {
   const { state, epilogue } = session.view()
   return { ending: state.ending, told: epilogue.map(({ text }) => text).join(' ') }
 }
-const HOLD = ['bibliotheque', 'travaux', 'pied']
+const HOLD = ['bibliotheque', 'chorale', 'pied']
 
 describe('the questions of Inès', () => {
   it('come one after the other, each when the one before has its answer, and never with time', () => {
@@ -23,8 +23,8 @@ describe('the questions of Inès', () => {
     wait(session, 200)
     expect(answers(session)).toEqual(['piscine', 'supermarche', 'bibliotheque'])
     session.act('bibliotheque')
-    expect(answers(session)).toEqual(['tele', 'travaux', 'enfants'])
-    session.act('travaux')
+    expect(answers(session)).toEqual(['tele', 'enfants', 'chorale'])
+    session.act('chorale')
     expect(answers(session)).toEqual(['bus', 'velo', 'pied'])
     expect(session.view().options.some(({ key }) => key === 'monter')).toBe(false)
     session.act('pied')
@@ -48,13 +48,22 @@ describe('the questions of Inès', () => {
     session.act('enfants')
     const { state, threads, clashes, facts } = session.view()
     expect(state).toMatchObject({ slips: ['enfants'], questions: ['bruit', 'retour'], battery: battery - surprise.ask!.price, ending: null })
-    expect(answers(session)).toEqual(['tele', 'travaux'])
+    expect(answers(session)).toEqual(['tele', 'chorale'])
     const fact = map.find((line) => line.fact === 'plan_bibliotheque_bruit')!.text
-    expect(clashes).toEqual([{ excuse: 'enfants', said: 'c\'est un groupe d\'enfants', fact }])
+    expect(clashes).toEqual([{ excuse: 'enfants', said: 'c\'est un groupe d\'enfants', facts: [fact] }])
     const last = threads.ines.slice(-6).map(({ text }) => text)
     expect(last).toEqual(['c\'est un groupe d\'enfants', 'tu me dis « c\'est un groupe d\'enfants »', 'et moi j\'ai ça :', fact, 'ça ne colle pas', expect.stringContaining('une chance')])
     // It opens no source.
-    expect(facts).toHaveLength(6)
+    expect(facts).toHaveLength(9)
+  })
+
+  it('send back both halves for a place: who watched, and which door', () => {
+    const session = start(true)
+    session.act('supermarche')
+    const { threads, clashes } = session.view()
+    const quoted = [expect.stringMatching(/^Zoé à Inès .*le cinéma/), expect.stringMatching(/^Supermarché .*en face du cinéma/)]
+    expect(clashes).toEqual([{ excuse: 'supermarche', said: 'je viens d\'arriver au supermarché', facts: quoted }])
+    expect(threads.ines.slice(-5, -1).map(({ text }) => text)).toEqual(['et moi j\'ai ça :', ...quoted, 'ça ne colle pas'])
   })
 
   it('take one tap for one answer, and nothing that is not asked', () => {
@@ -65,7 +74,7 @@ describe('the questions of Inès', () => {
 
   it('count the place that holds on the map, even after a slip on the place', () => {
     const session = start()
-    all(session, 'supermarche', 'bibliotheque', 'travaux', 'pied', 'monter')
+    all(session, 'supermarche', 'bibliotheque', 'chorale', 'pied', 'monter')
     expect(session.view()).toMatchObject({ state: { slips: ['supermarche'], answers: HOLD, ending: 'hasard' } })
     // On the line of the supermarket, walking home was ruled out.
     expect(NIGHT.values!.plan_supermarche_retour).toBe('pied')
@@ -77,7 +86,7 @@ describe('the questions of Inès', () => {
     const { confronting } = session.view()
     for (const who of ['ines', 'salon']) {
       expect(confronting[who].enabled).toBe(false)
-      expect(session.confront(who, 'piscine', 'photo_lieu')).toBe(false)
+      expect(session.confront(who, 'piscine', 'photo_repere')).toBe(false)
     }
   })
 
@@ -92,7 +101,9 @@ describe('the questions of Inès', () => {
 
 describe('the ends of the surprise', () => {
   const SOURCES = surprise.sources.map(({ id }) => id)
+  /** The four sources leave enough for the whole evening: only someone who wastes the battery runs low. */
   const low = (session: Session, battery: number) => {
+    for (let i = 0; i < 6; i++) session.toggleEco()
     while (session.view().state.battery > battery && !session.view().state.ending) wait(session, 1)
     return session
   }
@@ -144,14 +155,14 @@ describe('the ends of the surprise', () => {
 
 it.each(MODES)('all 216 cases can be won after opening everything, and after one slip too, timed: $timed', ({ timed }) => {
   // One night of each case, with the other lines and the unsent message all in turn.
-  const nights = surprise.allNights().filter((_, i) => i % 729 === (Math.floor(i / 729) * 100) % 729)
-  expect(new Set(nights.map((night) => JSON.stringify([night.truth, against(night)]))).size).toBe(216)
+  const nights = surprise.allNights().filter((_, i) => i % 486 === (Math.floor(i / 486) * 100) % 486)
+  expect(new Set(nights.map((night) => JSON.stringify([night.truth, Object.keys(against(night))]))).size).toBe(216)
   const failed = nights.filter((night) => [false, true].some((slips) => {
     const session = new Session(surprise, night, timed)
     if (timed) wait(session, 120)
     for (const { id } of surprise.sources) session.act(id)
     if (session.view().state.sources.length < 4) return true
-    if (slips) session.act(night.values!.vocal_bruit === 'tele' ? night.values!.photo_lieu : night.values!.message_lieu)
+    if (slips) session.act(Object.keys(against(night))[Number(night.values!.vocal_bruit === 'tele')])
     for (const excuse of Object.values(night.truth!)) session.act(excuse)
     session.act('monter')
     return session.view().state.ending !== (slips ? 'hasard' : 'rentre')

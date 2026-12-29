@@ -1,12 +1,12 @@
 /** The players of night 4: they answer three questions, and check what Inès knows before, after, or never. */
 import type { ExcuseId, Night, Source } from '../../src/episodes/types'
 import { surprise } from '../../src/episodes/surprise'
-import { EXCUSES } from '../../src/episodes/surprise/nights'
+import { EXCUSES, LANDMARKS } from '../../src/episodes/surprise/nights'
 import type { Session } from '../../src/game/session'
 import { Story } from '../../src/story/story'
 import { SLIP, pick, shuffled, wait, type Player } from '../players'
 
-export const ANY_NIGHT = 'surprise-bibliotheque.piscine.supermarche-travaux.tele.enfants-pied.bus.velo-enfants.bus-tele.pied-piscine'
+export const ANY_NIGHT = 'surprise-bibliotheque.piscine.supermarche-chorale.tele.enfants-pied.bus.velo-enfants.bus-tele.pied-poste.cinema.fontaine-piscine'
 const PLACES = EXCUSES.lieu
 const SOURCES = surprise.sources.map(({ id }) => id)
 const questionOf = (excuse: ExcuseId) => Object.keys(EXCUSES).find((question) => EXCUSES[question].includes(excuse))!
@@ -58,14 +58,22 @@ export const liar = (skill: Partial<Skill> = {}): Player => (session, night, rng
     known = total
   }
   /** What this player believes each fact rules out: read once. */
-  const beliefs = new Map<string, ExcuseId | null>()
-  const believed = (fact: string): ExcuseId | null => {
-    if (!beliefs.has(fact)) beliefs.set(fact, understood(night.values![fact]))
-    return beliefs.get(fact)!
+  const beliefs = new Map<string, string | null>()
+  const understood = (key: string, right: string, among: string[]): string | null => {
+    const read = () => {
+      if (rng() < understands) return right
+      return rng() < 0.5 ? null : pick(rng, among.filter((other) => other !== right))
+    }
+    if (!beliefs.has(key)) beliefs.set(key, read())
+    return beliefs.get(key)!
   }
-  const understood = (excuse: ExcuseId): ExcuseId | null => {
-    if (rng() < understands) return excuse
-    return rng() < 0.5 ? null : pick(rng, EXCUSES[questionOf(excuse)].filter((other) => other !== excuse))
+  /** A landmark is one reading, the place whose door faces it is another. */
+  const believed = (fact: string): ExcuseId | null => {
+    const value = night.values![fact]
+    if (!fact.endsWith('_repere')) return understood(fact, value, EXCUSES[questionOf(value)])
+    const landmark = understood(fact, value, LANDMARKS)
+    if (!landmark || !view().state.sources.includes('plan')) return null
+    return understood(landmark, PLACES.find((place) => night.values![`plan_${place}_porte`] === landmark)!, PLACES)
   }
   const isFooled = rng() < fooled
   const anyPlace = pick(rng, PLACES)
@@ -74,8 +82,9 @@ export const liar = (skill: Partial<Skill> = {}): Player => (session, night, rng
   /** How many times each excuse still open seems contradicted. */
   const doubts = (left: ExcuseId[]): number[] => {
     const facts = view().facts.map(({ id }) => id).filter((id) => {
-      const [source, place, question] = id.split('_')
-      return source === 'plan' ? linesRead().includes(place) && left.some((excuse) => questionOf(excuse) === question) : true
+      const [source, place, about] = id.split('_')
+      // The doors only serve with a landmark.
+      return source !== 'plan' || (about !== 'porte' && linesRead().includes(place))
     })
     const ruled = [...facts.map(believed), ...(isFooled ? [night.values!.jamais] : [])]
     return left.map((excuse) => ruled.filter((one) => one === excuse).length)

@@ -8,7 +8,11 @@ const QUESTIONS = surprise.ask!.questions
 interface Known { truth: ExcuseId[]; refusals: Record<ExcuseId, string>; values: Record<string, string> }
 
 const known = (night: Night): Known => ({
-  truth: QUESTIONS.map(({ id }) => night.truth![id]), refusals: against(night), values: night.values!,
+  truth: QUESTIONS.map(({ id }) => night.truth![id]),
+  // Inès quotes the facts themselves, not only where they come from.
+  refusals: Object.fromEntries(Object.entries(against(night)).map(([excuse, facts]) =>
+    [excuse, facts.map((fact) => `${fact} ${night.values![fact]}`).join()])),
+  values: night.values!,
 })
 
 export function groups<T>(list: readonly T[], keyOf: (item: T) => string): T[][] {

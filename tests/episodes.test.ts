@@ -15,7 +15,7 @@ const PLACES = [
   'bibliothèque', 'library', 'vestiaire', 'photomaton', 'observatory',
   'festival', 'camping', 'tentes', 'tents', 'navette', 'shuttle', 'ruisseau', 'stream', 'pins', 'tilleuls', 'verger', 'maïs',
   'grande roue', 'tamponneuses', 'porte sud', 'manège', 'buvette', 'forêt',
-  'piscine', 'supermarché', 'swimming pool', 'supermarket', 'travaux', 'télé', 'à pied', 'gâteau', 'anniversaire',
+  'piscine', 'supermarché', 'swimming pool', 'supermarket', 'chorale', 'cinéma', 'fontaine', 'télé', 'à pied', 'gâteau', 'anniversaire',
   'coloc', 'voisine', 'sacoche', 'vélo', 'concert', 'distributeur', 'lisbonne',
 ]
 
