@@ -177,6 +177,18 @@ Pour voir ses cinq fins avec ce code : les trois excuses qui tiennent, puis « D
 
 ## Publier
 
+### Sur GitHub Pages
+
+Chaque envoi sur `main` lance tous les tests, puis met le jeu en ligne : c'est `.github/workflows/publier.yml`. Si un test échoue, la version en ligne reste l'ancienne.
+
+À faire une fois, dans les réglages du dépôt :
+
+1. Le rendre public. Tant qu'il est privé, les tests tournent mais rien n'est publié.
+2. Dans « Pages », choisir « GitHub Actions » comme source.
+3. Dans l'onglet « Actions », ouvrir « Tester et publier » et cliquer sur « Run workflow ».
+
+### Ailleurs
+
 1. `npm run build`
 2. Déposer tout le contenu de `dist/` chez un hébergeur de fichiers statiques, à la racine ou dans un sous-dossier.
 
